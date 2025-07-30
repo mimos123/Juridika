@@ -2,12 +2,12 @@ const Client = require('../Model/Client');
 const Avocat = require('../Model/Avocat');
 const jwt = require('jsonwebtoken');
 
-// nsna3 JWT token
+//JWT token
 const createToken = (_id, role, userType) => {
     return jwt.sign({ _id, role, userType }, process.env.JWT_SECRET, { expiresIn: '3d' });
 }
 
-// controller lel login m3a role-based redirects
+//controller login
 const loginUser = async (req, res) => {
     const { email, password, userType } = req.body;
 
@@ -81,9 +81,9 @@ const signupClient = async (req, res) => {
 // signup lel avocat
 const signupAvocat = async (req, res) => {
     const { 
+        fullName, 
         email, 
         password, 
-        fullName, 
         phone, 
         ville, 
         specialites, 
@@ -116,14 +116,14 @@ const signupAvocat = async (req, res) => {
             token: token,
             redirectUrl: '/avocat/dashboard',
             verified: user.verified,
-            message: 'Avocat t3amel signup bnajem. fi dhantar l verification.'
+            message: 'Sign up successful, Please Wait for Verification.'
         });
     } catch (error) {
         res.status(400).json({ error: error.message });
     }
 };
 
-// njib profile mta3 l user
+// Profiles Route
 const getUserProfile = async (req, res) => {
     try {
         const { userType, _id } = req.user;
@@ -134,11 +134,9 @@ const getUserProfile = async (req, res) => {
         } else if (userType === 'avocat') {
             user = await Avocat.findById(_id).select('-password');
         }
-
         if (!user) {
-            return res.status(404).json({ error: 'User malqineh' });
+            return res.status(404).json({ error: 'No User found' });
         }
-
         res.status(200).json({
             user: user,
             userType: userType,

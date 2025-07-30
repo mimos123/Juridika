@@ -3,26 +3,17 @@ const router = express.Router();
 const { requireAuth, requireAdmin } = require('../middleware/requireAuth');
 const Client = require('../Model/Client');
 
-// Admin dashboard route
+// Admin dashboard 
 router.get('/dashboard', requireAuth, requireAdmin, (req, res) => {
     res.json({
-        message: 'Marhba bik fi Admin Dashboard',
+        message: 'Admin Dashboard',
         user: req.user,
         redirectUrl: '/admin/dashboard'
     });
 });
 
-// njib kol l clients (admin barkha)
-router.get('/clients', requireAuth, requireAdmin, async (req, res) => {
-    try {
-        const clients = await Client.find({ role: 'client' }).select('-password');
-        res.json(clients);
-    } catch (error) {
-        res.status(400).json({ error: error.message });
-    }
-});
 
-// njib kol l avocats (admin barkha)
+//Get all Avocats
 router.get('/avocats', requireAuth, requireAdmin, async (req, res) => {
     try {
         const Avocat = require('../Model/Avocat');
@@ -33,7 +24,7 @@ router.get('/avocats', requireAuth, requireAdmin, async (req, res) => {
     }
 });
 
-// nverifi l avocat (admin barkha)
+// Avoca Verif
 router.patch('/verify-avocat/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const Avocat = require('../Model/Avocat');
@@ -44,10 +35,10 @@ router.patch('/verify-avocat/:id', requireAuth, requireAdmin, async (req, res) =
         ).select('-password');
         
         if (!avocat) {
-            return res.status(404).json({ error: 'Avocat malqineh' });
+            return res.status(404).json({ error: 'No Avocat found' });
         }
-        
-        res.json({ message: 'Avocat t3amel verify bnajem', avocat });
+
+        res.json({ message: 'Avocat Is Verified', avocat });
     } catch (error) {
         res.status(400).json({ error: error.message });
     }
