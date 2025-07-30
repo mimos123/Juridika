@@ -34,7 +34,7 @@ const requireAuth = async (req, res, next) => {
     }
 };
 
-// Middleware for admin check
+// Middleware for admin check (legacy - use roleMiddleware.js lel jdid)
 const requireAdmin = async (req, res, next) => {
     if (req.user && req.user.role === 'admin') {
         next();
@@ -43,7 +43,7 @@ const requireAdmin = async (req, res, next) => {
     }
 };
 
-// Middleware for avocat check
+// Middleware for avocat check (legacy - use roleMiddleware.js lel jdid)
 const requireAvocat = async (req, res, next) => {
     if (req.user && req.user.userType === 'avocat') {
         next();
@@ -52,7 +52,7 @@ const requireAvocat = async (req, res, next) => {
     }
 };
 
-// Middleware  avocat verified
+// Middleware  avocat verified (legacy - use roleMiddleware.js lel jdid)
 const requireVerifiedAvocat = async (req, res, next) => {
     if (req.user && req.user.userType === 'avocat' && req.user.verified) {
         next();
@@ -65,5 +65,5 @@ module.exports = {
     requireAuth, 
     requireAdmin, 
     requireAvocat, 
-    requireVerifiedAvocat 
+    requireVerifiedAvocat
 };

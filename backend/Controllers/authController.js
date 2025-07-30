@@ -16,12 +16,10 @@ const loginUser = async (req, res) => {
         let role;
         let redirectUrl;
 
-        // nchof anehi model besh nest3mlo based 3ala userType
+        // nchof e role 
         if (userType === 'client') {
             user = await Client.login(email, password);
-            role = user.role; // 'client' aw 'admin'
-            
-            // naaml l redirect URL based 3ala l role
+            role = user.role; 
             if (role === 'admin') {
                 redirectUrl = '/admin/dashboard';
             } else {
@@ -29,13 +27,12 @@ const loginUser = async (req, res) => {
             }
         } else if (userType === 'avocat') {
             user = await Avocat.login(email, password);
-            role = 'avocat'; // kol l avocats 3andhom role 'avocat'
+            role = 'avocat';
             redirectUrl = '/avocat/dashboard';
         } else {
-            return res.status(400).json({ error: 'userType ghalat. lazm ykoun "client" aw "avocat"' });
+            return res.status(400).json({ error: 'userType lazm ykoun client walla avocat' });
         }
 
-        // nsna3 token m3a user info
         const token = createToken(user._id, role, userType);
 
         res.status(200).json({
@@ -46,7 +43,7 @@ const loginUser = async (req, res) => {
             token: token,
             redirectUrl: redirectUrl,
             verified: userType === 'avocat' ? user.verified : undefined,
-            message: 'login sa7i7'
+            message: 'Weclome Avocat'
         });
 
     } catch (error) {
@@ -54,7 +51,7 @@ const loginUser = async (req, res) => {
     }
 };
 
-// signup lel client
+// signup client
 const signupClient = async (req, res) => {
     const { email, password, fullName, phone, role = 'client' } = req.body;
 
@@ -98,7 +95,7 @@ const signupAvocat = async (req, res) => {
     try {
         const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentsVerif);
         
-        // naaml update lel additional fields ken mawjoudin
+        // update  addiaitonal  fields
         if (adresseCabinet) user.adresseCabinet = adresseCabinet;
         if (anneExperience) user.anneExperience = anneExperience;
         if (langues) user.langues = langues;
