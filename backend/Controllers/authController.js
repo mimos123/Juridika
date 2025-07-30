@@ -129,9 +129,9 @@ const getUserProfile = async (req, res) => {
         const { userType, _id } = req.user;
         let user;
 
-        if (userType === 'client') {
+        if (userType === Client) {
             user = await Client.findById(_id).select('-password');
-        } else if (userType === 'avocat') {
+        } else if (userType === Avocat) {
             user = await Avocat.findById(_id).select('-password');
         }
         if (!user) {

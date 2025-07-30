@@ -34,30 +34,30 @@ const requireAuth = async (req, res, next) => {
     }
 };
 
-// Middleware besh nchof ken l user admin
+// Middleware for admin check
 const requireAdmin = async (req, res, next) => {
     if (req.user && req.user.role === 'admin') {
         next();
     } else {
-        res.status(403).json({ error: 'Admin access matlub' });
+        res.status(403).json({ error: 'Acces Prohibted' });
     }
 };
 
-// Middleware besh nchof ken l user avocat
+// Middleware for avocat check
 const requireAvocat = async (req, res, next) => {
     if (req.user && req.user.userType === 'avocat') {
         next();
     } else {
-        res.status(403).json({ error: 'Avocat access matlub' });
+        res.status(403).json({ error: 'Access denied' });
     }
 };
 
-// Middleware besh nchof ken l user avocat verified
+// Middleware  avocat verified
 const requireVerifiedAvocat = async (req, res, next) => {
     if (req.user && req.user.userType === 'avocat' && req.user.verified) {
         next();
     } else {
-        res.status(403).json({ error: 'Verified avocat access matlub' });
+        res.status(403).json({ error: 'You are not Verified' });
     }
 };
 

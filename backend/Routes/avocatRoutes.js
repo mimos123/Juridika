@@ -4,17 +4,41 @@ const { requireAuth, requireAvocat, requireVerifiedAvocat } = require('../middle
 
 // Avocat dashboard route
 router.get('/dashboard', requireAuth, requireAvocat, (req, res) => {
+    // nchof ken l avocat verified walla lé
+    if (!req.user.verified) {
+        return res.json({
+            message: 'Marhba bik fi Avocat Dashboard',
+            user: req.user,
+            redirectUrl: '/avocat/dashboard',
+            verified: false,
+            status: 'pending_verification',
+            alert: 'We still didnt verify you yet. Please wait for admin approval.'
+        });
+    }
+
     res.json({
         message: 'Marhba bik fi Avocat Dashboard',
         user: req.user,
         redirectUrl: '/avocat/dashboard',
-        verified: req.user.verified
+        verified: req.user.verified,
+        status: 'verified'
     });
 });
 
-// njib avocat profile
+// njib avocat profile (verified avocats barkha)
 router.get('/profile', requireAuth, requireAvocat, async (req, res) => {
     try {
+        // nchof ken l avocat verified walla lé
+        if (!req.user.verified) {
+            return res.status(403).json({ 
+                error: 'Ma3andeksh verification baad',
+                message: 'We still didnt verify you yet. Please wait for admin approval.',
+                verified: false,
+                fullName: req.user.fullName,
+                email: req.user.email
+            });
+        }
+
         const Avocat = require('../Model/Avocat');
         const avocat = await Avocat.findById(req.user._id).select('-password');
         res.json(avocat);
@@ -23,9 +47,18 @@ router.get('/profile', requireAuth, requireAvocat, async (req, res) => {
     }
 });
 
-// nupdate avocat profile
+// nupdate avocat profile (verified avocats barkha)
 router.patch('/profile', requireAuth, requireAvocat, async (req, res) => {
     try {
+        // nchof ken l avocat verified walla lé
+        if (!req.user.verified) {
+            return res.status(403).json({ 
+                error: 'Ma3andeksh verification baad',
+                message: 'We still didnt verify you yet. You cannot update your profile until verified.',
+                verified: false
+            });
+        }
+
         const Avocat = require('../Model/Avocat');
         const {
             fullName,
@@ -59,6 +92,30 @@ router.patch('/profile', requireAuth, requireAvocat, async (req, res) => {
     } catch (error) {
         res.status(400).json({ error: error.message });
     }
+});
+
+// nchof fil verification status (kol l avocats ynajmo yadhkhlo)
+router.get('/verification-status', requireAuth, requireAvocat, (req, res) => {
+    if (!req.user.verified) {
+        return res.json({
+            verified: false,
+            status: 'pending_verification',
+            message: 'We still didnt verify you yet',
+            details: 'Your account is under review by our admin team. You will be notified once verification is complete.',
+            fullName: req.user.fullName,
+            email: req.user.email,
+            submittedAt: req.user.createdAt || 'Unknown'
+        });
+    }
+
+    res.json({
+        verified: true,
+        status: 'verified',
+        message: 'Your account is verified and active',
+        fullName: req.user.fullName,
+        email: req.user.email,
+        verifiedAt: req.user.updatedAt || 'Unknown'
+    });
 });
 
 // njib kol l avocats l verified (public route lel clients besh ytaloo)
