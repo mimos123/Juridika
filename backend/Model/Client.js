@@ -42,6 +42,15 @@ clientSchema.statics.login = async function(email, password) {
 
 // fonction besh yaamel signup lel client el jdid
 clientSchema.statics.signup = async function(email, password, fullName, phone, role = 'client') {
+    // Debug: nchof anehi parameters waslou lel model
+    console.log('Client.signup received:', { 
+        email, 
+        password: password ? '***' : 'UNDEFINED', 
+        fullName, 
+        phone, 
+        role 
+    });
+
     // nchof ken l email mawjoud walla lé
     const exists = await this.findOne({ email });
     if (exists) {

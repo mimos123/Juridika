@@ -55,6 +55,22 @@ const loginUser = async (req, res) => {
 const signupClient = async (req, res) => {
     const { email, password, fullName, phone, role = 'client' } = req.body;
 
+    // Debug: nchof anehi fields waslou
+    console.log('Received data:', { email, password: password ? '***' : 'UNDEFINED', fullName, phone, role });
+
+    // Validation
+    if (!email || !password || !fullName || !phone) {
+        return res.status(400).json({ 
+            error: 'Kol l fields matluba',
+            missing: {
+                email: !email,
+                password: !password, 
+                fullName: !fullName,
+                phone: !phone
+            }
+        });
+    }
+
     try {
         const user = await Client.signup(email, password, fullName, phone, role);
         const token = createToken(user._id, user.role, 'client');
@@ -71,6 +87,7 @@ const signupClient = async (req, res) => {
             message: 'Client t3amel signup bnajem'
         });
     } catch (error) {
+        console.error('Signup error:', error);
         res.status(400).json({ error: error.message });
     }
 };

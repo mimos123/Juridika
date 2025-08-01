@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth, requireAdmin } = require('../middleware/requireAuth');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 const Client = require('../Model/Client');
 
 // Admin dashboard 

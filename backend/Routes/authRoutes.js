@@ -6,7 +6,7 @@ const {
     signupAvocat, 
     getUserProfile 
 } = require('../Controllers/authController');
-const { requireAuth } = require('../middleware/requireAuth');
+const { requireAuth } = require('../middleware/auth');
 
 // Login route 
 router.post('/login', loginUser);

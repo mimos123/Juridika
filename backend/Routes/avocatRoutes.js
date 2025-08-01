@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth, requireAvocat, requireVerifiedAvocat } = require('../middleware/requireAuth');
+const { requireAuth, requireAvocat, requireVerifiedAvocat } = require('../middleware/auth');
 
 // Avocat dashboard route
 router.get('/dashboard', requireAuth, requireAvocat, (req, res) => {
