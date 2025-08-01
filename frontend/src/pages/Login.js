@@ -1,175 +1,150 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useForm, useValidation, useAuthOperations } from '../hooks';
+import {
+  MDBBtn,
+  MDBContainer,
+  MDBCard,
+  MDBCardBody,
+  MDBCardImage,
+  MDBRow,
+  MDBCol,
+  MDBIcon,
+  MDBInput
+} from 'mdb-react-ui-kit';
 
 const Login = () => {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
-  const [errors, setErrors] = useState({});
-  
   const { login, loading, error, clearError } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { loginValidationRules } = useValidation();
+  const { handleLogin } = useAuthOperations();
+  
+  // Use the custom form hook
+  const {
+    values: formData,
+    errors,
+    handleChange,
+    validate,
+    clearError: clearFieldError
+  } = useForm(
+    { email: '', password: '' }, // Initial values
+    loginValidationRules // Validation rules
+  );
 
-  // Intended page after login
-  const from = location.state?.from?.pathname || '/dashboard';
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    
-    // Clear errors when typing
-    if (errors[name]) {
-      setErrors(prev => ({
-        ...prev,
-        [name]: ''
-      }));
-    }
+  const handleInputChange = (e) => {
+    handleChange(e);
+    // Clear global error when user starts typing
     if (error) {
       clearError();
     }
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-    
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Invalid email format';
-    }
-    
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!validateForm()) {
+    if (!validate()) {
       return;
     }
 
     try {
-      const response = await login(formData);
-      
-      // Redirect based on user type and role
-      if (response.user.userType === 'Client') {
-        if (response.user.role === 'admin') {
-          navigate('/admin/dashboard');
-        } else {
-          navigate('/client/dashboard');
-        }
-      } else if (response.user.userType === 'Avocat') {
-        navigate('/avocat/dashboard');
-      } else {
-        navigate(from);
-      }
+      await handleLogin(formData, login);
     } catch (err) {
-      // Errors are handled in AuthContext
+      // Errors are handled in AuthContext and useAuthOperations
       console.error('Login error:', err);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Or{' '}
-            <Link
-              to="/signup"
-              className="font-medium text-blue-600 hover:text-blue-500"
-            >
-              create a new account
-            </Link>
-          </p>
-        </div>
-        
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-              {error}
-            </div>
-          )}
-          
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                Email Address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                className={`mt-1 relative block w-full px-3 py-2 border ${
-                  errors.email ? 'border-red-300' : 'border-gray-300'
-                } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm`}
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={handleChange}
+    <MDBContainer className="mdb-container-mobile my-3 d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
+      <div className="mdb-card-responsive" style={{ maxWidth: '700px', width: '90%' }}>
+        <MDBCard>
+          <MDBRow className='mdb-row-mobile g-0'>
+            <MDBCol md='5' className="d-none d-md-block">
+              <MDBCardImage 
+                src='/20943399.jpg' 
+                alt="login form" 
+                className='rounded-start w-100 h-100'
+                style={{ objectFit: 'contain', minHeight: '400px' }}
               />
-              {errors.email && (
-                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
-              )}
-            </div>
-            
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                className={`mt-1 relative block w-full px-3 py-2 border ${
-                  errors.password ? 'border-red-300' : 'border-gray-300'
-                } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm`}
-                placeholder="Enter your password"
-                value={formData.password}
-                onChange={handleChange}
-              />
-              {errors.password && (
-                <p className="mt-1 text-sm text-red-600">{errors.password}</p>
-              )}
-            </div>
-          </div>
+            </MDBCol>
 
-          <div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <div className="flex items-center">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Signing in...
+            <MDBCol md='7' xs='12'>
+              <MDBCardBody className='mdb-card-body-mobile d-flex flex-column p-4'>
+                <div className='d-flex flex-row mt-2 justify-content-center justify-content-md-start'>
+                  <MDBIcon fas icon="balance-scale fa-2x me-3" style={{ color: '#ff6219' }}/>
+                  <span className="mdb-title-mobile h2 fw-bold mb-0">Juridika</span>
                 </div>
-              ) : (
-                'Sign In'
+
+                <h6 className="mdb-subtitle-mobile fw-normal my-3 pb-2 text-center text-md-start" style={{letterSpacing: '1px'}}>
+                  Sign into your account
+                </h6>
+
+              {error && (
+                <div className="alert alert-danger mb-3" role="alert">
+                  {error}
+                </div>
               )}
-            </button>
-          </div>
-        </form>
+
+              <form onSubmit={handleSubmit}>
+                <MDBInput 
+                  wrapperClass='mb-4' 
+                  label='Email address' 
+                  id='email'
+                  name='email'
+                  type='email' 
+                  size="lg"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className={errors.email ? 'border-danger' : ''}
+                />
+                {errors.email && (
+                  <p className="text-danger small mb-3">{errors.email}</p>
+                )}
+
+                <MDBInput 
+                  wrapperClass='mb-4' 
+                  label='Password' 
+                  id='password'
+                  name='password'
+                  type='password' 
+                  size="lg"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  className={errors.password ? 'border-danger' : ''}
+                />
+                {errors.password && (
+                  <p className="text-danger small mb-3">{errors.password}</p>
+                )}
+
+                <MDBBtn 
+                  className="mdb-btn-mobile mb-4 px-5" 
+                  color='dark' 
+                  size='lg' 
+                  type="submit"
+                  disabled={loading}
+                >
+                  {loading ? 'Signing in...' : 'Login'}
+                </MDBBtn>
+              </form>
+
+              <div className="text-center text-md-start">
+                <a className="small text-muted d-block mb-2" href="#!">Forgot password?</a>
+                <p className="mb-5 pb-lg-2" style={{color: '#393f81'}}>
+                  Don't have an account?{' '}
+                  <Link to="/signup" style={{color: '#393f81'}}>Register here</Link>
+                </p>
+
+                <div className='d-flex flex-column flex-md-row justify-content-start'>
+                  <a href="#!" className="small text-muted me-1 mb-1 mb-md-0">Terms of use.</a>
+                  <a href="#!" className="small text-muted">Privacy policy</a>
+                </div>
+              </div>
+            </MDBCardBody>
+          </MDBCol>
+        </MDBRow>
+      </MDBCard>
       </div>
-    </div>
+    </MDBContainer>
   );
 };
 
