@@ -15,35 +15,66 @@ const loginUser = async (req, res) => {
         let user;
         let role;
         let redirectUrl;
+        let actualUserType;
 
-        // nchof e role 
-        if (userType === 'client') {
-            user = await Client.login(email, password);
-            role = user.role; 
-            if (role === 'admin') {
-                redirectUrl = '/admin/dashboard';
+        if (userType) {
+            // If userType is specified, use it directly
+            if (userType === 'client') {
+                user = await Client.login(email, password);
+                role = user.role; 
+                actualUserType = 'Client';
+                if (role === 'admin') {
+                    redirectUrl = '/admin/dashboard';
+                } else {
+                    redirectUrl = '/client/dashboard';
+                }
+            } else if (userType === 'avocat') {
+                user = await Avocat.login(email, password);
+                role = 'avocat';
+                actualUserType = 'Avocat';
+                redirectUrl = '/avocat/dashboard';
             } else {
-                redirectUrl = '/client/dashboard';
+                return res.status(400).json({ error: 'userType must be client or avocat' });
             }
-        } else if (userType === 'avocat') {
-            user = await Avocat.login(email, password);
-            role = 'avocat';
-            redirectUrl = '/avocat/dashboard';
         } else {
-            return res.status(400).json({ error: 'userType lazm ykoun client walla avocat' });
+            // If no userType specified, try both collections
+            try {
+                // First try Client collection
+                user = await Client.login(email, password);
+                role = user.role;
+                actualUserType = 'Client';
+                if (role === 'admin') {
+                    redirectUrl = '/admin/dashboard';
+                } else {
+                    redirectUrl = '/client/dashboard';
+                }
+            } catch (clientError) {
+                try {
+                    // If Client login fails, try Avocat collection
+                    user = await Avocat.login(email, password);
+                    role = 'avocat';
+                    actualUserType = 'Avocat';
+                    redirectUrl = '/avocat/dashboard';
+                } catch (avocatError) {
+                    // If both fail, return error
+                    return res.status(400).json({ error: 'Invalid email or password' });
+                }
+            }
         }
 
-        const token = createToken(user._id, role, userType);
+        const token = createToken(user._id, role, actualUserType);
 
         res.status(200).json({
-            email: user.email,
-            fullName: user.fullName,
-            role: role,
-            userType: userType,
+            user: {
+                email: user.email,
+                fullName: user.fullName,
+                role: role,
+                userType: actualUserType,
+                verified: actualUserType === 'Avocat' ? user.verified : undefined
+            },
             token: token,
             redirectUrl: redirectUrl,
-            verified: userType === 'avocat' ? user.verified : undefined,
-            message: 'Weclome Avocat'
+            message: 'Login successful'
         });
 
     } catch (error) {
