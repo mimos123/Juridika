@@ -1,3 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import 'mdb-react-ui-kit/dist/css/mdb.min.css';
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
@@ -10,4 +15,143 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+/* MDB Bootstrap responsive overrides */
+@media (max-width: 767px) {
+  .mdb-card-responsive {
+    margin: 1rem !important;
+    width: calc(100% - 2rem) !important;
+    max-width: none !important;
+  }
+
+  .mdb-card-body-mobile {
+    padding: 1.5rem !important;
+  }
+
+  .mdb-row-mobile .col-md-5,
+  .mdb-row-mobile .col-md-7 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
+
+  .mdb-card-image-mobile {
+    min-height: 200px !important;
+    max-height: 250px !important;
+    object-fit: cover !important;
+  }
+
+  .mdb-title-mobile {
+    font-size: 1.5rem !important;
+  }
+
+  .mdb-subtitle-mobile {
+    font-size: 0.875rem !important;
+  }
+
+  .mdb-btn-mobile {
+    width: 100% !important;
+    margin-bottom: 1rem !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .mdb-container-mobile {
+    padding: 0.5rem !important;
+    min-height: 100vh !important;
+  }
+
+  .mdb-card-responsive {
+    margin: 0.5rem !important;
+    width: calc(100% - 1rem) !important;
+  }
+
+  .mdb-card-body-mobile {
+    padding: 1rem !important;
+  }
+
+  .mdb-title-mobile {
+    font-size: 1.25rem !important;
+  }
+}
+
+/* Responsive form inputs */
+@media (max-width: 767px) {
+  .form-outline {
+    margin-bottom: 1rem !important;
+  }
+
+  .form-control {
+    font-size: 16px !important;
+    /* Prevents zoom on iOS */
+  }
+}
+
+/* Responsive spacing utilities */
+.responsive-py-12 {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.responsive-px-8 {
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+.responsive-space-y-8>*+* {
+  margin-top: 2rem;
+}
+
+@media (max-width: 767px) {
+  .responsive-py-12 {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .responsive-px-8 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .responsive-space-y-8>*+* {
+    margin-top: 1rem;
+  }
+}
+
+/* Additional mobile optimizations */
+@media (max-width: 767px) {
+  .min-h-screen {
+    min-height: -webkit-fill-available !important;
+    min-height: 100vh !important;
+  }
+
+  input[type="email"],
+  input[type="password"],
+  input[type="text"],
+  input[type="tel"] {
+    font-size: 16px !important;
+    /* Prevents zoom on iOS */
+  }
+
+  /* Better touch targets */
+  button,
+  .btn,
+  a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Container width fixes for small screens */
+@media (max-width: 475px) {
+  .max-w-md {
+    max-width: calc(100vw - 2rem) !important;
+  }
+
+  .px-4 {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
 }
