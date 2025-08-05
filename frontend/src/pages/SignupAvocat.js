@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const SignupAvocat = () => {
+    const [currentStep, setCurrentStep] = useState(1);
     const [formData, setFormData] = useState({
         email: '',
         password: '',
@@ -16,6 +17,41 @@ const SignupAvocat = () => {
     });
     const [errors, setErrors] = useState({});
 
+    const totalSteps = 3;
+
+    const nextStep = () => {
+        if (validateCurrentStep()) {
+            setCurrentStep(prev => Math.min(prev + 1, totalSteps));
+        }
+    };
+
+    const prevStep = () => {
+        setCurrentStep(prev => Math.max(prev - 1, 1));
+    };
+
+    const validateCurrentStep = () => {
+        const newErrors = {};
+        
+        if (currentStep === 1) {
+            if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
+            if (!formData.email.trim()) newErrors.email = 'Email is required';
+            if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
+            if (!formData.ville.trim()) newErrors.ville = 'City is required';
+        } else if (currentStep === 2) {
+            if (!formData.specialites.trim()) newErrors.specialites = 'Speciality is required';
+            if (!formData.diplome.trim()) newErrors.diplome = 'Diploma is required';
+            if (!formData.documentsVerif.trim()) newErrors.documentsVerif = 'Verification documents are required';
+        } else if (currentStep === 3) {
+            if (!formData.password) newErrors.password = 'Password is required';
+            else if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
+            if (!formData.confirmPassword) newErrors.confirmPassword = 'Password confirmation is required';
+            else if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
+        }
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const { signupAvocat, loading, error, clearError } = useAuth();
     const navigate = useNavigate();
 
@@ -26,7 +62,6 @@ const SignupAvocat = () => {
             [name]: value
         }));
 
-        // nms7 el errors ki el user yekteb - Clear errors when typing
         if (errors[name]) {
             setErrors(prev => ({
                 ...prev,
@@ -35,6 +70,152 @@ const SignupAvocat = () => {
         }
         if (error) {
             clearError();
+        }
+    };
+
+    const renderStep = () => {
+        switch (currentStep) {
+            case 1:
+                return (
+                    <>
+                        <input
+                            type="text"
+                            name="fullName"
+                            placeholder="Full Name"
+                            value={formData.fullName}
+                            onChange={handleChange}
+                            className={errors.fullName ? 'error' : ''}
+                            required
+                        />
+                        
+                        <input
+                            type="email"
+                            name="email"
+                            placeholder="Email Address"
+                            value={formData.email}
+                            onChange={handleChange}
+                            className={errors.email ? 'error' : ''}
+                            required
+                        />
+                        
+                        <input
+                            type="tel"
+                            name="phone"
+                            placeholder="Phone Number"
+                            value={formData.phone}
+                            onChange={handleChange}
+                            className={errors.phone ? 'error' : ''}
+                            required
+                        />
+                        
+                        <select
+                            name="ville"
+                            value={formData.ville}
+                            onChange={handleChange}
+                            className={errors.ville ? 'error' : ''}
+                            required
+                        >
+                            <option value="">Select City</option>
+                            <option value="Tunis">Tunis</option>
+                            <option value="Sfax">Sfax</option>
+                            <option value="Sousse">Sousse</option>
+                            <option value="Gabes">Gabes</option>
+                            <option value="Bizerte">Bizerte</option>
+                            <option value="Ariana">Ariana</option>
+                            <option value="Gafsa">Gafsa</option>
+                            <option value="Monastir">Monastir</option>
+                            <option value="Kairouan">Kairouan</option>
+                            <option value="Kasserine">Kasserine</option>
+                            <option value="Mahdia">Mahdia</option>
+                            <option value="Nabeul">Nabeul</option>
+                        </select>
+                    </>
+                );
+            case 2:
+                return (
+                    <>
+                        <select
+                            name="specialites"
+                            value={formData.specialites}
+                            onChange={handleChange}
+                            className={errors.specialites ? 'error' : ''}
+                            required
+                        >
+                            <option value="">Select Speciality</option>
+                            <option value="Civil Law">Civil Law</option>
+                            <option value="Criminal Law">Criminal Law</option>
+                            <option value="Corporate Law">Corporate Law</option>
+                            <option value="Family Law">Family Law</option>
+                            <option value="Intellectual Property">Intellectual Property</option>
+                            <option value="Labor Law">Labor Law</option>
+                            <option value="Tax Law">Tax Law</option>
+                            <option value="Real Estate Law">Real Estate Law</option>
+                        </select>
+                        
+                        <input
+                            type="text"
+                            name="diplome"
+                            placeholder="Diploma"
+                            value={formData.diplome}
+                            onChange={handleChange}
+                            className={errors.diplome ? 'error' : ''}
+                            required
+                        />
+                        
+                        <input
+                            type="text"
+                            name="documentsVerif"
+                            placeholder="Verification Documents"
+                            value={formData.documentsVerif}
+                            onChange={handleChange}
+                            className={errors.documentsVerif ? 'error' : ''}
+                            required
+                        />
+                    </>
+                );
+            case 3:
+                return (
+                    <>
+                        <input
+                            type="password"
+                            name="password"
+                            placeholder="Password"
+                            value={formData.password}
+                            onChange={handleChange}
+                            className={errors.password ? 'error' : ''}
+                            required
+                        />
+                        
+                        <input
+                            type="password"
+                            name="confirmPassword"
+                            placeholder="Confirm Password"
+                            value={formData.confirmPassword}
+                            onChange={handleChange}
+                            className={errors.confirmPassword ? 'error' : ''}
+                            required
+                        />
+                        
+                        <div className="notice">
+                            <p>Account will be reviewed before activation.</p>
+                        </div>
+                    </>
+                );
+            default:
+                return null;
+        }
+    };
+
+    const getStepTitle = () => {
+        switch (currentStep) {
+            case 1:
+                return "Personal Information";
+            case 2:
+                return "Professional Details";
+            case 3:
+                return "Security Settings";
+            default:
+                return "Create Account";
         }
     };
 
@@ -58,7 +239,12 @@ const SignupAvocat = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!validateForm()) {
+        if (currentStep < totalSteps) {
+            nextStep();
+            return;
+        }
+
+        if (!validateCurrentStep()) {
             return;
         }
 
@@ -74,7 +260,6 @@ const SignupAvocat = () => {
                 documentsVerif: formData.documentsVerif
             });
 
-            // إعادة التوجيه إلى لوحة التحكم للمحامي - Redirect to avocat dashboard
             navigate('/avocat/dashboard');
         } catch (err) {
             console.error('Signup error:', err);
@@ -82,296 +267,375 @@ const SignupAvocat = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl w-full space-y-8">
-                <div>
-                    <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                        Create Lawyer Account
-                    </h2>
-                    <p className="mt-2 text-center text-sm text-gray-600">
-                        Or{' '}
-                        <Link
-                            to="/login"
-                            className="font-medium text-green-600 hover:text-green-500"
-                        >
-                            sign in to existing account
-                        </Link>
-                    </p>
+        <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="auth-container">
+                <div className="auth-content">
+                    {/* Left side - Large Image */}
+                    <div className="auth-image">
+                        <img 
+                            src="/20943399.jpg" 
+                            alt="Legal Services" 
+                            className="legal-image"
+                        />
+                    </div>
+                    
+                    {/* Right side - Compact Multi-step Form */}
+                    <div className="auth-form-wrapper">
+                        <form className="auth-form" onSubmit={handleSubmit}>
+                            <h1 className="auth-title">Juridika</h1>
+                            <p className="auth-subtitle">{getStepTitle()}</p>
+                            
+                            {/* Step Progress Indicator */}
+                            <div className="step-indicator">
+                                {[1, 2, 3].map(step => (
+                                    <div 
+                                        key={step} 
+                                        className={`step ${currentStep >= step ? 'active' : ''}`}
+                                    >
+                                        {step}
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            {error && (
+                                <div className="error-message">{error}</div>
+                            )}
+
+                            <div className="form-fields">
+                                {renderStep()}
+                            </div>
+
+                            <div className="form-buttons">
+                                {currentStep > 1 && (
+                                    <button 
+                                        type="button" 
+                                        onClick={prevStep}
+                                        className="auth-button secondary"
+                                    >
+                                        Back
+                                    </button>
+                                )}
+                                
+                                <button type="submit" className="auth-button primary" disabled={loading}>
+                                    {loading 
+                                        ? 'Processing...' 
+                                        : currentStep === totalSteps 
+                                            ? 'CREATE ACCOUNT' 
+                                            : 'Next'
+                                    }
+                                </button>
+                            </div>
+
+                            <div className="auth-links">
+                                <Link to="/signup" className="auth-link">
+                                    ← Back to Login
+                                </Link>
+                            </div>
+                            
+                            <div className="terms">
+                                <span>Terms of use. Privacy policy</span>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-
-                <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-                    {error && (
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-                            {error}
-                        </div>
-                    )}
-
-                    <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
-                                    Full Name
-                                </label>
-                                <input
-                                    id="fullName"
-                                    name="fullName"
-                                    type="text"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.fullName ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    placeholder="Full Name"
-                                    value={formData.fullName}
-                                    onChange={handleChange}
-                                />
-                                {errors.fullName && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.fullName}</p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label htmlFor="ville" className="block text-sm font-medium text-gray-700">
-                                    City
-                                </label>
-                                <select
-                                    id="ville"
-                                    name="ville"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.ville ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    value={formData.ville}
-                                    onChange={handleChange}
-                                >
-                                    <option value="">Select a city</option>
-                                    <option value="Tunis">Tunis</option>
-                                    <option value="Sfax">Sfax</option>
-                                    <option value="Sousse">Sousse</option>
-                                    <option value="Gabes">Gabes</option>
-                                    <option value="Bizerte">Bizerte</option>
-                                    <option value="Ariana">Ariana</option>
-                                    <option value="Gafsa">Gafsa</option>
-                                    <option value="Monastir">Monastir</option>
-                                    <option value="Kairouan">Kairouan</option>
-                                    <option value="Kasserine">Kasserine</option>
-                                    <option value="Mahdia">Mahdia</option>
-                                    <option value="Nabeul">Nabeul</option>
-                                    <option value="Tozeur">Tozeur</option>
-                                    <option value="Zaghouan">Zaghouan</option>
-                                    <option value="Beja">Beja</option>
-                                    <option value="Jendouba">Jendouba</option>
-                                    <option value="Kebili">Kebili</option>
-                                    <option value="Medenine">Medenine</option>
-                                    <option value="Siliana">Siliana</option>
-                                    <option value="Tataouine">Tataouine</option>
-                                    <option value="Manouba">Manouba</option>
-                                    <option value="Sidi Bouzid">Sidi Bouzid</option>
-                                    <option value="Kef">Kef</option>
-                                </select>
-                                {errors.ville && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.ville}</p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                                    Email Address
-                                </label>
-                                <input
-                                    id="email"
-                                    name="email"
-                                    type="email"
-                                    autoComplete="email"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.email ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    placeholder="Email Address"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                />
-                                {errors.email && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.email}</p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
-                                    Phone Number
-                                </label>
-                                <input
-                                    id="phone"
-                                    name="phone"
-                                    type="tel"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.phone ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    placeholder="Phone Number"
-                                    value={formData.phone}
-                                    onChange={handleChange}
-                                />
-                                {errors.phone && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="specialites" className="block text-sm font-medium text-gray-700">
-                                    Specialities
-                                </label>
-                                <select
-                                    id="specialites"
-                                    name="specialites"
-                                    multiple
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.specialites ? 'border-red-300' : 'border-gray-300'} placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    value={formData.specialites ? formData.specialites.split(',') : []}
-                                    onChange={(e) => {
-                                        const selectedOptions = Array.from(e.target.selectedOptions).map(option => option.value);
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            specialites: selectedOptions.join(',')
-                                        }));
-                                    }}
-                                >
-                                    <option value="Civil Law">Civil Law</option>
-                                    <option value="Criminal Law">Criminal Law</option>
-                                    <option value="Corporate Law">Corporate Law</option>
-                                    <option value="Family Law">Family Law</option>
-                                    <option value="Intellectual Property">Intellectual Property</option>
-                                    <option value="Labor Law">Labor Law</option>
-                                    <option value="Tax Law">Tax Law</option>
-                                    <option value="Real Estate Law">Real Estate Law</option>
-                                </select>
-                                {errors.specialites && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.specialites}</p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label htmlFor="diplome" className="block text-sm font-medium text-gray-700">
-                                    Diploma
-                                </label>
-                                <input
-                                    id="diplome"
-                                    name="diplome"
-                                    type="text"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.diplome ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    placeholder="Diploma"
-                                    value={formData.diplome}
-                                    onChange={handleChange}
-                                />
-                                {errors.diplome && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.diplome}</p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div>
-                            <label htmlFor="documentsVerif" className="block text-sm font-medium text-gray-700">
-                                Verification Documents
-                            </label>
-                            <input
-                                id="documentsVerif"
-                                name="documentsVerif"
-                                type="text"
-                                required
-                                className={`mt-1 relative block w-full px-3 py-2 border ${errors.documentsVerif ? 'border-red-300' : 'border-gray-300'
-                                    } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                placeholder="Verification Documents (comma separated URLs or names)"
-                                value={formData.documentsVerif}
-                                onChange={handleChange}
-                            />
-                            {errors.documentsVerif && (
-                                <p className="mt-1 text-sm text-red-600">{errors.documentsVerif}</p>
-                            )}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                                    Password
-                                </label>
-                                <input
-                                    id="password"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.password ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    placeholder="Password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                />
-                                {errors.password && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.password}</p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                                    Confirm Password
-                                </label>
-                                <input
-                                    id="confirmPassword"
-                                    name="confirmPassword"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    className={`mt-1 relative block w-full px-3 py-2 border ${errors.confirmPassword ? 'border-red-300' : 'border-gray-300'
-                                        } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                                    placeholder="Confirm Password"
-                                    value={formData.confirmPassword}
-                                    onChange={handleChange}
-                                />
-                                {errors.confirmPassword && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
-                        <div className="flex">
-                            <div className="ml-3">
-                                <p className="text-sm text-yellow-700">
-                                    <strong>Note:</strong> Your account will be reviewed by the administration before activation. Please ensure all entered data is correct.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {loading ? (
-                                <div className="flex items-center">
-                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                    Creating account...
-                                </div>
-                            ) : (
-                                'Submit'
-                            )}
-                        </button>
-                    </div>
-
-                    <div className="text-center">
-                        <Link
-                            to="/signup"
-                            className="font-medium text-blue-200 hover:text-green-500"
-                        >
-                            Go Back
-                        </Link>
-                    </div>
-                </form>
             </div>
+
+            <style jsx>{`
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+
+                .min-h-screen {
+                    min-height: 100vh;
+                    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 20px;
+                }
+
+                .auth-container {
+                    background-color: #ffffff;
+                    border-radius: 20px;
+                    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+                    overflow: hidden;
+                    width: 700px;
+                    max-width: 100%;
+                    min-height: 480px;
+                    margin: auto;
+                    border: 1px solid rgba(0,0,0,0.05);
+                }
+
+                .auth-content {
+                    display: flex;
+                    min-height: 480px;
+                }
+
+                .auth-image {
+                    width: 60%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: linear-gradient(135deg, #f8f9fa 0%, #dee2e6 100%);
+                    padding: 30px;
+                    position: relative;
+                }
+
+                .legal-image {
+                    width: 100%;
+                    height: auto;
+                    max-width: 300px;
+                    max-height: 400px;
+                    border-radius: 15px;
+                    object-fit: cover;
+                    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+                }
+
+                .auth-form-wrapper {
+                    width: 40%;
+                    padding: 30px 25px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background-color: #ffffff;
+                }
+
+                .auth-form {
+                    width: 100%;
+                    max-width: 300px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    text-align: center;
+                }
+
+                .auth-title {
+                    font-weight: 700;
+                    margin: 0 0 6px 0;
+                    color: #2c3e50;
+                    font-size: 24px;
+                    letter-spacing: -0.5px;
+                }
+
+                .auth-subtitle {
+                    color: #6c757d;
+                    font-size: 13px;
+                    margin-bottom: 20px;
+                    font-weight: 400;
+                }
+
+                .step-indicator {
+                    display: flex;
+                    justify-content: center;
+                    gap: 8px;
+                    margin-bottom: 20px;
+                    width: 100%;
+                }
+
+                .step {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 13px;
+                    font-weight: 600;
+                    transition: all 0.3s ease;
+                    background-color: #e9ecef;
+                    color: #6c757d;
+                    border: 2px solid #e9ecef;
+                }
+
+                .step.active {
+                    background-color: #2c3e50;
+                    color: #ffffff;
+                    border-color: #2c3e50;
+                    transform: scale(1.1);
+                }
+
+                .form-fields {
+                    width: 100%;
+                    height: 180px;
+                    min-height: 180px;
+                    max-height: 180px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    justify-content: flex-start;
+                }
+
+                .auth-form input,
+                .auth-form select {
+                    background-color: #f8f9fa;
+                    border: 2px solid #e9ecef;
+                    padding: 10px 14px;
+                    width: 100%;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    outline: none;
+                    transition: all 0.3s ease;
+                    color: #495057;
+                }
+
+                .auth-form input::placeholder {
+                    color: #adb5bd;
+                }
+
+                .auth-form input:focus,
+                .auth-form select:focus {
+                    border-color: #2c3e50;
+                    box-shadow: 0 0 0 3px rgba(44, 62, 80, 0.1);
+                    background-color: #fff;
+                }
+
+                .auth-form input.error,
+                .auth-form select.error {
+                    border-color: #dc3545;
+                    background-color: #f8d7da;
+                }
+
+                .form-buttons {
+                    display: flex;
+                    gap: 10px;
+                    width: 100%;
+                    margin: 20px 0 15px 0;
+                }
+
+                .auth-button {
+                    border-radius: 8px;
+                    border: none;
+                    font-size: 14px;
+                    font-weight: 600;
+                    padding: 12px 20px;
+                    letter-spacing: 0.5px;
+                    text-transform: uppercase;
+                    transition: all 0.3s ease;
+                    cursor: pointer;
+                    flex: 1;
+                }
+
+                .auth-button.primary {
+                    background-color: #2c3e50;
+                    color: #FFFFFF;
+                }
+
+                .auth-button.primary:hover {
+                    background-color: #1a252f;
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 20px rgba(44, 62, 80, 0.3);
+                }
+
+                .auth-button.secondary {
+                    background-color: #6c757d;
+                    color: #FFFFFF;
+                }
+
+                .auth-button.secondary:hover {
+                    background-color: #5a6268;
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 20px rgba(108, 117, 125, 0.3);
+                }
+
+                .auth-button:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                    transform: none;
+                }
+
+                .notice {
+                    background-color: #fff3cd;
+                    border: 1px solid #ffeaa7;
+                    border-radius: 8px;
+                    padding: 8px;
+                    margin: 10px 0 0 0;
+                    width: 100%;
+                }
+
+                .notice p {
+                    color: #856404;
+                    font-size: 12px;
+                    margin: 0;
+                    text-align: center;
+                }
+
+                .auth-links {
+                    margin: 15px 0 10px 0;
+                    width: 100%;
+                }
+
+                .auth-link {
+                    color: #2c3e50;
+                    text-decoration: none;
+                    font-weight: 500;
+                    font-size: 14px;
+                    transition: all 0.3s ease;
+                }
+
+                .auth-link:hover {
+                    color: #1a252f;
+                    text-decoration: underline;
+                }
+
+                .terms {
+                    margin-top: 10px;
+                    color: #adb5bd;
+                    font-size: 11px;
+                }
+
+                .error-message {
+                    background-color: #dc3545;
+                    color: white;
+                    padding: 10px;
+                    border-radius: 8px;
+                    margin-bottom: 15px;
+                    font-size: 13px;
+                    width: 100%;
+                    text-align: center;
+                }
+
+                @media (max-width: 768px) {
+                    .auth-container {
+                        width: 100%;
+                        min-height: 100vh;
+                        border-radius: 0;
+                    }
+                    
+                    .auth-content {
+                        flex-direction: column;
+                    }
+
+                    .auth-image {
+                        width: 100%;
+                        height: 250px;
+                        padding: 20px;
+                    }
+
+                    .legal-image {
+                        max-width: 200px;
+                        max-height: 200px;
+                    }
+
+                    .auth-form-wrapper {
+                        width: 100%;
+                        padding: 30px 20px;
+                    }
+                    
+                    .auth-form {
+                        max-width: 100%;
+                    }
+
+                    .auth-title {
+                        font-size: 24px;
+                    }
+
+                    .form-buttons {
+                        flex-direction: column;
+                    }
+                }
+            `}</style>
         </div>
     );
 };

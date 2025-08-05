@@ -7,7 +7,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import SignupSelect from './pages/SignupSelect';
 import SignupAvocat from './pages/SignupAvocat';
-import AuthPage from './pages/AuthPage'; // Import the unified authentication page
 
 // Dashboard components (we'll create these)
 const AdminDashboard = () => <div className="p-8"><h1 className="text-2xl font-bold">Admin Dashboard - Welcome to Control Panel</h1></div>;
@@ -24,7 +23,6 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignupSelect />} />
             <Route path="/signup/avocat" element={<SignupAvocat />} />
-            <Route path="/auth" element={<AuthPage />} /> {/* Unified authentication page route */}
             
             {/* Protected routes */}
             <Route 
