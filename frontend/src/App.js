@@ -6,7 +6,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Import pages
 import Login from './pages/Login';
 import SignupSelect from './pages/SignupSelect';
-import SignupClient from './pages/SignupClient';
 import SignupAvocat from './pages/SignupAvocat';
 import AuthPage from './pages/AuthPage'; // Import the unified authentication page
 
@@ -24,7 +23,6 @@ function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignupSelect />} />
-            <Route path="/signup/client" element={<SignupClient />} />
             <Route path="/signup/avocat" element={<SignupAvocat />} />
             <Route path="/auth" element={<AuthPage />} /> {/* Unified authentication page route */}
             
