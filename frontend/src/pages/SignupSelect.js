@@ -65,10 +65,10 @@ const SignupSelect = () => {
     setLoginError('');
     
     try {
-      const response = await login({
-        ...loginData,
-        userType: 'client'
-      });
+      // Remove userType to let backend auto-detect user type
+      const response = await login(loginData);
+      
+      // Navigate based on user type and role returned from backend
       if (response.user.userType === 'Client') {
         if (response.user.role === 'admin') {
           navigate('/admin/dashboard');
@@ -220,7 +220,7 @@ const SignupSelect = () => {
             
             <div className="lawyer-link">
               <a href="/signup/avocat" className="lawyer-signup-link">
-                Don't have an account? Register here
+                Are you a lawyer? Register here
               </a>
             </div>
             
@@ -255,13 +255,13 @@ const SignupSelect = () => {
             <div className="overlay-panel overlay-right">
               <h1 className="overlay-title">Hello, Friend!</h1>
               <p className="overlay-text">
-                Enter your personal details and start your legal journey with us
+                Enter your personal details and start your legal journey with us as a client
               </p>
               <button 
                 className="ghost-button" 
                 onClick={() => setIsSignUp(true)}
               >
-                Sign Up
+                Sign Up as Client
               </button>
             </div>
           </div>
