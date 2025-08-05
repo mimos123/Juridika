@@ -14,6 +14,7 @@ const SignupSelect = () => {
     phone: '',
   });
   const [errors, setErrors] = useState({});
+  const [loginError, setLoginError] = useState('');
   
   const { login, signupClient, loading, error, clearError } = useAuth();
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ const SignupSelect = () => {
     setLoginData(prev => ({ ...prev, [name]: value }));
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
     if (error) clearError();
+    if (loginError) setLoginError('');
   };
 
   const handleSignupChange = (e) => {
@@ -59,6 +61,9 @@ const SignupSelect = () => {
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (!validateLogin()) return;
+    
+    setLoginError('');
+    
     try {
       const response = await login(loginData);
       if (response.user.userType === 'Client') {
@@ -71,7 +76,16 @@ const SignupSelect = () => {
         navigate('/avocat/dashboard');
       }
     } catch (err) {
-      // error handled by context
+      // Provide more specific error messages
+      if (err.message && err.message.includes('password')) {
+        setLoginError('Incorrect password. Please try again.');
+      } else if (err.message && err.message.includes('email')) {
+        setLoginError('Email not found. Please check your email address.');
+      } else if (err.message && (err.message.includes('credentials') || err.message.includes('Invalid'))) {
+        setLoginError('Email or password is incorrect.');
+      } else {
+        setLoginError('Login failed. Please check your email and password.');
+      }
     }
   };
 
@@ -80,8 +94,7 @@ const SignupSelect = () => {
     if (!validateSignup()) return;
     try {
       await signupClient({
-        firstName: signupData.firstName,
-        lastName: signupData.lastName,
+        fullName: `${signupData.firstName} ${signupData.lastName}`,
         email: signupData.email,
         password: signupData.password,
         phone: signupData.phone,
@@ -93,7 +106,7 @@ const SignupSelect = () => {
   };
 
   return (
-    <div className="mt-8 min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className={`container-auth ${isSignUp ? 'right-panel-active' : ''}`}>
         {/* Sign Up Form */}
         <div className="form-container sign-up-container">
@@ -173,8 +186,8 @@ const SignupSelect = () => {
             <h1 className="auth-title">Juridika</h1>
             <p className="auth-subtitle">Sign into your account</p>
             
-            {error && !isSignUp && (
-              <div className="error-message">{error}</div>
+            {(loginError || (error && !isSignUp)) && (
+              <div className="error-message">{loginError || error}</div>
             )}
             
             <input

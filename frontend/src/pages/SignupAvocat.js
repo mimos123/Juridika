@@ -13,7 +13,7 @@ const SignupAvocat = () => {
         ville: '',
         specialites: '',
         diplome: '',
-        documentsVerif: ''
+        documentsVerif: null // Changed to null for file
     });
     const [errors, setErrors] = useState({});
 
@@ -40,7 +40,7 @@ const SignupAvocat = () => {
         } else if (currentStep === 2) {
             if (!formData.specialites.trim()) newErrors.specialites = 'Speciality is required';
             if (!formData.diplome.trim()) newErrors.diplome = 'Diploma is required';
-            if (!formData.documentsVerif.trim()) newErrors.documentsVerif = 'Verification documents are required';
+            if (!formData.documentsVerif) newErrors.documentsVerif = 'Verification documents (PDF) are required';
         } else if (currentStep === 3) {
             if (!formData.password) newErrors.password = 'Password is required';
             else if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
@@ -56,11 +56,27 @@ const SignupAvocat = () => {
     const navigate = useNavigate();
 
     const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+        const { name, value, type, files } = e.target;
+        
+        if (type === 'file') {
+            const file = files[0];
+            if (file && file.type !== 'application/pdf') {
+                setErrors(prev => ({
+                    ...prev,
+                    [name]: 'Only PDF files are allowed'
+                }));
+                return;
+            }
+            setFormData(prev => ({
+                ...prev,
+                [name]: file
+            }));
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                [name]: value
+            }));
+        }
 
         if (errors[name]) {
             setErrors(prev => ({
@@ -162,15 +178,20 @@ const SignupAvocat = () => {
                             required
                         />
                         
-                        <input
-                            type="text"
-                            name="documentsVerif"
-                            placeholder="Verification Documents"
-                            value={formData.documentsVerif}
-                            onChange={handleChange}
-                            className={errors.documentsVerif ? 'error' : ''}
-                            required
-                        />
+                        <div className="file-input-wrapper">
+                            <input
+                                type="file"
+                                id="documentsVerif"
+                                name="documentsVerif"
+                                accept=".pdf"
+                                onChange={handleChange}
+                                className={`file-input ${errors.documentsVerif ? 'error' : ''}`}
+                                required
+                            />
+                            <label htmlFor="documentsVerif" className={`file-label ${errors.documentsVerif ? 'error' : ''}`}>
+                                {formData.documentsVerif ? formData.documentsVerif.name : 'Upload Verification Documents (PDF)'}
+                            </label>
+                        </div>
                     </>
                 );
             case 3:
@@ -249,16 +270,21 @@ const SignupAvocat = () => {
         }
 
         try {
-            await signupAvocat({
-                email: formData.email,
-                password: formData.password,
-                fullName: formData.fullName,
-                phone: formData.phone,
-                ville: formData.ville,
-                specialites: formData.specialites,
-                diplome: formData.diplome,
-                documentsVerif: formData.documentsVerif
-            });
+            // Create FormData for file upload
+            const submitData = new FormData();
+            submitData.append('email', formData.email);
+            submitData.append('password', formData.password);
+            submitData.append('fullName', formData.fullName);
+            submitData.append('phone', formData.phone);
+            submitData.append('ville', formData.ville);
+            submitData.append('specialites', formData.specialites);
+            submitData.append('diplome', formData.diplome);
+            
+            if (formData.documentsVerif) {
+                submitData.append('documentsVerif', formData.documentsVerif);
+            }
+
+            await signupAvocat(submitData);
 
             navigate('/avocat/dashboard');
         } catch (err) {
@@ -493,6 +519,44 @@ const SignupAvocat = () => {
 
                 .auth-form input.error,
                 .auth-form select.error {
+                    border-color: #dc3545;
+                    background-color: #f8d7da;
+                }
+
+                .file-input-wrapper {
+                    position: relative;
+                    width: 100%;
+                }
+
+                .file-input {
+                    position: absolute;
+                    opacity: 0;
+                    width: 100%;
+                    height: 100%;
+                    cursor: pointer;
+                }
+
+                .file-label {
+                    display: block;
+                    background-color: #f8f9fa;
+                    border: 2px solid #e9ecef;
+                    padding: 10px 14px;
+                    width: 100%;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    color: #495057;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    text-align: left;
+                    position: relative;
+                }
+
+                .file-label:hover {
+                    border-color: #2c3e50;
+                    background-color: #fff;
+                }
+
+                .file-label.error {
                     border-color: #dc3545;
                     background-color: #f8d7da;
                 }

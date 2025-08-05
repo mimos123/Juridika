@@ -133,17 +133,30 @@ const signupAvocat = async (req, res) => {
         ville,
         specialites,
         diplome,
-        documentsVerif,
         adresseCabinet,
         anneExperience,
         langues,
         bio
     } = req.body;
 
+    // Get the uploaded file path
+    const documentsVerif = req.file ? req.file.path : null;
+
+    // Debug: Log received data
+    console.log('Received avocat signup data:', { 
+        email, 
+        fullName, 
+        phone, 
+        ville, 
+        specialites, 
+        diplome,
+        documentsVerif
+    });
+
     try {
         const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentsVerif);
 
-        // update  addiaitonal  fields
+        // update additional fields
         if (adresseCabinet) user.adresseCabinet = adresseCabinet;
         if (anneExperience) user.anneExperience = anneExperience;
         if (langues) user.langues = langues;

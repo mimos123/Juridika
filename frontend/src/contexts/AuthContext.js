@@ -156,11 +156,11 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    // Lawyer signup
-    const signupLawyer = async (userData) => {
+    // Avocat signup
+    const signupAvocat = async (userData) => {
         dispatch({ type: actionTypes.SET_LOADING, payload: true });
         try {
-            const response = await authAPI.signupLawyer(userData);
+            const response = await authAPI.signupAvocat(userData);
             const { user, token } = response.data;
 
             localStorage.setItem('token', token);
@@ -197,7 +197,7 @@ export const AuthProvider = ({ children }) => {
         ...state,
         login,
         signupClient,
-        signupLawyer,
+        signupAvocat,
         logout,
         clearError,
     };

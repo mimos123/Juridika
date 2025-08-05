@@ -4,7 +4,6 @@ import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // Import pages
-import Login from './pages/Login';
 import SignupSelect from './pages/SignupSelect';
 import SignupAvocat from './pages/SignupAvocat';
 
@@ -20,7 +19,7 @@ function App() {
         <div className="App">
           <Routes>
             {/* Public routes */}
-            <Route path="/login" element={<Login />} />
+            <Route path="/login" element={<SignupSelect />} />
             <Route path="/signup" element={<SignupSelect />} />
             <Route path="/signup/avocat" element={<SignupAvocat />} />
             

@@ -46,7 +46,17 @@ export const authAPI = {
   signupClient: (userData) => api.post('/api/auth/signup/client', userData),
 
   // Avocat signup
-  signupAvocat: (userData) => api.post('/api/auth/signup/avocat', userData),
+  signupAvocat: (userData) => {
+    // If userData is FormData, set appropriate headers
+    if (userData instanceof FormData) {
+      return api.post('/api/auth/signup/avocat', userData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+    }
+    return api.post('/api/auth/signup/avocat', userData);
+  },
 
   // Get user profile
   getUserProfile: () => api.get('/api/auth/profile'),
