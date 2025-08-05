@@ -252,7 +252,7 @@ const SignupAvocat = () => {
         if (!formData.ville.trim()) newErrors.ville = 'City is required';
         if (!formData.specialites.trim()) newErrors.specialites = 'Specialities are required';
         if (!formData.diplome.trim()) newErrors.diplome = 'Diploma is required';
-        if (!formData.documentsVerif.trim()) newErrors.documentsVerif = 'Verification documents are required';
+        if (!formData.documentsVerif) newErrors.documentsVerif = 'Verification documents are required';
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };

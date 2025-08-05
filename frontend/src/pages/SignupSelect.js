@@ -65,7 +65,10 @@ const SignupSelect = () => {
     setLoginError('');
     
     try {
-      const response = await login(loginData);
+      const response = await login({
+        ...loginData,
+        userType: 'client'
+      });
       if (response.user.userType === 'Client') {
         if (response.user.role === 'admin') {
           navigate('/admin/dashboard');

@@ -11,6 +11,8 @@ const createToken = (_id, role, userType) => {
 const loginUser = async (req, res) => {
     const { email, password, userType } = req.body;
 
+    console.log('Login attempt with:', { email, userType, hasPassword: !!password });
+
     try {
         let user;
         let role;
@@ -20,6 +22,7 @@ const loginUser = async (req, res) => {
         if (userType) {
             // If userType is specified, use it directly
             if (userType === 'client') {
+                console.log('Trying to login as client...');
                 user = await Client.login(email, password);
                 role = user.role;
                 actualUserType = 'Client';
@@ -78,6 +81,7 @@ const loginUser = async (req, res) => {
         });
 
     } catch (error) {
+        console.error('Login error:', error.message);
         res.status(400).json({ error: error.message });
     }
 };
