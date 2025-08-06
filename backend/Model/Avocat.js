@@ -55,7 +55,7 @@ const avocatSchema = new Schema({
     },
     avatarUrl: {
         type: String,
-        default: '' // sora default lel avocat
+        default: '' // Default avatar for avocat
     },
 
     disponibilites: {
@@ -74,20 +74,20 @@ const avocatSchema = new Schema({
 }, 
 { timestamps: true });
 
-// fonction  login
+// Login function
 avocatSchema.statics.login = async function(email, password) {
     const avocat = await this.findOne({ email });
     if (!avocat) {
-        throw Error('Check you email or password');
+        throw Error('Invalid email or password');
     }
     const match = await bcrypt.compare(password, avocat.password);
     if (!match) {
-        throw Error('Check you email or password');
+        throw Error('Invalid email or password');
     }
     return avocat;
 }
 
-// fonction  signup
+// Signup function
 avocatSchema.statics.signup = async function(
     email, password, fullName, phone, ville, specialites, diplome, documentsVerif) {
     const exists = await this.findOne({ email });

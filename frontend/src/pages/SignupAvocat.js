@@ -105,6 +105,8 @@ const SignupAvocat = () => {
 
     // Signup handlers (existing code)
 
+    const MAX_FILE_SIZE_MB = 5; // Set max file size to 5MB
+
     const handleChange = (e) => {
         const { name, value, type, files } = e.target;
         
@@ -114,6 +116,13 @@ const SignupAvocat = () => {
                 setErrors(prev => ({
                     ...prev,
                     [name]: 'Only PDF files are allowed'
+                }));
+                return;
+            }
+            if (file && file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+                setErrors(prev => ({
+                    ...prev,
+                    [name]: `File size must be less than ${MAX_FILE_SIZE_MB}MB`
                 }));
                 return;
             }
@@ -320,37 +329,20 @@ const SignupAvocat = () => {
         }
 
         try {
-            // Prepare data as JSON object
-            const submitData = {
-                email: formData.email,
-                password: formData.password,
-                fullName: formData.fullName,
-                phone: formData.phone,
-                ville: formData.ville,
-                specialites: formData.specialites,
-                diplome: formData.diplome
-            };
-            
-            // Handle file upload by converting to base64 if present
+            // Use FormData for file upload
+            const form = new FormData();
+            form.append('email', formData.email);
+            form.append('password', formData.password);
+            form.append('fullName', formData.fullName);
+            form.append('phone', formData.phone);
+            form.append('ville', formData.ville);
+            form.append('specialites', formData.specialites);
+            form.append('diplome', formData.diplome);
             if (formData.documentsVerif) {
-                // Convert file to base64 using Promise wrapper
-                const fileData = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                        resolve({
-                            data: reader.result,
-                            name: formData.documentsVerif.name,
-                            type: formData.documentsVerif.type
-                        });
-                    };
-                    reader.onerror = reject;
-                    reader.readAsDataURL(formData.documentsVerif);
-                });
-                
-                submitData.documentsVerif = fileData;
+                form.append('documentsVerif', formData.documentsVerif);
             }
-            
-            await signupAvocat(submitData);
+
+            await signupAvocat(form);
             navigate('/avocat/dashboard');
         } catch (err) {
             console.error('Signup error:', err);

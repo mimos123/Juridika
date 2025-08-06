@@ -2,16 +2,14 @@ const Client = require('../Model/Client');
 const Avocat = require('../Model/Avocat');
 const jwt = require('jsonwebtoken');
 
-//JWT token
+//JWT token creation
 const createToken = (_id, role, userType) => {
     return jwt.sign({ _id, role, userType }, process.env.JWT_SECRET, { expiresIn: '3d' });
 }
 
-//controller login
+// Login controller
 const loginUser = async (req, res) => {
     const { email, password, userType } = req.body;
-
-    console.log('Login attempt with:', { email, userType, hasPassword: !!password });
 
     try {
         let user;
@@ -22,7 +20,6 @@ const loginUser = async (req, res) => {
         if (userType) {
             // If userType is specified, use it directly
             if (userType === 'client') {
-                console.log('Trying to login as client...');
                 user = await Client.login(email, password);
                 role = user.role;
                 actualUserType = 'Client';
@@ -86,17 +83,14 @@ const loginUser = async (req, res) => {
     }
 };
 
-// signup client
+// Client signup controller
 const signupClient = async (req, res) => {
     const { email, password, fullName, phone, role = 'client' } = req.body;
-
-    // Debug: nchof anehi fields waslou
-    console.log('Received data:', { email, password: password ? '***' : 'UNDEFINED', fullName, phone, role });
 
     // Validation
     if (!email || !password || !fullName || !phone) {
         return res.status(400).json({
-            error: 'Kol l fields matluba',
+            error: 'All required fields must be provided',
             missing: {
                 email: !email,
                 password: !password,
@@ -108,18 +102,20 @@ const signupClient = async (req, res) => {
 
     try {
         const user = await Client.signup(email, password, fullName, phone, role);
-        const token = createToken(user._id, user.role, 'client');
+        const token = createToken(user._id, user.role, 'Client');
 
         const redirectUrl = user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard';
 
         res.status(200).json({
-            email: user.email,
-            fullName: user.fullName,
-            role: user.role,
-            userType: 'client',
+            user: {
+                email: user.email,
+                fullName: user.fullName,
+                role: user.role,
+                userType: 'Client'
+            },
             token: token,
             redirectUrl: redirectUrl,
-            message: 'Client t3amel signup bnajem'
+            message: 'Client signup successful'
         });
     } catch (error) {
         console.error('Signup error:', error);
@@ -127,7 +123,7 @@ const signupClient = async (req, res) => {
     }
 };
 
-// signup lel avocat
+// Avocat signup controller
 const signupAvocat = async (req, res) => {
     const {
         fullName,
@@ -143,17 +139,6 @@ const signupAvocat = async (req, res) => {
         bio,
         documentsVerif
     } = req.body;
-
-    // Debug: Log received data
-    console.log('Received avocat signup data:', { 
-        email, 
-        fullName, 
-        phone, 
-        ville, 
-        specialites, 
-        diplome,
-        hasDocuments: !!documentsVerif
-    });
 
     // Validation for required fields
     if (!fullName || !email || !password || !phone || !ville || !specialites || !diplome) {
@@ -202,32 +187,34 @@ const signupAvocat = async (req, res) => {
 
         await user.save();
 
-        const token = createToken(user._id, 'avocat', 'avocat');
+        const token = createToken(user._id, 'avocat', 'Avocat');
 
         res.status(200).json({
-            email: user.email,
-            fullName: user.fullName,
-            role: 'avocat',
-            userType: 'avocat',
+            user: {
+                email: user.email,
+                fullName: user.fullName,
+                role: 'avocat',
+                userType: 'Avocat',
+                verified: user.verified
+            },
             token: token,
             redirectUrl: '/avocat/dashboard',
-            verified: user.verified,
-            message: 'Sign up successful, Please Wait for Verification.'
+            message: 'Avocat signup successful, Please Wait for Verification.'
         });
     } catch (error) {
         res.status(400).json({ error: error.message });
     }
 };
 
-// Profiles Route
+// Get user profile controller
 const getUserProfile = async (req, res) => {
     try {
         const { userType, _id } = req.user;
         let user;
 
-        if (userType === Client) {
+        if (userType === 'Client') {
             user = await Client.findById(_id).select('-password');
-        } else if (userType === Avocat) {
+        } else if (userType === 'Avocat') {
             user = await Avocat.findById(_id).select('-password');
         }
         if (!user) {
@@ -236,7 +223,7 @@ const getUserProfile = async (req, res) => {
         res.status(200).json({
             user: user,
             userType: userType,
-            role: userType === 'client' ? user.role : 'avocat'
+            role: userType === 'Client' ? user.role : 'avocat'
         });
     } catch (error) {
         res.status(400).json({ error: error.message });

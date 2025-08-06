@@ -6,11 +6,11 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Import pages
 import SignupSelect from './pages/SignupSelect';
 import SignupAvocat from './pages/SignupAvocat';
+import AvocatDashboard from './components/AvocatDashboard';
 
 // Dashboard components (we'll create these)
 const AdminDashboard = () => <div className="p-8"><h1 className="text-2xl font-bold">Admin Dashboard - Welcome to Control Panel</h1></div>;
 const ClientDashboard = () => <div className="p-8"><h1 className="text-2xl font-bold">Client Dashboard - Welcome</h1></div>;
-const AvocatDashboard = () => <div className="p-8"><h1 className="text-2xl font-bold">Avocat Dashboard - Welcome Lawyer</h1></div>;
 
 function App() {
   return (

@@ -27,37 +27,28 @@ const clientSchema = new Schema({
     }
 }, { timestamps: true });
 
-// fonction besh yaamel login lel client
+// Login function
 clientSchema.statics.login = async function(email, password) {
     const client = await this.findOne({ email });
     if (!client) {
-        throw Error('Wrong Mail or Password');
+        throw Error('Invalid email or password');
     }
     const match = await bcrypt.compare(password, client.password);
     if (!match) {
-        throw Error('Wrong Mail or Password');
+        throw Error('Invalid email or password');
     }
     return client;
 }
 
-// fonction besh yaamel signup lel client el jdid
+// Signup function
 clientSchema.statics.signup = async function(email, password, fullName, phone, role = 'client') {
-    // Debug: nchof anehi parameters waslou lel model
-    console.log('Client.signup received:', { 
-        email, 
-        password: password ? '***' : 'UNDEFINED', 
-        fullName, 
-        phone, 
-        role 
-    });
-
-    // nchof ken l email mawjoud walla lé
+    // Check if email already exists
     const exists = await this.findOne({ email });
     if (exists) {
         throw Error('Email already exists');
     }
     
-    // n3amel hash lel mot de passe
+    // Hash password
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
     
