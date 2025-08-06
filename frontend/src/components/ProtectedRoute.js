@@ -14,7 +14,7 @@ const ProtectedRoute = ({ children, allowedRoles = [], allowedUserTypes = [] }) 
         );
     }
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !user) {
         // Redirect to login with intended page
         return <Navigate to="/login" state={{ from: location }} replace />;
     }

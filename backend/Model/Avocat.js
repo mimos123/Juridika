@@ -68,7 +68,7 @@ const avocatSchema = new Schema({
     },
     documentsVerif:{
         type: [String],
-        required: true
+        default: []
     },
     
 }, 

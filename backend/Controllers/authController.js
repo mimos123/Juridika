@@ -140,11 +140,9 @@ const signupAvocat = async (req, res) => {
         adresseCabinet,
         anneExperience,
         langues,
-        bio
+        bio,
+        documentsVerif
     } = req.body;
-
-    // Get the uploaded file path
-    const documentsVerif = req.file ? req.file.path : null;
 
     // Debug: Log received data
     console.log('Received avocat signup data:', { 
@@ -154,11 +152,47 @@ const signupAvocat = async (req, res) => {
         ville, 
         specialites, 
         diplome,
-        documentsVerif
+        hasDocuments: !!documentsVerif
     });
 
+    // Validation for required fields
+    if (!fullName || !email || !password || !phone || !ville || !specialites || !diplome) {
+        return res.status(400).json({
+            error: 'All required fields must be provided',
+            missing: {
+                fullName: !fullName,
+                email: !email,
+                password: !password,
+                phone: !phone,
+                ville: !ville,
+                specialites: !specialites,
+                diplome: !diplome
+            }
+        });
+    }
+
     try {
-        const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentsVerif);
+        // Convert specialites from string to array if needed
+        let specialitesArray = specialites;
+        if (typeof specialites === 'string') {
+            // Split by comma and trim whitespace
+            specialitesArray = specialites.split(',').map(s => s.trim()).filter(s => s.length > 0);
+        }
+        
+        // Handle file upload - can be either file path from multer or base64 data
+        let documentsArray = [];
+        if (documentsVerif) {
+            if (typeof documentsVerif === 'string') {
+                // File path from multer
+                documentsArray = [documentsVerif];
+            } else if (documentsVerif.data) {
+                // Base64 data from frontend
+                // For now, just store the filename, in production you'd save the file
+                documentsArray = [documentsVerif.name || 'uploaded_document.pdf'];
+            }
+        }
+        
+        const user = await Avocat.signup(email, password, fullName, phone, ville, specialitesArray, diplome, documentsArray);
 
         // update additional fields
         if (adresseCabinet) user.adresseCabinet = adresseCabinet;

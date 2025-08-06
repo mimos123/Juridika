@@ -47,14 +47,7 @@ export const authAPI = {
 
   // Avocat signup
   signupAvocat: (userData) => {
-    // If userData is FormData, set appropriate headers
-    if (userData instanceof FormData) {
-      return api.post('/api/auth/signup/avocat', userData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-    }
+    // Always send as JSON, handle file differently if needed
     return api.post('/api/auth/signup/avocat', userData);
   },
 

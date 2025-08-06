@@ -320,22 +320,37 @@ const SignupAvocat = () => {
         }
 
         try {
-            // Create FormData for file upload
-            const submitData = new FormData();
-            submitData.append('email', formData.email);
-            submitData.append('password', formData.password);
-            submitData.append('fullName', formData.fullName);
-            submitData.append('phone', formData.phone);
-            submitData.append('ville', formData.ville);
-            submitData.append('specialites', formData.specialites);
-            submitData.append('diplome', formData.diplome);
+            // Prepare data as JSON object
+            const submitData = {
+                email: formData.email,
+                password: formData.password,
+                fullName: formData.fullName,
+                phone: formData.phone,
+                ville: formData.ville,
+                specialites: formData.specialites,
+                diplome: formData.diplome
+            };
             
+            // Handle file upload by converting to base64 if present
             if (formData.documentsVerif) {
-                submitData.append('documentsVerif', formData.documentsVerif);
+                // Convert file to base64 using Promise wrapper
+                const fileData = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        resolve({
+                            data: reader.result,
+                            name: formData.documentsVerif.name,
+                            type: formData.documentsVerif.type
+                        });
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(formData.documentsVerif);
+                });
+                
+                submitData.documentsVerif = fileData;
             }
-
+            
             await signupAvocat(submitData);
-
             navigate('/avocat/dashboard');
         } catch (err) {
             console.error('Signup error:', err);
