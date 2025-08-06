@@ -82,8 +82,11 @@ Password: avocat123
 ### Authentication System
 - **Universal Login** - Auto-detects user type (Client/Lawyer)
 - **Automatic Login** - Users are logged in immediately after registration
+- **Persistent Sessions** - Users stay logged in across browser sessions
+- **Smart Redirects** - Logged-in users cannot access login/signup pages
 - **JWT Security** - Secure token-based authentication
 - **Role-based Access** - Different dashboards for different user types
+- **Logout Functionality** - Secure logout with session cleanup
 
 ### Client Features
 - Client registration with personal information
@@ -108,8 +111,12 @@ Password: avocat123
 ```
 frontend/src/
 ├── components/         # Reusable UI components
-│   ├── CourthouseIcon.js
-│   └── ProtectedRoute.js
+│   ├── AvocatDashboard.js  # Lawyer dashboard component
+│   ├── CourthouseIcon.js   # Icon component  
+│   ├── Navbar.js           # Navigation bar with logout
+│   ├── ProtectedRoute.js   # Route protection wrapper
+│   ├── PublicRoute.js      # Public route wrapper (prevents logged-in access)
+│   └── SmartRedirect.js    # Intelligent redirect based on auth status
 ├── contexts/          # React Context providers
 │   └── AuthContext.js
 ├── pages/             # Page components
@@ -256,6 +263,9 @@ GET  /dashboard         # Lawyer dashboard data
 - **Auto-detection** - Intelligent user type recognition
 - **Multi-step Forms** - Progressive information collection
 - **Instant Feedback** - Real-time validation
+- **Session Persistence** - Automatic login restoration
+- **Navigation Bar** - User info display with logout button
+- **Smart Routing** - Prevents access to login pages when authenticated
 
 ## 🚀 Deployment Guide
 

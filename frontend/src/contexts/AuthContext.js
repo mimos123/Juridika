@@ -184,7 +184,9 @@ export const AuthProvider = ({ children }) => {
 
     // Logout function
     const logout = async () => {
-        await authAPI.logout();
+        // Clear localStorage and state
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
         dispatch({ type: actionTypes.LOGOUT });
     };
 
