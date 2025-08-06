@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const {
-    loginUser,
-    signupClient,
-    signupAvocat,
-    getUserProfile
+const { 
+    loginUser, 
+    signupClient, 
+    signupAvocat, 
+    getUserProfile 
 } = require('../Controllers/authController');
 const { requireAuth } = require('../middleware/auth');
 
@@ -18,10 +18,10 @@ router.post('/signup/avocat', signupAvocat);
 // Protected route for the profile
 router.get('/profile', requireAuth, getUserProfile);
 
-// non verfied  avocat routen
+// Protected route for pending verification
 router.get('/pending-verification', requireAuth, (req, res) => {
     if (req.user.userType !== 'avocat') {
-        return res.status(403).json({ error: 'acces prohibited' });
+        return res.status(403).json({ error: 'Access denied' });
     }
 
     if (req.user.verified) {
@@ -33,7 +33,7 @@ router.get('/pending-verification', requireAuth, (req, res) => {
     }
 
     res.json({
-        message: 'We still didnt verify you yet',
+        message: 'Your account is still under review',
         verified: false,
     });
 });
