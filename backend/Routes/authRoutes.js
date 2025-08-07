@@ -7,13 +7,14 @@ const {
     getUserProfile 
 } = require('../Controllers/authController');
 const { requireAuth } = require('../middleware/auth');
+const { upload } = require('../config/cloudinary');
 
 // Login route 
 router.post('/login', loginUser);
 
 // Signup routes
 router.post('/signup/client', signupClient);
-router.post('/signup/avocat', signupAvocat);
+router.post('/signup/avocat', upload.single('documentsVerif'), signupAvocat);
 
 // Protected route for the profile
 router.get('/profile', requireAuth, getUserProfile);

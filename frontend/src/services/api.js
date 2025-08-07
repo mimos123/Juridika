@@ -50,8 +50,18 @@ export const authAPI = {
 
   // Avocat signup
   signupAvocat: (userData) => {
-    // Always send as JSON, handle file differently if needed
-    return api.post('/api/auth/signup/avocat', userData);
+    // Check if userData is FormData (for file uploads)
+    if (userData instanceof FormData) {
+      // For FormData, let browser set the Content-Type header
+      return api.post('/api/auth/signup/avocat', userData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+    } else {
+      // For regular JSON data
+      return api.post('/api/auth/signup/avocat', userData);
+    }
   },
 
   // Get user profile
@@ -67,13 +77,19 @@ export const authAPI = {
 
 // Admin API calls
 export const adminAPI = {
-  // Get unverified avocats
+  // Get pending lawyers
+  getPendingLawyers: () => api.get('/api/admin/pending-lawyers'),
+
+  // Verify lawyer
+  verifyLawyer: (lawyerId, action) => api.post(`/api/admin/verify-lawyer/${lawyerId}`, { action }),
+
+  // Get unverified avocats (legacy)
   getUnverifiedAvocats: () => api.get('/api/admin/avocats/unverified'),
 
-  // Verify avocat
+  // Verify avocat (legacy)
   verifyAvocat: (avocatId) => api.patch(`/api/admin/avocats/${avocatId}/verify`),
 
-  // Delete avocat
+  // Delete avocat (legacy)
   deleteAvocat: (avocatId) => api.delete(`/api/admin/avocats/${avocatId}`),
 };
 

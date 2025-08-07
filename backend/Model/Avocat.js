@@ -29,7 +29,7 @@ const avocatSchema = new Schema({
        
     },
     specialites: {
-        type: [String],
+        type: String, // Changed from [String] to String to match your form
         required: true
     },
     diplome: {
@@ -67,8 +67,8 @@ const avocatSchema = new Schema({
         ],
     },
     documentsVerif:{
-        type: [String],
-        default: []
+        type: String, // Changed to String to store Cloudinary URL
+        default: ''
     },
     
 }, 

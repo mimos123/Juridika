@@ -1,6 +1,7 @@
 const Client = require('../Model/Client');
 const Avocat = require('../Model/Avocat');
 const jwt = require('jsonwebtoken');
+const { cloudinary } = require('../config/cloudinary');
 
 //JWT token creation
 const createToken = (_id, role, userType) => {
@@ -136,8 +137,7 @@ const signupAvocat = async (req, res) => {
         adresseCabinet,
         anneExperience,
         langues,
-        bio,
-        documentsVerif
+        bio
     } = req.body;
 
     // Validation for required fields
@@ -157,29 +157,15 @@ const signupAvocat = async (req, res) => {
     }
 
     try {
-        // Convert specialites from string to array if needed
-        let specialitesArray = specialites;
-        if (typeof specialites === 'string') {
-            // Split by comma and trim whitespace
-            specialitesArray = specialites.split(',').map(s => s.trim()).filter(s => s.length > 0);
+        // Get uploaded file URL from Cloudinary
+        let documentUrl = null;
+        if (req.file) {
+            documentUrl = req.file.path; // Cloudinary URL
         }
-        
-        // Handle file upload - can be either file path from multer or base64 data
-        let documentsArray = [];
-        if (documentsVerif) {
-            if (typeof documentsVerif === 'string') {
-                // File path from multer
-                documentsArray = [documentsVerif];
-            } else if (documentsVerif.data) {
-                // Base64 data from frontend
-                // For now, just store the filename, in production you'd save the file
-                documentsArray = [documentsVerif.name || 'uploaded_document.pdf'];
-            }
-        }
-        
-        const user = await Avocat.signup(email, password, fullName, phone, ville, specialitesArray, diplome, documentsArray);
 
-        // update additional fields
+        const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentUrl);
+
+        // Update additional fields
         if (adresseCabinet) user.adresseCabinet = adresseCabinet;
         if (anneExperience) user.anneExperience = anneExperience;
         if (langues) user.langues = langues;
@@ -202,6 +188,17 @@ const signupAvocat = async (req, res) => {
             message: 'Avocat signup successful, Please Wait for Verification.'
         });
     } catch (error) {
+        console.error('Avocat signup error:', error);
+        
+        // If there was an error and file was uploaded, delete it from Cloudinary
+        if (req.file && req.file.public_id) {
+            try {
+                await cloudinary.uploader.destroy(req.file.public_id);
+            } catch (deleteError) {
+                console.error('Error deleting file from Cloudinary:', deleteError);
+            }
+        }
+        
         res.status(400).json({ error: error.message });
     }
 };

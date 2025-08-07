@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { getPendingLawyers, verifyLawyer } = require('../Controllers/adminController');
 const Client = require('../Model/Client');
 
 // Admin dashboard 
@@ -12,6 +13,11 @@ router.get('/dashboard', requireAuth, requireAdmin, (req, res) => {
     });
 });
 
+// Get pending lawyers for verification
+router.get('/pending-lawyers', requireAuth, requireAdmin, getPendingLawyers);
+
+// Verify or reject a lawyer
+router.post('/verify-lawyer/:lawyerId', requireAuth, requireAdmin, verifyLawyer);
 
 //Get all Avocats
 router.get('/avocats', requireAuth, requireAdmin, async (req, res) => {
@@ -24,7 +30,7 @@ router.get('/avocats', requireAuth, requireAdmin, async (req, res) => {
     }
 });
 
-// Avoca Verif
+// Avocat Verification (legacy endpoint - keeping for compatibility)
 router.patch('/verify-avocat/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const Avocat = require('../Model/Avocat');

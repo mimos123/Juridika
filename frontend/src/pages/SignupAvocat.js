@@ -57,27 +57,43 @@ const SignupAvocat = () => {
 
     // Signup handlers (existing code)
 
-    const MAX_FILE_SIZE_MB = 5; // Set max file size to 5MB
+    const MAX_FILE_SIZE_MB = 10; // Increased file size to 10MB for Cloudinary
 
     const handleChange = (e) => {
         const { name, value, type, files } = e.target;
         
         if (type === 'file') {
             const file = files[0];
-            if (file && file.type !== 'application/pdf') {
-                setErrors(prev => ({
-                    ...prev,
-                    [name]: 'Only PDF files are allowed'
-                }));
-                return;
+            
+            // File validation
+            if (file) {
+                // Check file type
+                const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+                if (!allowedTypes.includes(file.type)) {
+                    setErrors(prev => ({
+                        ...prev,
+                        [name]: 'Only PDF, JPG, JPEG, and PNG files are allowed'
+                    }));
+                    return;
+                }
+                
+                // Check file size (10MB)
+                if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+                    setErrors(prev => ({
+                        ...prev,
+                        [name]: `File size must be less than ${MAX_FILE_SIZE_MB}MB`
+                    }));
+                    return;
+                }
+                
+                // Clear errors and set file
+                setErrors(prev => {
+                    const newErrors = { ...prev };
+                    delete newErrors[name];
+                    return newErrors;
+                });
             }
-            if (file && file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-                setErrors(prev => ({
-                    ...prev,
-                    [name]: `File size must be less than ${MAX_FILE_SIZE_MB}MB`
-                }));
-                return;
-            }
+            
             setFormData(prev => ({
                 ...prev,
                 [name]: file
@@ -87,14 +103,17 @@ const SignupAvocat = () => {
                 ...prev,
                 [name]: value
             }));
+            
+            // Clear errors when user starts typing
+            if (errors[name]) {
+                setErrors(prev => {
+                    const newErrors = { ...prev };
+                    delete newErrors[name];
+                    return newErrors;
+                });
+            }
         }
-
-        if (errors[name]) {
-            setErrors(prev => ({
-                ...prev,
-                [name]: ''
-            }));
-        }
+        
         if (error) {
             clearError();
         }
@@ -189,18 +208,23 @@ const SignupAvocat = () => {
                             required
                         />
                         
-                        <div className="file-input-wrapper">
+                        <div className="relative w-full">
                             <input
                                 type="file"
                                 id="documentsVerif"
                                 name="documentsVerif"
-                                accept=".pdf"
+                                accept=".pdf,.jpg,.jpeg,.png"
                                 onChange={handleChange}
-                                className={`file-input ${errors.documentsVerif ? 'error' : ''}`}
+                                className="absolute opacity-0 w-full h-full cursor-pointer"
                                 required
                             />
-                            <label htmlFor="documentsVerif" className={`file-label ${errors.documentsVerif ? 'error' : ''}`}>
-                                {formData.documentsVerif ? formData.documentsVerif.name : 'Upload Verification Documents (PDF)'}
+                            <label 
+                                htmlFor="documentsVerif" 
+                                className={`block bg-gray-50 border-2 px-3 py-2 w-full rounded-lg text-sm text-gray-700 cursor-pointer transition-all duration-300 text-left relative hover:border-slate-700 hover:bg-white ${
+                                    errors.documentsVerif ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                                }`}
+                            >
+                                {formData.documentsVerif ? formData.documentsVerif.name : 'Upload Verification Documents (PDF, JPG, PNG)'}
                             </label>
                         </div>
                     </>
