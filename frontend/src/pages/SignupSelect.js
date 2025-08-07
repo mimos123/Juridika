@@ -110,10 +110,10 @@ const SignupSelect = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className={`container-auth ${isSignUp ? 'right-panel-active' : ''}`}>
+      <div className={`container-auth mt-4  ${isSignUp ? 'right-panel-active' : ''}`}>
         {/* Sign Up Form */}
         <div className="form-container sign-up-container">
-          <form className="auth-form" onSubmit={handleSignupSubmit}>
+          <form className="auth-form" onSubmit={handleSignupSubmit} noValidate>
             <h1 className="auth-title">Create Account</h1>
             {error && isSignUp && (
               <div className="error-message">{error}</div>
@@ -123,58 +123,52 @@ const SignupSelect = () => {
               <input
                 type="text"
                 name="firstName"
-                placeholder="First Name"
+                placeholder={errors.firstName || "First Name"}
                 value={signupData.firstName}
                 onChange={handleSignupChange}
                 className={errors.firstName ? 'error' : ''}
-                required
               />
               <input
                 type="text"
                 name="lastName"
-                placeholder="Last Name"
+                placeholder={errors.lastName || "Last Name"}
                 value={signupData.lastName}
                 onChange={handleSignupChange}
                 className={errors.lastName ? 'error' : ''}
-                required
               />
             </div>
             
             <input
               type="email"
               name="email"
-              placeholder="Email"
+              placeholder={errors.email || "Email"}
               value={signupData.email}
               onChange={handleSignupChange}
               className={errors.email ? 'error' : ''}
-              required
             />
             <input
               type="tel"
               name="phone"
-              placeholder="Phone Number"
+              placeholder={errors.phone || "Phone Number"}
               value={signupData.phone}
               onChange={handleSignupChange}
               className={errors.phone ? 'error' : ''}
-              required
             />
             <input
               type="password"
               name="password"
-              placeholder="Password"
+              placeholder={errors.password || "Password"}
               value={signupData.password}
               onChange={handleSignupChange}
               className={errors.password ? 'error' : ''}
-              required
             />
             <input
               type="password"
               name="confirmPassword"
-              placeholder="Confirm Password"
+              placeholder={errors.confirmPassword || "Confirm Password"}
               value={signupData.confirmPassword}
               onChange={handleSignupChange}
               className={errors.confirmPassword ? 'error' : ''}
-              required
             />
             
             <button type="submit" className="auth-button" disabled={loading}>
@@ -185,7 +179,7 @@ const SignupSelect = () => {
 
         {/* Sign In Form */}
         <div className="form-container sign-in-container">
-          <form className="auth-form" onSubmit={handleLoginSubmit}>
+          <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
             <h1 className="auth-title">Juridika</h1>
             <p className="auth-subtitle">Sign into your account</p>
             
@@ -196,20 +190,18 @@ const SignupSelect = () => {
             <input
               type="email"
               name="email"
-              placeholder="Email address"
+              placeholder={errors.email || "Email address"}
               value={loginData.email}
               onChange={handleLoginChange}
               className={errors.email ? 'error' : ''}
-              required
             />
             <input
               type="password"
               name="password"
-              placeholder="Password"
+              placeholder={errors.password || "Password"}
               value={loginData.password}
               onChange={handleLoginChange}
               className={errors.password ? 'error' : ''}
-              required
             />
             
             <button type="submit" className="auth-button login-btn" disabled={loading}>
@@ -264,6 +256,7 @@ const SignupSelect = () => {
 
       <style jsx>{`
         .container-auth {
+      
           background-color: #fff;
           border-radius: 15px;
           box-shadow: 0 15px 30px rgba(0,0,0,0.1);
@@ -437,6 +430,11 @@ const SignupSelect = () => {
 
         .auth-form input::placeholder {
           color: #adb5bd;
+        }
+
+        .auth-form input.error::placeholder {
+          color: #dc3545;
+          font-weight: 500;
         }
 
         .auth-form input:focus {

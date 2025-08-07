@@ -35,6 +35,7 @@ const SignupAvocat = () => {
         if (currentStep === 1) {
             if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
             if (!formData.email.trim()) newErrors.email = 'Email is required';
+            else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Invalid email format';
             if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
             if (!formData.ville.trim()) newErrors.ville = 'City is required';
         } else if (currentStep === 2) {
@@ -127,31 +128,28 @@ const SignupAvocat = () => {
                         <input
                             type="text"
                             name="fullName"
-                            placeholder="Full Name"
+                            placeholder={errors.fullName || "Full Name"}
                             value={formData.fullName}
                             onChange={handleChange}
                             className={errors.fullName ? 'error' : ''}
-                            required
                         />
                         
                         <input
                             type="email"
                             name="email"
-                            placeholder="Email Address"
+                            placeholder={errors.email || "Email Address"}
                             value={formData.email}
                             onChange={handleChange}
                             className={errors.email ? 'error' : ''}
-                            required
                         />
                         
                         <input
                             type="tel"
                             name="phone"
-                            placeholder="Phone Number"
+                            placeholder={errors.phone || "Phone Number"}
                             value={formData.phone}
                             onChange={handleChange}
                             className={errors.phone ? 'error' : ''}
-                            required
                         />
                         
                         <select
@@ -159,9 +157,8 @@ const SignupAvocat = () => {
                             value={formData.ville}
                             onChange={handleChange}
                             className={errors.ville ? 'error' : ''}
-                            required
                         >
-                            <option value="">Select City</option>
+                            <option value="">{errors.ville || "Select City"}</option>
                             <option value="Tunis">Tunis</option>
                             <option value="Sfax">Sfax</option>
                             <option value="Sousse">Sousse</option>
@@ -185,9 +182,8 @@ const SignupAvocat = () => {
                             value={formData.specialites}
                             onChange={handleChange}
                             className={errors.specialites ? 'error' : ''}
-                            required
                         >
-                            <option value="">Select Speciality</option>
+                            <option value="">{errors.specialites || "Select Speciality"}</option>
                             <option value="Civil Law">Civil Law</option>
                             <option value="Criminal Law">Criminal Law</option>
                             <option value="Corporate Law">Corporate Law</option>
@@ -201,11 +197,10 @@ const SignupAvocat = () => {
                         <input
                             type="text"
                             name="diplome"
-                            placeholder="Diploma"
+                            placeholder={errors.diplome || "Diploma"}
                             value={formData.diplome}
                             onChange={handleChange}
                             className={errors.diplome ? 'error' : ''}
-                            required
                         />
                         
                         <div className="relative w-full">
@@ -216,7 +211,6 @@ const SignupAvocat = () => {
                                 accept=".pdf,.jpg,.jpeg,.png"
                                 onChange={handleChange}
                                 className="absolute opacity-0 w-full h-full cursor-pointer"
-                                required
                             />
                             <label 
                                 htmlFor="documentsVerif" 
@@ -224,7 +218,7 @@ const SignupAvocat = () => {
                                     errors.documentsVerif ? 'border-red-500 bg-red-50' : 'border-gray-200'
                                 }`}
                             >
-                                {formData.documentsVerif ? formData.documentsVerif.name : 'Upload Verification Documents (PDF, JPG, PNG)'}
+                                {errors.documentsVerif || (formData.documentsVerif ? formData.documentsVerif.name : 'Upload Verification Documents (PDF, JPG, PNG)')}
                             </label>
                         </div>
                     </>
@@ -235,21 +229,19 @@ const SignupAvocat = () => {
                         <input
                             type="password"
                             name="password"
-                            placeholder="Password"
+                            placeholder={errors.password || "Password"}
                             value={formData.password}
                             onChange={handleChange}
                             className={errors.password ? 'error' : ''}
-                            required
                         />
                         
                         <input
                             type="password"
                             name="confirmPassword"
-                            placeholder="Confirm Password"
+                            placeholder={errors.confirmPassword || "Confirm Password"}
                             value={formData.confirmPassword}
                             onChange={handleChange}
                             className={errors.confirmPassword ? 'error' : ''}
-                            required
                         />
                         
                         <div className="notice">
@@ -309,7 +301,7 @@ const SignupAvocat = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="min-h-70 flex items-center justify-center p-4">
             <div className="auth-container">
                 <div className="auth-content">
                     {/* Left side - Large Image */}
@@ -323,7 +315,7 @@ const SignupAvocat = () => {
                     
                     {/* Right side - Compact Multi-step Form */}
                     <div className="auth-form-wrapper">
-                        <form className="auth-form" onSubmit={handleSubmit}>
+                        <form className="auth-form" onSubmit={handleSubmit} noValidate>
                             <h1 className="auth-title">Juridika</h1>
                             <p className="auth-subtitle">{getStepTitle()}</p>
                             
@@ -405,7 +397,7 @@ const SignupAvocat = () => {
                     overflow: hidden;
                     width: 700px;
                     max-width: 100%;
-                    min-height: 480px;
+                    min-height: 400px;
                     margin: auto;
                     border: 1px solid rgba(0,0,0,0.05);
                 }
@@ -505,8 +497,9 @@ const SignupAvocat = () => {
                     max-height: 180px;
                     display: flex;
                     flex-direction: column;
-                    gap: 10px;
+                    gap: 8px;
                     justify-content: flex-start;
+                    overflow-y: auto;
                 }
 
                 .auth-form input,
@@ -524,6 +517,12 @@ const SignupAvocat = () => {
 
                 .auth-form input::placeholder {
                     color: #adb5bd;
+                }
+
+                .auth-form input.error::placeholder,
+                .auth-form select.error option:first-child {
+                    color: #dc3545;
+                    font-weight: 500;
                 }
 
                 .auth-form input:focus,
@@ -642,8 +641,8 @@ const SignupAvocat = () => {
                 }
 
                 .auth-links {
-                    margin: 15px 0 10px 0;
-                    width: 100%;
+                    margin: 5px 0 5px 0;
+                    width: 80%;
                 }
 
                 .auth-link {
