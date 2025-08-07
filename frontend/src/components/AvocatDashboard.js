@@ -59,13 +59,11 @@ const AvocatDashboard = () => {
         <div className="min-h-screen bg-gray-50">
             <Navbar />
             <div className="p-4">
-                <div className="max-w-4xl mx-auto">
+                <div className=" mx-auto">
                     <div className="bg-white rounded-lg shadow p-6">
                         <div className="text-center mb-6">
                             <div className="mx-auto flex items-center justify-center h-10 w-10 rounded-full bg-green-100 mb-3">
-                                <svg className="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
+                                
                             </div>
                             
                             <h1 className="text-2xl font-bold text-gray-900 mb-1">
@@ -76,31 +74,11 @@ const AvocatDashboard = () => {
                                 Your avocat account is verified and active.
                             </p>
                         </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div className="bg-gray-50 p-4 rounded-lg text-center">
-                                <h3 className="text-sm font-medium text-gray-700 mb-1">Cases</h3>
-                                <p className="text-2xl font-bold text-blue-600">0</p>
-                                <p className="text-xs text-gray-500">Active cases</p>
-                            </div>
-                            
-                            <div className="bg-gray-50 p-4 rounded-lg text-center">
-                                <h3 className="text-sm font-medium text-gray-700 mb-1">Clients</h3>
-                                <p className="text-2xl font-bold text-green-600">0</p>
-                                <p className="text-xs text-gray-500">Total clients</p>
-                            </div>
-                            
-                            <div className="bg-gray-50 p-4 rounded-lg text-center">
-                                <h3 className="text-sm font-medium text-gray-700 mb-1">Status</h3>
-                                <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                                    Verified
-                                </span>
-                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        
     );
 };
 

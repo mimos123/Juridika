@@ -217,13 +217,7 @@ const SignupSelect = () => {
             </button>
             
             <button type="button" className="forgot-password">Forgot password?</button>
-            
-            <div className="lawyer-link">
-              <a href="/signup/avocat" className="lawyer-signup-link">
-                Are you a lawyer? Register here
-              </a>
-            </div>
-            
+                
             <div className="terms">
               <span>Terms of use. Privacy policy</span>
             </div>

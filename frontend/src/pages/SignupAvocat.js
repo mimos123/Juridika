@@ -3,9 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const SignupAvocat = () => {
-    const [isSignUp, setIsSignUp] = useState(true); // Start with signup by default
     const [currentStep, setCurrentStep] = useState(1);
-    const [loginData, setLoginData] = useState({ email: '', password: '' });
     const [formData, setFormData] = useState({
         email: '',
         password: '',
@@ -18,7 +16,6 @@ const SignupAvocat = () => {
         documentsVerif: null // Changed to null for file
     });
     const [errors, setErrors] = useState({});
-    const [loginError, setLoginError] = useState('');
 
     const totalSteps = 3;
 
@@ -55,53 +52,8 @@ const SignupAvocat = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const { signupAvocat, login, loading, error, clearError } = useAuth();
+    const { signupAvocat, loading, error, clearError } = useAuth();
     const navigate = useNavigate();
-
-    // Login handlers
-    const handleLoginChange = (e) => {
-        const { name, value } = e.target;
-        setLoginData(prev => ({ ...prev, [name]: value }));
-        if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
-        if (error) clearError();
-        if (loginError) setLoginError('');
-    };
-
-    const validateLogin = () => {
-        const newErrors = {};
-        if (!loginData.email.trim()) newErrors.email = 'Email is required';
-        else if (!/\S+@\S+\.\S+/.test(loginData.email)) newErrors.email = 'Invalid email format';
-        if (!loginData.password) newErrors.password = 'Password is required';
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    const handleLoginSubmit = async (e) => {
-        e.preventDefault();
-        if (!validateLogin()) return;
-        
-        setLoginError('');
-        
-        try {
-            const response = await login({
-                ...loginData,
-                userType: 'avocat'
-            });
-            if (response.user.userType === 'Avocat') {
-                navigate('/avocat/dashboard');
-            }
-        } catch (err) {
-            if (err.message && err.message.includes('password')) {
-                setLoginError('Incorrect password. Please try again.');
-            } else if (err.message && err.message.includes('email')) {
-                setLoginError('Email not found. Please check your email address.');
-            } else if (err.message && (err.message.includes('credentials') || err.message.includes('Invalid'))) {
-                setLoginError('Email or password is incorrect.');
-            } else {
-                setLoginError('Login failed. Please check your email and password.');
-            }
-        }
-    };
 
     // Signup handlers (existing code)
 
@@ -299,23 +251,6 @@ const SignupAvocat = () => {
         }
     };
 
-    const validateForm = () => {
-        const newErrors = {};
-        if (!formData.email.trim()) newErrors.email = 'Email is required';
-        if (!formData.password) newErrors.password = 'Password is required';
-        else if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
-        if (!formData.confirmPassword) newErrors.confirmPassword = 'Password confirmation is required';
-        else if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
-        if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
-        if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
-        if (!formData.ville.trim()) newErrors.ville = 'City is required';
-        if (!formData.specialites.trim()) newErrors.specialites = 'Specialities are required';
-        if (!formData.diplome.trim()) newErrors.diplome = 'Diploma is required';
-        if (!formData.documentsVerif) newErrors.documentsVerif = 'Verification documents are required';
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -393,13 +328,13 @@ const SignupAvocat = () => {
                                     <button 
                                         type="button" 
                                         onClick={prevStep}
-                                        className="auth-button secondary"
+                                        className="auth-button secondary mt-4"
                                     >
                                         Back
                                     </button>
                                 )}
                                 
-                                <button type="submit" className="auth-button primary" disabled={loading}>
+                                <button type="submit" className="auth-button primary mt-4" disabled={loading}>
                                     {loading 
                                         ? 'Processing...' 
                                         : currentStep === totalSteps 
@@ -461,7 +396,7 @@ const SignupAvocat = () => {
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    background: linear-gradient(135deg, #f8f9fa 0%, #dee2e6 100%);
+                    background: linear-gradient(135deg, #f8f9fa 0%, #dee2e6 80%);
                     padding: 30px;
                     position: relative;
                 }
@@ -469,8 +404,8 @@ const SignupAvocat = () => {
                 .legal-image {
                     width: 100%;
                     height: auto;
-                    max-width: 300px;
-                    max-height: 400px;
+                    max-width: 800px;
+                    max-height: 600px;
                     border-radius: 15px;
                     object-fit: cover;
                     box-shadow: 0 15px 40px rgba(0,0,0,0.15);
