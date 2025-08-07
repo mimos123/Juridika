@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useValidation } from '../hooks/useValidation';
 
 const SignupAvocat = () => {
     const [currentStep, setCurrentStep] = useState(1);
@@ -15,7 +16,8 @@ const SignupAvocat = () => {
         diplome: '',
         documentsVerif: null // Changed to null for file
     });
-    const [errors, setErrors] = useState({});
+    
+    const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError, clearAllErrors } = useValidation();
 
     const totalSteps = 3;
 
@@ -30,27 +32,37 @@ const SignupAvocat = () => {
     };
 
     const validateCurrentStep = () => {
-        const newErrors = {};
+        let isValid = true;
         
         if (currentStep === 1) {
-            if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
-            if (!formData.email.trim()) newErrors.email = 'Email is required';
-            else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Invalid email format';
-            if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
-            if (!formData.ville.trim()) newErrors.ville = 'City is required';
+            if (!validateField('fullName', formData.fullName, { required: true, type: 'text' })) isValid = false;
+            if (!validateField('email', formData.email, { required: true, type: 'email' })) isValid = false;
+            if (!validateField('phone', formData.phone, { required: true, type: 'phone' })) isValid = false;
+            if (!validateField('ville', formData.ville, { required: true, type: 'text' })) isValid = false;
         } else if (currentStep === 2) {
-            if (!formData.specialites.trim()) newErrors.specialites = 'Speciality is required';
-            if (!formData.diplome.trim()) newErrors.diplome = 'Diploma is required';
-            if (!formData.documentsVerif) newErrors.documentsVerif = 'Verification documents (PDF) are required';
+            if (!validateField('specialites', formData.specialites, { required: true, type: 'text' })) isValid = false;
+            if (!validateField('diplome', formData.diplome, { required: true, type: 'text' })) isValid = false;
+            
+            if (!formData.documentsVerif) {
+                validateField('documentsVerif', '', { required: true });
+                isValid = false;
+            } else {
+                const fileValidation = validateFile(formData.documentsVerif);
+                if (!fileValidation.isValid) {
+                    validateField('documentsVerif', '', { 
+                        custom: () => fileValidation.error 
+                    });
+                    isValid = false;
+                } else {
+                    clearValidationError('documentsVerif');
+                }
+            }
         } else if (currentStep === 3) {
-            if (!formData.password) newErrors.password = 'Password is required';
-            else if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
-            if (!formData.confirmPassword) newErrors.confirmPassword = 'Password confirmation is required';
-            else if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
+            if (!validateField('password', formData.password, { required: true, type: 'password' })) isValid = false;
+            if (!validatePasswordMatch(formData.password, formData.confirmPassword)) isValid = false;
         }
         
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+        return isValid;
     };
 
     const { signupAvocat, loading, error, clearError } = useAuth();
@@ -66,39 +78,22 @@ const SignupAvocat = () => {
         if (type === 'file') {
             const file = files[0];
             
-            // File validation
-            if (file) {
-                // Check file type
-                const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-                if (!allowedTypes.includes(file.type)) {
-                    setErrors(prev => ({
-                        ...prev,
-                        [name]: 'Only PDF, JPG, JPEG, and PNG files are allowed'
-                    }));
-                    return;
-                }
-                
-                // Check file size (10MB)
-                if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-                    setErrors(prev => ({
-                        ...prev,
-                        [name]: `File size must be less than ${MAX_FILE_SIZE_MB}MB`
-                    }));
-                    return;
-                }
-                
-                // Clear errors and set file
-                setErrors(prev => {
-                    const newErrors = { ...prev };
-                    delete newErrors[name];
-                    return newErrors;
-                });
-            }
-            
             setFormData(prev => ({
                 ...prev,
                 [name]: file
             }));
+            
+            // File validation using hook
+            if (file) {
+                const fileValidation = validateFile(file, { maxSize: MAX_FILE_SIZE_MB });
+                if (!fileValidation.isValid) {
+                    validateField(name, '', { 
+                        custom: () => fileValidation.error 
+                    });
+                } else {
+                    clearValidationError(name);
+                }
+            }
         } else {
             setFormData(prev => ({
                 ...prev,
@@ -107,11 +102,7 @@ const SignupAvocat = () => {
             
             // Clear errors when user starts typing
             if (errors[name]) {
-                setErrors(prev => {
-                    const newErrors = { ...prev };
-                    delete newErrors[name];
-                    return newErrors;
-                });
+                clearValidationError(name);
             }
         }
         
@@ -492,14 +483,14 @@ const SignupAvocat = () => {
 
                 .form-fields {
                     width: 100%;
-                    height: 180px;
+                    height: 170px;
                     min-height: 180px;
                     max-height: 180px;
                     display: flex;
                     flex-direction: column;
-                    gap: 8px;
+                    gap: 7px;
                     justify-content: flex-start;
-                    overflow-y: auto;
+                
                 }
 
                 .auth-form input,
@@ -547,7 +538,7 @@ const SignupAvocat = () => {
                     position: absolute;
                     opacity: 0;
                     width: 100%;
-                    height: 100%;
+                    height: 90%;
                     cursor: pointer;
                 }
 

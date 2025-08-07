@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useValidation } from '../hooks/useValidation';
 
 const SignupSelect = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -13,7 +14,15 @@ const SignupSelect = () => {
     confirmPassword: '',
     phone: '',
   });
-  const [errors, setErrors] = useState({});
+  
+  const { 
+    errors, 
+    validateField, 
+    validatePasswordMatch, 
+    clearError: clearValidationError, 
+    clearAllErrors 
+  } = useValidation();
+  
   const [loginError, setLoginError] = useState('');
   
   const { login, signupClient, loading, error, clearError } = useAuth();
@@ -22,7 +31,7 @@ const SignupSelect = () => {
   const handleLoginChange = (e) => {
     const { name, value } = e.target;
     setLoginData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+    if (errors[name]) clearValidationError(name);
     if (error) clearError();
     if (loginError) setLoginError('');
   };
@@ -30,32 +39,26 @@ const SignupSelect = () => {
   const handleSignupChange = (e) => {
     const { name, value } = e.target;
     setSignupData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+    if (errors[name]) clearValidationError(name);
     if (error) clearError();
   };
 
   const validateLogin = () => {
-    const newErrors = {};
-    if (!loginData.email.trim()) newErrors.email = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(loginData.email)) newErrors.email = 'Invalid email format';
-    if (!loginData.password) newErrors.password = 'Password is required';
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    let isValid = true;
+    if (!validateField('email', loginData.email, { required: true, type: 'email' })) isValid = false;
+    if (!validateField('password', loginData.password, { required: true, type: 'password' })) isValid = false;
+    return isValid;
   };
 
   const validateSignup = () => {
-    const newErrors = {};
-    if (!signupData.firstName.trim()) newErrors.firstName = 'First name is required';
-    if (!signupData.lastName.trim()) newErrors.lastName = 'Last name is required';
-    if (!signupData.email.trim()) newErrors.email = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(signupData.email)) newErrors.email = 'Invalid email format';
-    if (!signupData.password) newErrors.password = 'Password is required';
-    else if (signupData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
-    if (!signupData.confirmPassword) newErrors.confirmPassword = 'Password confirmation is required';
-    else if (signupData.password !== signupData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
-    if (!signupData.phone.trim()) newErrors.phone = 'Phone number is required';
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    let isValid = true;
+    if (!validateField('firstName', signupData.firstName, { required: true, type: 'text' })) isValid = false;
+    if (!validateField('lastName', signupData.lastName, { required: true, type: 'text' })) isValid = false;
+    if (!validateField('email', signupData.email, { required: true, type: 'email' })) isValid = false;
+    if (!validateField('password', signupData.password, { required: true, type: 'password' })) isValid = false;
+    if (!validatePasswordMatch(signupData.password, signupData.confirmPassword)) isValid = false;
+    if (!validateField('phone', signupData.phone, { required: true, type: 'phone' })) isValid = false;
+    return isValid;
   };
 
   const handleLoginSubmit = async (e) => {
