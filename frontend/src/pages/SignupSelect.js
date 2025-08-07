@@ -20,7 +20,7 @@ const SignupSelect = () => {
     validateField, 
     validatePasswordMatch, 
     clearError: clearValidationError, 
-    clearAllErrors 
+    
   } = useValidation();
   
   const [loginError, setLoginError] = useState('');

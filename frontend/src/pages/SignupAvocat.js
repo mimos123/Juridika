@@ -17,7 +17,7 @@ const SignupAvocat = () => {
         documentsVerif: null // Changed to null for file
     });
     
-    const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError, clearAllErrors } = useValidation();
+    const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
 
     const totalSteps = 3;
 
