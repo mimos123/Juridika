@@ -123,56 +123,73 @@ const SignupSelect = () => {
             )}
             
             <div className="name-fields">
+              <div className="input-group">
+                {errors.firstName && <div className="field-error">{errors.firstName}</div>}
+                <input
+                  type="text"
+                  name="firstName"
+                  placeholder="First Name"
+                  value={signupData.firstName}
+                  onChange={handleSignupChange}
+                  className={errors.firstName ? 'error' : ''}
+                />
+              </div>
+              <div className="input-group">
+                {errors.lastName && <div className="field-error">{errors.lastName}</div>}
+                <input
+                  type="text"
+                  name="lastName"
+                  placeholder="Last Name"
+                  value={signupData.lastName}
+                  onChange={handleSignupChange}
+                  className={errors.lastName ? 'error' : ''}
+                />
+              </div>
+            </div>
+            <div className="input-group">
+              {errors.email && <div className="field-error">{errors.email}</div>}
               <input
-                type="text"
-                name="firstName"
-                placeholder={errors.firstName || "First Name"}
-                value={signupData.firstName}
+                type="email"
+                name="email"
+                placeholder="Email"
+                value={signupData.email}
                 onChange={handleSignupChange}
-                className={errors.firstName ? 'error' : ''}
-              />
-              <input
-                type="text"
-                name="lastName"
-                placeholder={errors.lastName || "Last Name"}
-                value={signupData.lastName}
-                onChange={handleSignupChange}
-                className={errors.lastName ? 'error' : ''}
+                className={errors.email ? 'error' : ''}
               />
             </div>
-            
-            <input
-              type="email"
-              name="email"
-              placeholder={errors.email || "Email"}
-              value={signupData.email}
-              onChange={handleSignupChange}
-              className={errors.email ? 'error' : ''}
-            />
-            <input
-              type="tel"
-              name="phone"
-              placeholder={errors.phone || "Phone Number"}
-              value={signupData.phone}
-              onChange={handleSignupChange}
-              className={errors.phone ? 'error' : ''}
-            />
-            <input
-              type="password"
-              name="password"
-              placeholder={errors.password || "Password"}
-              value={signupData.password}
-              onChange={handleSignupChange}
-              className={errors.password ? 'error' : ''}
-            />
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder={errors.confirmPassword || "Confirm Password"}
-              value={signupData.confirmPassword}
-              onChange={handleSignupChange}
-              className={errors.confirmPassword ? 'error' : ''}
-            />
+            <div className="input-group">
+              {errors.phone && <div className="field-error">{errors.phone}</div>}
+              <input
+                type="tel"
+                name="phone"
+                placeholder="Phone Number"
+                value={signupData.phone}
+                onChange={handleSignupChange}
+                className={errors.phone ? 'error' : ''}
+              />
+            </div>
+            <div className="input-group">
+              {errors.password && <div className="field-error">{errors.password}</div>}
+              <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                value={signupData.password}
+                onChange={handleSignupChange}
+                className={errors.password ? 'error' : ''}
+              />
+            </div>
+            <div className="input-group">
+              {errors.confirmPassword && <div className="field-error">{errors.confirmPassword}</div>}
+              <input
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirm Password"
+                value={signupData.confirmPassword}
+                onChange={handleSignupChange}
+                className={errors.confirmPassword ? 'error' : ''}
+              />
+            </div>
             
             <button type="submit" className="auth-button" disabled={loading}>
               {loading ? 'Creating...' : 'Sign Up'}
@@ -190,29 +207,32 @@ const SignupSelect = () => {
               <div className="error-message">{loginError || error}</div>
             )}
             
-            <input
-              type="email"
-              name="email"
-              placeholder={errors.email || "Email address"}
-              value={loginData.email}
-              onChange={handleLoginChange}
-              className={errors.email ? 'error' : ''}
-            />
-            <input
-              type="password"
-              name="password"
-              placeholder={errors.password || "Password"}
-              value={loginData.password}
-              onChange={handleLoginChange}
-              className={errors.password ? 'error' : ''}
-            />
+            <div className="input-group">
+              {errors.email && <div className="field-error">{errors.email}</div>}
+              <input
+                type="email"
+                name="email"
+                placeholder="Email address"
+                value={loginData.email}
+                onChange={handleLoginChange}
+                className={errors.email ? 'error' : ''}
+              />
+            </div>
+            <div className="input-group">
+              {errors.password && <div className="field-error">{errors.password}</div>}
+              <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                value={loginData.password}
+                onChange={handleLoginChange}
+                className={errors.password ? 'error' : ''}
+              />
+            </div>
             
             <button type="submit" className="auth-button login-btn" disabled={loading}>
               {loading ? 'SIGNING IN...' : 'LOGIN'}
-            </button>
-            
-            <button type="button" className="forgot-password">Forgot password?</button>
-                
+            </button>                
             <div className="terms">
               <span>Terms of use. Privacy policy</span>
             </div>
@@ -242,9 +262,9 @@ const SignupSelect = () => {
               </a>
             </div>
             <div className="overlay-panel overlay-right">
-              <h1 className="overlay-title">Hello, Friend!</h1>
+              <h1 className="overlay-title">Hello!</h1>
               <p className="overlay-text">
-                Enter your personal details and start your legal journey with us as a client
+                Enter your personal details and start your legal journey with Us
               </p>
               <button 
                 className="ghost-button" 
@@ -252,12 +272,33 @@ const SignupSelect = () => {
               >
                 Sign Up as Client
               </button>
+              <a
+                href="/signup/avocat"
+                className="ghost-button"
+                style={{ marginTop: '15px', textDecoration: 'none' }}
+              >
+                Join as Lawyer
+              </a>
             </div>
           </div>
         </div>
       </div>
 
       <style jsx>{`
+        .input-group {
+          width: 100%;
+          margin-bottom: 6px;
+          display: flex;
+          flex-direction: column;
+        }
+        .field-error {
+          color: #dc3545;
+          font-size: 11px;
+          margin-bottom: 2px;
+          margin-left: 2px;
+          text-align: left;
+          font-weight: 500;
+        }
         .container-auth {
       
           background-color: #fff;
@@ -421,14 +462,16 @@ const SignupSelect = () => {
         .auth-form input {
           background-color: #f8f9fa;
           border: 1px solid #e9ecef;
-          padding: 12px 16px;
-          margin: 6px 0;
+          padding: 7px 12px;
+          margin: 4px 0;
           width: 100%;
-          border-radius: 8px;
-          font-size: 13px;
+          border-radius: 7px;
+          font-size: 12px;
           outline: none;
           transition: all 0.3s ease;
           color: #495057;
+          min-height: 32px;
+          box-sizing: border-box;
         }
 
         .auth-form input::placeholder {
@@ -459,6 +502,9 @@ const SignupSelect = () => {
 
         .name-fields input {
           width: 50%;
+          padding: 7px 12px;
+          font-size: 12px;
+          min-height: 32px;
         }
 
         .auth-button {
