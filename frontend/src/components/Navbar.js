@@ -66,6 +66,7 @@ const Navbar = () => {
           justify-content: center;
           align-items: flex-start;
           margin-top: 8px;
+          margin-bottom: 15px;
           position: relative;
           z-index: 12;
         }
