@@ -1,5 +1,5 @@
 import React from 'react';
-import Navbar from '../components/Navbar';
+import Navbar from './Navbar';
 
 const NotFound = () => (
   <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">

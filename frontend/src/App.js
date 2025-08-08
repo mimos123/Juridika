@@ -4,16 +4,14 @@ import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 import SmartRedirect from './components/SmartRedirect';
-import Navbar from './components/Navbar';
 
 // Import pages
 import SignupSelect from './pages/SignupSelect';
 import SignupAvocat from './pages/SignupAvocat';
-
 import AdminDashboard from './pages/AdminDashboard';
 import AvocatDashboard from './pages/AvocatDashboard';
 import ClientDashboard from './pages/ClientDashboard';
-import NotFound from './pages/NotFound';
+import NotFound from './components/NotFound';
 
 function App() {
   return (

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
+import Navbar from '../components/Navbar';
 
 const SignupSelect = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -124,7 +125,7 @@ const SignupSelect = () => {
             
             <div className="name-fields">
               <div className="input-group">
-                {errors.firstName && <div className="field-error">{errors.firstName}</div>}
+                <div className="field-error">{errors.firstName || ''}</div>
                 <input
                   type="text"
                   name="firstName"
@@ -135,7 +136,7 @@ const SignupSelect = () => {
                 />
               </div>
               <div className="input-group">
-                {errors.lastName && <div className="field-error">{errors.lastName}</div>}
+                <div className="field-error">{errors.lastName || ''}</div>
                 <input
                   type="text"
                   name="lastName"
@@ -147,7 +148,7 @@ const SignupSelect = () => {
               </div>
             </div>
             <div className="input-group">
-              {errors.email && <div className="field-error">{errors.email}</div>}
+              <div className="field-error">{errors.email || ''}</div>
               <input
                 type="email"
                 name="email"
@@ -158,7 +159,7 @@ const SignupSelect = () => {
               />
             </div>
             <div className="input-group">
-              {errors.phone && <div className="field-error">{errors.phone}</div>}
+              <div className="field-error">{errors.phone || ''}</div>
               <input
                 type="tel"
                 name="phone"
@@ -169,7 +170,7 @@ const SignupSelect = () => {
               />
             </div>
             <div className="input-group">
-              {errors.password && <div className="field-error">{errors.password}</div>}
+              <div className="field-error">{errors.password || ''}</div>
               <input
                 type="password"
                 name="password"
@@ -180,7 +181,7 @@ const SignupSelect = () => {
               />
             </div>
             <div className="input-group">
-              {errors.confirmPassword && <div className="field-error">{errors.confirmPassword}</div>}
+              <div className="field-error">{errors.confirmPassword || ''}</div>
               <input
                 type="password"
                 name="confirmPassword"
@@ -208,7 +209,7 @@ const SignupSelect = () => {
             )}
             
             <div className="input-group">
-              {errors.email && <div className="field-error">{errors.email}</div>}
+              <div className="field-error">{errors.email || ''}</div>
               <input
                 type="email"
                 name="email"
@@ -219,7 +220,7 @@ const SignupSelect = () => {
               />
             </div>
             <div className="input-group">
-              {errors.password && <div className="field-error">{errors.password}</div>}
+              <div className="field-error">{errors.password || ''}</div>
               <input
                 type="password"
                 name="password"
@@ -293,11 +294,14 @@ const SignupSelect = () => {
         }
         .field-error {
           color: #dc3545;
-          font-size: 11px;
+          font-size: 9px;
           margin-bottom: 2px;
           margin-left: 2px;
           text-align: left;
           font-weight: 500;
+          min-height: 12px;
+          display: flex;
+          align-items: center;
         }
         .container-auth {
       
@@ -462,11 +466,11 @@ const SignupSelect = () => {
         .auth-form input {
           background-color: #f8f9fa;
           border: 1px solid #e9ecef;
-          padding: 7px 12px;
+          padding: 8px 12px;
           margin: 4px 0;
           width: 100%;
           border-radius: 7px;
-          font-size: 12px;
+          font-size: 13px;
           outline: none;
           transition: all 0.3s ease;
           color: #495057;
@@ -500,10 +504,14 @@ const SignupSelect = () => {
           width: 100%;
         }
 
+        .name-fields .input-group {
+          flex: 1;
+        }
+
         .name-fields input {
-          width: 50%;
-          padding: 7px 12px;
-          font-size: 12px;
+          width: 100%;
+          padding: 8px 12px;
+          font-size: 13px;
           min-height: 32px;
         }
 

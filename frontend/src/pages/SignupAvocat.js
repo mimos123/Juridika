@@ -116,40 +116,44 @@ const SignupAvocat = () => {
             case 1:
                 return (
                     <>
+                        <div className="field-error">{errors.fullName || ''}</div>
                         <input
                             type="text"
                             name="fullName"
-                            placeholder={errors.fullName || "Full Name"}
+                            placeholder="Full Name *"
                             value={formData.fullName}
                             onChange={handleChange}
                             className={errors.fullName ? 'error' : ''}
                         />
                         
+                        <div className="field-error">{errors.email || ''}</div>
                         <input
                             type="email"
                             name="email"
-                            placeholder={errors.email || "Email Address"}
+                            placeholder="Email Address *"
                             value={formData.email}
                             onChange={handleChange}
                             className={errors.email ? 'error' : ''}
                         />
                         
+                        <div className="field-error">{errors.phone || ''}</div>
                         <input
                             type="tel"
                             name="phone"
-                            placeholder={errors.phone || "Phone Number"}
+                            placeholder="Phone Number *"
                             value={formData.phone}
                             onChange={handleChange}
                             className={errors.phone ? 'error' : ''}
                         />
                         
+                        <div className="field-error">{errors.ville || ''}</div>
                         <select
                             name="ville"
                             value={formData.ville}
                             onChange={handleChange}
                             className={errors.ville ? 'error' : ''}
                         >
-                            <option value="">{errors.ville || "Select City"}</option>
+                            <option value="">Select City * </option>
                             <option value="Tunis">Tunis</option>
                             <option value="Sfax">Sfax</option>
                             <option value="Sousse">Sousse</option>
@@ -168,13 +172,14 @@ const SignupAvocat = () => {
             case 2:
                 return (
                     <>
+                        <div className="field-error">{errors.specialites || ''}</div>
                         <select
                             name="specialites"
                             value={formData.specialites}
                             onChange={handleChange}
                             className={errors.specialites ? 'error' : ''}
                         >
-                            <option value="">{errors.specialites || "Select Speciality"}</option>
+                            <option value="">Select Speciality *</option>
                             <option value="Civil Law">Civil Law</option>
                             <option value="Criminal Law">Criminal Law</option>
                             <option value="Corporate Law">Corporate Law</option>
@@ -185,31 +190,34 @@ const SignupAvocat = () => {
                             <option value="Real Estate Law">Real Estate Law</option>
                         </select>
                         
+                        <div className="field-error">{errors.diplome || ''}</div>
                         <input
                             type="text"
                             name="diplome"
-                            placeholder={errors.diplome || "Diploma"}
+                            placeholder="Diploma *"
                             value={formData.diplome}
                             onChange={handleChange}
                             className={errors.diplome ? 'error' : ''}
                         />
                         
-                        <div className="relative w-full">
+                        <div className="field-error">{errors.documentsVerif || ''}</div>
+                        <div className="file-upload-container">
                             <input
                                 type="file"
                                 id="documentsVerif"
                                 name="documentsVerif"
                                 accept=".pdf,.jpg,.jpeg,.png"
                                 onChange={handleChange}
-                                className="absolute opacity-0 w-full h-full cursor-pointer"
+                                className="file-input"
                             />
                             <label 
                                 htmlFor="documentsVerif" 
-                                className={`block bg-gray-50 border-2 px-3 py-2 w-full rounded-lg text-sm text-gray-700 cursor-pointer transition-all duration-300 text-left relative hover:border-slate-700 hover:bg-white ${
-                                    errors.documentsVerif ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                                }`}
+                                className={`file-upload-label ${errors.documentsVerif ? 'error' : ''}`}
                             >
-                                {errors.documentsVerif || (formData.documentsVerif ? formData.documentsVerif.name : 'Upload Verification Documents (PDF, JPG, PNG)')}
+                                <span className="file-upload-icon">📁</span>
+                                <span className="file-upload-text">
+                                    {formData.documentsVerif ? formData.documentsVerif.name : 'Upload Documents (PDF, JPG, PNG) *'}
+                                </span>
                             </label>
                         </div>
                     </>
@@ -217,19 +225,21 @@ const SignupAvocat = () => {
             case 3:
                 return (
                     <>
+                        <div className="field-error">{errors.password || ''}</div>
                         <input
                             type="password"
                             name="password"
-                            placeholder={errors.password || "Password"}
+                            placeholder="Password *"
                             value={formData.password}
                             onChange={handleChange}
                             className={errors.password ? 'error' : ''}
                         />
                         
+                        <div className="field-error">{errors.confirmPassword || ''}</div>
                         <input
                             type="password"
                             name="confirmPassword"
-                            placeholder={errors.confirmPassword || "Confirm Password"}
+                            placeholder="Confirm Password"
                             value={formData.confirmPassword}
                             onChange={handleChange}
                             className={errors.confirmPassword ? 'error' : ''}
@@ -438,7 +448,7 @@ const SignupAvocat = () => {
 
                 .auth-title {
                     font-weight: 700;
-                    margin: 0 0 6px 0;
+                    margin: 0 0 4px 0;
                     color: #2c3e50;
                     font-size: 24px;
                     letter-spacing: -0.5px;
@@ -455,7 +465,7 @@ const SignupAvocat = () => {
                     display: flex;
                     justify-content: center;
                     gap: 8px;
-                    margin-bottom: 20px;
+                    margin-bottom: 5px;
                     width: 100%;
                 }
 
@@ -482,28 +492,43 @@ const SignupAvocat = () => {
                 }
 
                 .form-fields {
+                    margin-top: 10px;
                     width: 100%;
-                    height: 170px;
-                    min-height: 180px;
-                    max-height: 180px;
+                    min-height: 190px;
+                    max-height: 190px;
                     display: flex;
                     flex-direction: column;
-                    gap: 7px;
+                    gap: 3px;
                     justify-content: flex-start;
-                
+                }
+
+                .field-error {
+                    color: #dc3545;
+                    font-size: 9px;
+                    font-weight: 500;
+                    margin-bottom: 1px;
+                    text-align: left;
+                    width: 100%;
+                    line-height: 1.2;
+                    min-height: 10px;
+                    display: flex;
+                    align-items: center;
                 }
 
                 .auth-form input,
                 .auth-form select {
                     background-color: #f8f9fa;
                     border: 2px solid #e9ecef;
-                    padding: 10px 14px;
+                    padding: 5px;
                     width: 100%;
                     border-radius: 8px;
-                    font-size: 13px;
+                    font-size: 10px;
                     outline: none;
                     transition: all 0.3s ease;
                     color: #495057;
+                    min-height: 30px;
+                    margin-top: 2px;
+                    color : #495057;
                 }
 
                 .auth-form input::placeholder {
@@ -532,47 +557,70 @@ const SignupAvocat = () => {
                 .file-input-wrapper {
                     position: relative;
                     width: 100%;
+                    border: 2px solid #e9ecef;
+                    border-radius: 8px;
+                }
+
+                .file-upload-container {
+                    position: relative;
+                    width: 100%;
+                    margin-top: 4px;
                 }
 
                 .file-input {
                     position: absolute;
                     opacity: 0;
                     width: 100%;
-                    height: 90%;
+                    height: 100%;
                     cursor: pointer;
+                    z-index: 2;
                 }
 
-                .file-label {
-                    display: block;
+                .file-upload-label {
+                    display: flex;
+                    align-items: center;
                     background-color: #f8f9fa;
                     border: 2px solid #e9ecef;
-                    padding: 10px 14px;
+                    padding: 12px 15px;
                     width: 100%;
                     border-radius: 8px;
-                    font-size: 13px;
+                    font-size: 14px;
                     color: #495057;
                     cursor: pointer;
                     transition: all 0.3s ease;
                     text-align: left;
                     position: relative;
+                    min-height: 40px;
+                    gap: 8px;
                 }
 
-                .file-label:hover {
+                .file-upload-label:hover {
                     border-color: #2c3e50;
                     background-color: #fff;
                 }
 
-                .file-label.error {
+                .file-upload-label.error {
                     border-color: #dc3545;
                     background-color: #f8d7da;
+                }
+
+                .file-upload-icon {
+                    font-size: 14px;
+                    opacity: 0.7;
+                }
+
+                .file-upload-text {
+                    flex: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
                 }
 
                 .form-buttons {
                     display: flex;
                     gap: 10px;
                     width: 100%;
-                    margin: 20px 0 15px 0;
-                }
+                            }
 
                 .auth-button {
                     border-radius: 8px;
@@ -658,12 +706,13 @@ const SignupAvocat = () => {
                 .error-message {
                     background-color: #dc3545;
                     color: white;
-                    padding: 10px;
+                    padding: 4px 8px;
                     border-radius: 8px;
-                    margin-bottom: 15px;
-                    font-size: 13px;
+                    margin-bottom: 7px;
+                    font-size: 10px;
                     width: 100%;
                     text-align: center;
+                    line-height: 1.3;
                 }
 
                 @media (max-width: 768px) {
