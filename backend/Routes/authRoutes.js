@@ -19,6 +19,23 @@ router.post('/signup/avocat', upload.single('documentsVerif'), signupAvocat);
 // Protected route for the profile
 router.get('/profile', requireAuth, getUserProfile);
 
+// Public route to get all verified avocats
+router.get('/avocats', async (req, res) => {
+    try {
+        const Avocat = require('../Model/Avocat');
+        
+        // Fetch all verified avocats
+        const avocats = await Avocat.find({ 
+            verified: true 
+        }).select('-password -documentsVerif'); // Exclude sensitive fields
+        
+        res.json(avocats);
+    } catch (error) {
+        console.error('Error fetching avocats:', error);
+        res.status(500).json({ error: 'Failed to fetch avocats' });
+    }
+});
+
 // Protected route for pending verification
 router.get('/pending-verification', requireAuth, (req, res) => {
     if (req.user.userType !== 'avocat') {

@@ -158,13 +158,12 @@ const Navbar = () => {
           display: flex;
           justify-content: center;
           align-items: flex-start;
-          margin-top: 8px;
           margin-bottom: 15px;
           position: relative;
           z-index: 12;
         }
         .nav-inner {
-          width: 90vw;
+          width: 95vw;
           max-width: 1100px;
           min-height: 60px;
           display: flex;
@@ -172,7 +171,7 @@ const Navbar = () => {
           justify-content: space-between;
           background: #fff;
           box-shadow: 0 15px 30px rgba(0,0,0,0.08);
-          border-radius: 15px;
+          border-radius: 3px;
           border: 1.5px solid #e9ecef;
           padding: 0 32px;
           position: relative;

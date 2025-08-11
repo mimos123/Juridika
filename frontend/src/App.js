@@ -3,9 +3,9 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
-import SmartRedirect from './components/SmartRedirect';
 
 // Import pages
+import Homepage from './pages/Homepage';
 import SignupSelect from './pages/SignupSelect';
 import SignupAvocat from './pages/SignupAvocat';
 import AdminDashboard from './pages/AdminDashboard';
@@ -19,6 +19,9 @@ function App() {
       <Router>
         <div className="App">
           <Routes>
+            {/* Public homepage */}
+            <Route path="/" element={<Homepage />} />
+            
             {/* Public routes - redirect to dashboard if already logged in */}
             <Route 
               path="/login" 
@@ -71,8 +74,7 @@ function App() {
               } 
             />
             
-            {/* Default redirect - smart redirect based on auth status */}
-            <Route path="/" element={<SmartRedirect />} />
+            {/* 404 Not Found */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
