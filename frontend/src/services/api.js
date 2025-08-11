@@ -52,10 +52,11 @@ export const authAPI = {
   signupAvocat: (userData) => {
     // Check if userData is FormData (for file uploads)
     if (userData instanceof FormData) {
-      // For FormData, let browser set the Content-Type header
+      // For FormData, let browser set the Content-Type header automatically
+      // Do NOT manually set Content-Type for FormData as it needs boundary info
       return api.post('/api/auth/signup/avocat', userData, {
         headers: {
-          'Content-Type': 'multipart/form-data',
+          'Content-Type': undefined, // Let browser set this automatically
         },
       });
     } else {

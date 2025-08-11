@@ -126,6 +126,11 @@ const signupClient = async (req, res) => {
 
 // Avocat signup controller
 const signupAvocat = async (req, res) => {
+    console.log('🔍 Signup request received');
+    console.log('Files:', req.files);
+    console.log('Body:', req.body);
+    console.log('Content-Type:', req.headers['content-type']);
+    
     const {
         fullName,
         email,
@@ -274,7 +279,12 @@ const getUserProfile = async (req, res) => {
             role: userType === 'Client' ? user.role : 'avocat'
         });
     } catch (error) {
-        res.status(400).json({ error: error.message });
+        console.error('❌ Signup error:', error);
+        console.error('Error stack:', error.stack);
+        res.status(500).json({ 
+            error: 'Internal server error', 
+            details: error.message 
+        });
     }
 };
 
