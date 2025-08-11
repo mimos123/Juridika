@@ -1,25 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 
 const Homepage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
-  const [avocats, setAvocats] = useState([]);
-  const [filteredAvocats, setFilteredAvocats] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [cities, setCities] = useState(['All Cities']);
   const [loadingCities, setLoadingCities] = useState(true);
+  const navigate = useNavigate();
 
   // Specialties available - Updated to match database values
   const specialties = [
     'All Specialties',
-    'Droit Civil',
-    'Droit Pénal', 
-    'Droit Commercial',
-    'Droit du Travail',
-    'Droit Fiscal',
-    'Droit Immobilier',
     'Civil Law',
     'Criminal Law',
     'Corporate Law',
@@ -74,82 +67,17 @@ const Homepage = () => {
     fetchCities();
   }, []);
 
-  // Fetch avocats from database
-  useEffect(() => {
-    const fetchAvocats = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch('http://localhost:4000/api/auth/avocats', {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        
-        // Filter only verified avocats for public display
-        const verifiedAvocats = data.filter(avocat => avocat.verified === true);
-        
-        setAvocats(verifiedAvocats);
-        setFilteredAvocats(verifiedAvocats);
-      } catch (error) {
-        console.error('Error fetching avocats:', error);
-        // Set empty array if API fails
-        setAvocats([]);
-        setFilteredAvocats([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAvocats();
-  }, []);
-
-  // Filter avocats based on search and filters
-  useEffect(() => {
-    let filtered = avocats;
-
-    // Filter by search query (name or specialty)
-    if (searchQuery) {
-      filtered = filtered.filter(avocat =>
-        avocat.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (avocat.specialites && avocat.specialites.toLowerCase().includes(searchQuery.toLowerCase()))
-      );
-    }
-
-    // Filter by city
-    if (selectedCity && selectedCity !== 'All Cities') {
-      filtered = filtered.filter(avocat => avocat.ville === selectedCity);
-    }
-
-    // Filter by specialty
-    if (selectedSpecialty && selectedSpecialty !== 'All Specialties') {
-      filtered = filtered.filter(avocat => 
-        avocat.specialites && avocat.specialites.includes(selectedSpecialty)
-      );
-    }
-
-    console.log('Filtering results:', {
-      searchQuery,
-      selectedCity,
-      selectedSpecialty,
-      totalAvocats: avocats.length,
-      filteredCount: filtered.length,
-      specialitiesSample: avocats.slice(0, 3).map(a => a.specialites)
-    });
-
-    setFilteredAvocats(filtered);
-  }, [searchQuery, selectedCity, selectedSpecialty, avocats]);
-
   const handleSearch = (e) => {
     e.preventDefault();
-    // Search is handled by useEffect
+    
+    // Build search parameters
+    const params = new URLSearchParams();
+    if (searchQuery) params.set('search', searchQuery);
+    if (selectedCity && selectedCity !== 'All Cities') params.set('city', selectedCity);
+    if (selectedSpecialty && selectedSpecialty !== 'All Specialties') params.set('specialty', selectedSpecialty);
+    
+    // Navigate to lawyer listing page
+    navigate(`/lawyers?${params.toString()}`);
   };
 
   const clearFilters = () => {
@@ -233,55 +161,17 @@ const Homepage = () => {
               </button>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Results Section */}
-      <section className="results-section">
-        <div className="container">
-          <div className="results-header">
-            <h2>Available Lawyers ({filteredAvocats.length})</h2>
-          </div>
           
-          {loading ? (
-            <div className="loading">Loading lawyers...</div>
-          ) : filteredAvocats.length > 0 ? (
-            <div className="lawyers-grid">
-              {filteredAvocats.map(avocat => (
-                <div key={avocat._id} className="lawyer-card">
-                  <div className="lawyer-header">
-                    <div className="lawyer-avatar">
-                      {avocat.fullName.charAt(0)}
-                    </div>
-                    <div className="lawyer-info">
-                      <h3 className="lawyer-name">{avocat.fullName}</h3>
-                      <p className="lawyer-specialty">{avocat.specialites}</p>
-                      <p className="lawyer-location">📍 {avocat.ville}</p>
-                    </div>
-                    {avocat.verified && (
-                      <div className="verified-badge">✓</div>
-                    )}
-                  </div>
-              
-                  
-                  <div className="lawyer-contact">
-                    <p className="contact-info">📧 {avocat.email}</p>
-                    <p className="contact-info">📞 {avocat.phone}</p>
-                  </div>
-                  
-                  <div className="lawyer-actions">
-                    <button className="contact-btn">Contact</button>
-                    <button className="profile-btn">View Profile</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="no-results">
-              <h3>No lawyers found</h3>
-              <p>Try adjusting your search criteria or filters.</p>
-            </div>
-          )}
+          <div className="browse-section">
+            <p className="browse-text">Or browse all available lawyers</p>
+            <button 
+              type="button" 
+              className="browse-button"
+              onClick={() => navigate('/lawyers')}
+            >
+              Browse All Lawyers
+            </button>
+          </div>
         </div>
       </section>
 
@@ -457,199 +347,35 @@ const Homepage = () => {
           background: #4b5563;
         }
 
-        .results-section {
-          max-width: 1200px;
-          margin: 0 auto;
-          padding: 40px 20px;
-        }
-
-        .container {
-          width: 100%;
-        }
-
-        .results-header {
-          margin-bottom: 30px;
-        }
-
-        .results-header h2 {
-          color: #1e40af;
-          font-size: 1.8rem;
-          font-weight: 600;
-          margin: 0;
-        }
-
-        .lawyers-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-          gap: 25px;
-        }
-
-        .lawyer-card {
-          background: white;
-          border-radius: 12px;
-          padding: 25px;
-          box-shadow: 0 4px 15px rgba(49, 130, 206, 0.08);
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-          border: 1px solid rgba(49, 130, 206, 0.1);
-        }
-
-        .lawyer-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 32px rgba(49, 130, 206, 0.15);
-        }
-
-        .lawyer-header {
-          display: flex;
-          align-items: flex-start;
-          gap: 15px;
-          margin-bottom: 20px;
-          position: relative;
-        }
-
-        .lawyer-avatar {
-          width: 50px;
-          height: 50px;
-          background: linear-gradient(135deg, #3182ce, #2b77cb);
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: white;
-          font-size: 18px;
-          font-weight: 600;
-          flex-shrink: 0;
-        }
-
-        .lawyer-info {
-          flex: 1;
-        }
-
-        .lawyer-name {
-          font-size: 1.2rem;
-          font-weight: 600;
-          color: #1e40af;
-          margin: 0 0 5px 0;
-        }
-
-        .lawyer-specialty {
-          color: #3182ce;
-          font-weight: 500;
-          margin: 0 0 5px 0;
-          font-size: 14px;
-        }
-
-        .lawyer-location {
-          color: #64748b;
-          font-size: 13px;
-          margin: 0;
-        }
-
-        .verified-badge {
-          background: #1d4ed8;
-          color: white;
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 10px;
-          font-weight: bold;
-          position: absolute;
-          top: 0;
-          right: 0;
-        }
-
-        .lawyer-stats {
-          display: flex;
-          gap: 20px;
-          margin-bottom: 15px;
-          padding: 15px 0;
+        .browse-section {
+          text-align: center;
+          margin-top: 25px;
+          padding-top: 25px;
           border-top: 1px solid rgba(49, 130, 206, 0.1);
         }
 
-        .stat {
-          text-align: center;
-          flex: 1;
-        }
-
-        .stat-value {
-          display: block;
-          font-size: 1rem;
-          font-weight: 600;
-          color: #1e40af;
-        }
-
-        .stat-label {
-          display: block;
-          font-size: 11px;
+        .browse-text {
           color: #64748b;
-          margin-top: 2px;
+          font-size: 14px;
+          margin: 0 0 15px 0;
         }
 
-        .lawyer-contact {
-          margin-bottom: 20px;
-        }
-
-        .contact-info {
-          font-size: 13px;
-          color: #475569;
-          margin: 3px 0;
-        }
-
-        .lawyer-actions {
-          display: flex;
-          gap: 10px;
-        }
-
-        .contact-btn, .profile-btn {
-          flex: 1;
-          padding: 10px 15px;
+        .browse-button {
+          background: linear-gradient(135deg, #3182ce, #2b77cb);
+          color: white;
           border: none;
-          border-radius: 6px;
-          font-size: 13px;
-          font-weight: 500;
+          padding: 15px 30px;
+          border-radius: 8px;
+          font-size: 16px;
+          font-weight: 600;
           cursor: pointer;
           transition: all 0.3s ease;
+          box-shadow: 0 4px 15px rgba(49, 130, 206, 0.2);
         }
 
-        .contact-btn {
-          background: #3182ce;
-          color: white;
-        }
-
-        .contact-btn:hover {
-          background: #2c5aa0;
-        }
-
-        .profile-btn {
-          background: transparent;
-          color: #3182ce;
-          border: 1px solid #3182ce;
-        }
-
-        .profile-btn:hover {
-          background: #3182ce;
-          color: white;
-        }
-
-        .loading {
-          text-align: center;
-          padding: 60px;
-          font-size: 1.1rem;
-          color: #64748b;
-        }
-
-        .no-results {
-          text-align: center;
-          padding: 60px;
-          color: #64748b;
-        }
-
-        .no-results h3 {
-          font-size: 1.4rem;
-          margin-bottom: 10px;
-          color: #475569;
+        .browse-button:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 25px rgba(49, 130, 206, 0.3);
         }
 
         @media (max-width: 768px) {
@@ -679,14 +405,6 @@ const Homepage = () => {
 
           .search-field {
             width: 100%;
-          }
-
-          .lawyers-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .lawyer-actions {
-            flex-direction: column;
           }
         }
       `}</style>

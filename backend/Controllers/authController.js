@@ -137,7 +137,8 @@ const signupAvocat = async (req, res) => {
         adresseCabinet,
         anneExperience,
         langues,
-        bio
+        bio,
+        disponibilites
     } = req.body;
 
     // Validation for required fields
@@ -157,19 +158,53 @@ const signupAvocat = async (req, res) => {
     }
 
     try {
-        // Get uploaded file URL from Cloudinary
+        // Get uploaded files URLs from Cloudinary
         let documentUrl = null;
-        if (req.file) {
-            documentUrl = req.file.path; // Cloudinary URL
+        let avatarUrl = null;
+        
+        // Handle multiple files - check if req.files exists (for multiple file uploads)
+        if (req.files) {
+            if (req.files.documentsVerif && req.files.documentsVerif[0]) {
+                documentUrl = req.files.documentsVerif[0].path;
+            }
+            if (req.files.avatarUrl && req.files.avatarUrl[0]) {
+                avatarUrl = req.files.avatarUrl[0].path;
+            }
+        } else if (req.file) {
+            // Fallback for single file upload
+            documentUrl = req.file.path;
         }
 
-        const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentUrl);
+        // Parse availability data if provided
+        let parsedDisponibilites = null;
+        if (disponibilites) {
+            try {
+                parsedDisponibilites = JSON.parse(disponibilites);
+            } catch (error) {
+                console.error('Error parsing availability data:', error);
+                parsedDisponibilites = null;
+            }
+        }
+
+        // Parse languages data if provided
+        let parsedLangues = [];
+        if (langues) {
+            try {
+                parsedLangues = typeof langues === 'string' ? JSON.parse(langues) : langues;
+            } catch (error) {
+                console.error('Error parsing languages data:', error);
+                parsedLangues = [];
+            }
+        }
+
+        const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentUrl, parsedDisponibilites);
 
         // Update additional fields
         if (adresseCabinet) user.adresseCabinet = adresseCabinet;
-        if (anneExperience) user.anneExperience = anneExperience;
-        if (langues) user.langues = langues;
+        if (anneExperience) user.anneExperience = parseInt(anneExperience);
+        if (parsedLangues.length > 0) user.langues = parsedLangues;
         if (bio) user.bio = bio;
+        if (avatarUrl) user.avatarUrl = avatarUrl;
 
         await user.save();
 
@@ -190,8 +225,24 @@ const signupAvocat = async (req, res) => {
     } catch (error) {
         console.error('Avocat signup error:', error);
         
-        // If there was an error and file was uploaded, delete it from Cloudinary
-        if (req.file && req.file.public_id) {
+        // If there was an error and files were uploaded, delete them from Cloudinary
+        if (req.files) {
+            const filesToDelete = [];
+            if (req.files.documentsVerif && req.files.documentsVerif[0] && req.files.documentsVerif[0].public_id) {
+                filesToDelete.push(req.files.documentsVerif[0].public_id);
+            }
+            if (req.files.avatarUrl && req.files.avatarUrl[0] && req.files.avatarUrl[0].public_id) {
+                filesToDelete.push(req.files.avatarUrl[0].public_id);
+            }
+            
+            for (const publicId of filesToDelete) {
+                try {
+                    await cloudinary.uploader.destroy(publicId);
+                } catch (deleteError) {
+                    console.error('Error deleting file from Cloudinary:', deleteError);
+                }
+            }
+        } else if (req.file && req.file.public_id) {
             try {
                 await cloudinary.uploader.destroy(req.file.public_id);
             } catch (deleteError) {

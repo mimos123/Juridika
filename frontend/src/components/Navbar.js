@@ -158,7 +158,7 @@ const Navbar = () => {
           display: flex;
           justify-content: center;
           align-items: flex-start;
-          margin-bottom: 15px;
+        
           position: relative;
           z-index: 12;
         }

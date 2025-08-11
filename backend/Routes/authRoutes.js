@@ -14,7 +14,10 @@ router.post('/login', loginUser);
 
 // Signup routes
 router.post('/signup/client', signupClient);
-router.post('/signup/avocat', upload.single('documentsVerif'), signupAvocat);
+router.post('/signup/avocat', upload.fields([
+    { name: 'documentsVerif', maxCount: 1 },
+    { name: 'avatarUrl', maxCount: 1 }
+]), signupAvocat);
 
 // Protected route for the profile
 router.get('/profile', requireAuth, getUserProfile);
@@ -24,10 +27,10 @@ router.get('/avocats', async (req, res) => {
     try {
         const Avocat = require('../Model/Avocat');
         
-        // Fetch all verified avocats
+        // Fetch all verified avocats with new profile fields
         const avocats = await Avocat.find({ 
             verified: true 
-        }).select('-password -documentsVerif'); // Exclude sensitive fields
+        }).select('-password -documentsVerif'); // Exclude sensitive fields but include avatarUrl, anneExperience, langues
         
         res.json(avocats);
     } catch (error) {

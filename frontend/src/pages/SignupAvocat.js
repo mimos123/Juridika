@@ -14,12 +14,24 @@ const SignupAvocat = () => {
         ville: '',
         specialites: '',
         diplome: '',
-        documentsVerif: null // Changed to null for file
+        documentsVerif: null, // Changed to null for file
+        avatarUrl: null, // New field for avatar
+        anneExperience: '', // New field for years of experience
+        langues: [], // New field for languages
+        disponibilites: {
+            lundi: { available: true, startTime: '08:00', endTime: '16:00' },
+            mardi: { available: true, startTime: '08:00', endTime: '16:00' },
+            mercredi: { available: true, startTime: '08:00', endTime: '16:00' },
+            jeudi: { available: true, startTime: '08:00', endTime: '16:00' },
+            vendredi: { available: true, startTime: '08:00', endTime: '16:00' },
+            samedi: { available: true, startTime: '08:00', endTime: '14:00' },
+            dimanche: { available: false, startTime: '', endTime: '' }
+        }
     });
     
     const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
 
-    const totalSteps = 3;
+    const totalSteps = 5;
 
     const nextStep = () => {
         if (validateCurrentStep()) {
@@ -60,6 +72,30 @@ const SignupAvocat = () => {
         } else if (currentStep === 3) {
             if (!validateField('password', formData.password, { required: true, type: 'password' })) isValid = false;
             if (!validatePasswordMatch(formData.password, formData.confirmPassword)) isValid = false;
+        } else if (currentStep === 4) {
+            // Availability validation is optional
+            isValid = true;
+        } else if (currentStep === 5) {
+            // Profile details validation - all optional except experience
+            if (formData.anneExperience && (!Number.isInteger(Number(formData.anneExperience)) || Number(formData.anneExperience) < 0)) {
+                validateField('anneExperience', formData.anneExperience, { 
+                    custom: () => 'Years of experience must be a valid number' 
+                });
+                isValid = false;
+            }
+            
+            // Validate avatar file if uploaded
+            if (formData.avatarUrl) {
+                const fileValidation = validateFile(formData.avatarUrl, { maxSize: 5, allowedTypes: ['image/jpeg', 'image/jpg', 'image/png'] });
+                if (!fileValidation.isValid) {
+                    validateField('avatarUrl', '', { 
+                        custom: () => fileValidation.error 
+                    });
+                    isValid = false;
+                } else {
+                    clearValidationError('avatarUrl');
+                }
+            }
         }
         
         return isValid;
@@ -70,10 +106,23 @@ const SignupAvocat = () => {
 
     // Signup handlers (existing code)
 
+    const handleAvailabilityChange = (day, field, value) => {
+        setFormData(prev => ({
+            ...prev,
+            disponibilites: {
+                ...prev.disponibilites,
+                [day]: {
+                    ...prev.disponibilites[day],
+                    [field]: value
+                }
+            }
+        }));
+    };
+
     const MAX_FILE_SIZE_MB = 10; // Increased file size to 10MB for Cloudinary
 
     const handleChange = (e) => {
-        const { name, value, type, files } = e.target;
+        const { name, value, type, files, checked } = e.target;
         
         if (type === 'file') {
             const file = files[0];
@@ -85,7 +134,16 @@ const SignupAvocat = () => {
             
             // File validation using hook
             if (file) {
-                const fileValidation = validateFile(file, { maxSize: MAX_FILE_SIZE_MB });
+                let maxSize = MAX_FILE_SIZE_MB;
+                let allowedTypes = undefined;
+                
+                // Different validation for avatar vs documents
+                if (name === 'avatarUrl') {
+                    maxSize = 5; // 5MB for images
+                    allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+                }
+                
+                const fileValidation = validateFile(file, { maxSize, allowedTypes });
                 if (!fileValidation.isValid) {
                     validateField(name, '', { 
                         custom: () => fileValidation.error 
@@ -94,6 +152,15 @@ const SignupAvocat = () => {
                     clearValidationError(name);
                 }
             }
+        } else if (type === 'checkbox' && name.startsWith('langue_')) {
+            // Handle language checkboxes
+            const language = name.replace('langue_', '');
+            setFormData(prev => ({
+                ...prev,
+                langues: checked 
+                    ? [...prev.langues, language]
+                    : prev.langues.filter(lang => lang !== language)
+            }));
         } else {
             setFormData(prev => ({
                 ...prev,
@@ -244,14 +311,119 @@ const SignupAvocat = () => {
                             onChange={handleChange}
                             className={errors.confirmPassword ? 'error' : ''}
                         />
-                        
-                        <div className="notice">
-                            <p>Account will be reviewed before activation.</p>
-                        </div>
                     </>
                 );
+            case 4:
+                return (
+                    <div className="availability-section">
+                        <h3 className="availability-title">Weekly Availability</h3>
+                        <div className="availability-schedule">
+                            {Object.entries(formData.disponibilites).map(([day, schedule]) => (
+                                <div key={day} className="day-schedule">
+                                    <div className="day-header">
+                                        <label className="day-label">
+                                            <input
+                                                type="checkbox"
+                                                checked={schedule.available}
+                                                onChange={(e) => handleAvailabilityChange(day, 'available', e.target.checked)}
+                                                className="day-checkbox"
+                                            />
+                                            <span className="day-name">
+                                                {day === 'lundi' ? 'Mon' : 
+                                                 day === 'mardi' ? 'Tue' : 
+                                                 day === 'mercredi' ? 'Wed' : 
+                                                 day === 'jeudi' ? 'Thu' : 
+                                                 day === 'vendredi' ? 'Fri' : 
+                                                 day === 'samedi' ? 'Sat' : 'Sun'}
+                                            </span>
+                                        </label>
+                                        {schedule.available && (
+                                            <div className="time-inputs">
+                                                <input
+                                                    type="time"
+                                                    value={schedule.startTime}
+                                                    onChange={(e) => handleAvailabilityChange(day, 'startTime', e.target.value)}
+                                                    className="time-input"
+                                                />
+                                                <span className="time-separator">→</span>
+                                                <input
+                                                    type="time"
+                                                    value={schedule.endTime}
+                                                    onChange={(e) => handleAvailabilityChange(day, 'endTime', e.target.value)}
+                                                    className="time-input"
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                       
+                    </div>
+                );
+            case 5:
+                return (
+                    <div className="profile-section">
+                        <h3 className="profile-title">Professional Profile</h3>
+                        
+                        <div className="field-error">{errors.avatarUrl || ''}</div>
+                        <div className="file-upload-container">
+                            <input
+                                type="file"
+                                id="avatarUrl"
+                                name="avatarUrl"
+                                accept=".jpg,.jpeg,.png"
+                                onChange={handleChange}
+                                className="file-input"
+                            />
+                            <label 
+                                htmlFor="avatarUrl" 
+                                className={`file-upload-label ${errors.avatarUrl ? 'error' : ''}`}
+                            >
+                                <span className="file-upload-icon">📷</span>
+                                <span className="file-upload-text">
+                                    {formData.avatarUrl ? formData.avatarUrl.name : 'Upload Profile Picture (Optional)'}
+                                </span>
+                            </label>
+                        </div>
+                        
+                        <div className="field-error">{errors.anneExperience || ''}</div>
+                        <input
+                            type="number"
+                            name="anneExperience"
+                            placeholder="Years of Experience"
+                            value={formData.anneExperience}
+                            onChange={handleChange}
+                            className={errors.anneExperience ? 'error' : ''}
+                            min="0"
+                            max="50"
+                        />
+                        
+                        <div className="languages-section">
+                            <label className="languages-label">Languages Spoken (Optional)</label>
+                            <div className="languages-grid">
+                                {['Arabic', 'French', 'English', 'German', 'Italian', 'Spanish'].map(language => (
+                                    <label key={language} className="language-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            name={`langue_${language}`}
+                                            checked={formData.langues.includes(language)}
+                                            onChange={handleChange}
+                                            className="checkbox-input"
+                                        />
+                                        <span className="checkbox-label">{language}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
             default:
-                return null;
+                return (
+                    <div className="notice">
+                        <p>Account will be reviewed before activation.</p>
+                    </div>
+                );
         }
     };
 
@@ -263,6 +435,10 @@ const SignupAvocat = () => {
                 return "Professional Details";
             case 3:
                 return "Security Settings";
+            case 4:
+                return "Availability Schedule";
+            case 5:
+                return "Professional Profile";
             default:
                 return "Create Account";
         }
@@ -290,8 +466,22 @@ const SignupAvocat = () => {
             form.append('ville', formData.ville);
             form.append('specialites', formData.specialites);
             form.append('diplome', formData.diplome);
+            form.append('disponibilites', JSON.stringify(formData.disponibilites));
+            
+            // Add new fields
+            if (formData.anneExperience) {
+                form.append('anneExperience', formData.anneExperience);
+            }
+            if (formData.langues.length > 0) {
+                form.append('langues', JSON.stringify(formData.langues));
+            }
+            
+            // Add files
             if (formData.documentsVerif) {
                 form.append('documentsVerif', formData.documentsVerif);
+            }
+            if (formData.avatarUrl) {
+                form.append('avatarUrl', formData.avatarUrl);
             }
 
             await signupAvocat(form);
@@ -322,7 +512,7 @@ const SignupAvocat = () => {
                             
                             {/* Step Progress Indicator */}
                             <div className="step-indicator">
-                                {[1, 2, 3].map(step => (
+                                {[1, 2, 3, 4, 5].map(step => (
                                     <div 
                                         key={step} 
                                         className={`step ${currentStep >= step ? 'active' : ''}`}
@@ -494,8 +684,10 @@ const SignupAvocat = () => {
                 .form-fields {
                     margin-top: 10px;
                     width: 100%;
-                    min-height: 190px;
-                    max-height: 190px;
+                    min-height: 220px;
+                    max-height: 220px;
+                    overflow-y: auto;
+                    overflow-x: hidden;
                     display: flex;
                     flex-direction: column;
                     gap: 3px;
@@ -672,11 +864,20 @@ const SignupAvocat = () => {
                     width: 100%;
                 }
 
+                .notice.compact {
+                    padding: 4px 6px;
+                    margin: 5px 0 0 0;
+                }
+
                 .notice p {
                     color: #856404;
                     font-size: 12px;
                     margin: 0;
                     text-align: center;
+                }
+
+                .notice.compact p {
+                    font-size: 9px;
                 }
 
                 .auth-links {
@@ -713,6 +914,161 @@ const SignupAvocat = () => {
                     width: 100%;
                     text-align: center;
                     line-height: 1.3;
+                }
+
+                .availability-section {
+                    width: 100%;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                }
+
+                .availability-title {
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #2c3e50;
+                    text-align: center;
+                    margin-bottom: 5px;
+                }
+
+                .availability-schedule {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                    max-height: 100px;
+                    overflow-y: none;
+                    padding: 2px;
+                }
+
+                .day-schedule {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 3px 6px;
+                    border: 1px solid #e9ecef;
+                    border-radius: 4px;
+                    background-color: #f8f9fa;
+                    min-height: 24px;
+                }
+
+                .day-header {
+                    display: flex;
+                    align-items: center;
+                    flex: 1;
+                }
+
+                .day-label {
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    cursor: pointer;
+                    font-weight: 500;
+                    color: #495057;
+                    font-size: 10px;
+                }
+
+                .day-checkbox {
+                    width: 12px;
+                    height: 12px;
+                    accent-color: #2c3e50;
+                }
+
+                .day-name {
+                    font-weight: 600;
+                    min-width: 30px;
+                }
+
+                .time-inputs {
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    margin-left: 10px;
+                }
+
+                .time-input {
+                    padding: 2px 4px !important;
+                    border: 1px solid #dee2e6 !important;
+                    border-radius: 3px !important;
+                    font-size: 9px !important;
+                    min-height: 20px !important;
+                    width: 50px !important;
+                    background-color: white !important;
+                    color: #495057 !important;
+                }
+
+                .time-input:focus {
+                    border-color: #2c3e50 !important;
+                    box-shadow: 0 0 0 1px rgba(44, 62, 80, 0.1) !important;
+                }
+
+                .time-separator {
+                    color: #6c757d;
+                    font-weight: bold;
+                    font-size: 10px;
+                }
+
+                .profile-section {
+                    width: 100%;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                }
+
+                .profile-title {
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #2c3e50;
+                    text-align: center;
+                    margin-bottom: 8px;
+                }
+
+                .languages-section {
+                    margin-top: 8px;
+                }
+
+                .languages-label {
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: #374151;
+                    display: block;
+                    margin-bottom: 8px;
+                    text-align: left;
+                }
+
+                .languages-grid {
+                    display: grid;
+                    grid-template-columns: repeat(2, 1fr);
+                    gap: 6px;
+                }
+
+                .language-checkbox {
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    cursor: pointer;
+                    padding: 4px 6px;
+                    border-radius: 4px;
+                    background-color: #f8f9fa;
+                    border: 1px solid #e9ecef;
+                    transition: all 0.3s ease;
+                    font-size: 10px;
+                }
+
+                .language-checkbox:hover {
+                    background-color: #e9ecef;
+                    border-color: #2c3e50;
+                }
+
+                .checkbox-input {
+                    width: 12px;
+                    height: 12px;
+                    accent-color: #2c3e50;
+                }
+
+                .checkbox-label {
+                    font-size: 10px;
+                    color: #495057;
+                    font-weight: 500;
                 }
 
                 @media (max-width: 768px) {
