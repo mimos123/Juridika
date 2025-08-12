@@ -202,16 +202,22 @@ const signupAvocat = async (req, res) => {
             }
         }
 
-        const user = await Avocat.signup(email, password, fullName, phone, ville, specialites, diplome, documentUrl, parsedDisponibilites);
-
-        // Update additional fields
-        if (adresseCabinet) user.adresseCabinet = adresseCabinet;
-        if (anneExperience) user.anneExperience = parseInt(anneExperience);
-        if (parsedLangues.length > 0) user.langues = parsedLangues;
-        if (bio) user.bio = bio;
-        if (avatarUrl) user.avatarUrl = avatarUrl;
-
-        await user.save();
+        const user = await Avocat.signup(
+            email, 
+            password, 
+            fullName, 
+            phone, 
+            ville, 
+            adresseCabinet,
+            specialites, 
+            diplome, 
+            bio,
+            documentUrl, 
+            parsedDisponibilites, 
+            anneExperience ? parseInt(anneExperience) : null,
+            parsedLangues,
+            avatarUrl
+        );
 
         const token = createToken(user._id, 'avocat', 'Avocat');
 

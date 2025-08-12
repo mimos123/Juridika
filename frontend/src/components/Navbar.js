@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Logo from './Logo';
@@ -184,20 +184,24 @@ const Navbar = () => {
           flex: 1;
           justify-content: center;
           align-items: center;
-          gap: 30px;
+          gap: 15px;
           list-style: none;
           margin: 0;
           padding: 0;
         }
         .nav-link {
+          background-color: transparent;
+          border: none;
+          border-radius: 16px;
           color: #667eea;
-          font-weight: 500;
-          font-size: 1.08rem;
-          text-decoration: none;
-          padding: 6px 10px;
-        transition: all 0.3s ease;
+          font-size: 11px;
+          font-weight: bold;
+          padding: 10px 35px;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          transition: all 0.3s ease;
+          cursor: pointer;
         }
-
         .nav-link:hover {
           background: #f8f9fa;
           color: #5a6fd8;
@@ -226,7 +230,7 @@ const Navbar = () => {
           cursor: pointer;
         }
         .ghost-button:hover {
-          background-color: transparent;
+          background-color: white;
           border: 1px solid #667eea;
           transform: scale(1.05);
         }

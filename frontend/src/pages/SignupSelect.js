@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
@@ -125,13 +126,16 @@ const SignupSelect = () => {
               <div className="error-message">{error}</div>
             )}
             
+            <p className="required-note">Fields marked with <span className="required-mark">*</span> are required.</p>
+
             <div className="name-fields">
               <div className="input-group">
                 <div className="field-error">{errors.firstName || ''}</div>
                 <input
                   type="text"
                   name="firstName"
-                  placeholder="First Name"
+                  id="firstName"
+                  placeholder="First Name *"
                   value={signupData.firstName}
                   onChange={handleSignupChange}
                   className={errors.firstName ? 'error' : ''}
@@ -142,7 +146,8 @@ const SignupSelect = () => {
                 <input
                   type="text"
                   name="lastName"
-                  placeholder="Last Name"
+                  id="lastName"
+                  placeholder="Last Name *"
                   value={signupData.lastName}
                   onChange={handleSignupChange}
                   className={errors.lastName ? 'error' : ''}
@@ -154,7 +159,8 @@ const SignupSelect = () => {
               <input
                 type="email"
                 name="email"
-                placeholder="Email"
+                id="email"
+                placeholder="Email *"
                 value={signupData.email}
                 onChange={handleSignupChange}
                 className={errors.email ? 'error' : ''}
@@ -165,7 +171,8 @@ const SignupSelect = () => {
               <input
                 type="tel"
                 name="phone"
-                placeholder="Phone Number"
+                id="phone"
+                placeholder="Phone Number *"
                 value={signupData.phone}
                 onChange={handleSignupChange}
                 className={errors.phone ? 'error' : ''}
@@ -176,7 +183,8 @@ const SignupSelect = () => {
               <input
                 type="password"
                 name="password"
-                placeholder="Password"
+                id="password"
+                placeholder="Password *"
                 value={signupData.password}
                 onChange={handleSignupChange}
                 className={errors.password ? 'error' : ''}
@@ -187,7 +195,8 @@ const SignupSelect = () => {
               <input
                 type="password"
                 name="confirmPassword"
-                placeholder="Confirm Password"
+                id="confirmPassword"
+                placeholder="Confirm Password *"
                 value={signupData.confirmPassword}
                 onChange={handleSignupChange}
                 className={errors.confirmPassword ? 'error' : ''}
@@ -216,7 +225,8 @@ const SignupSelect = () => {
               <input
                 type="email"
                 name="email"
-                placeholder="Email address"
+                id="email"
+                placeholder="Email address *"
                 value={loginData.email}
                 onChange={handleLoginChange}
                 className={errors.email ? 'error' : ''}
@@ -227,7 +237,8 @@ const SignupSelect = () => {
               <input
                 type="password"
                 name="password"
-                placeholder="Password"
+                id="password"
+                placeholder="Password *"
                 value={loginData.password}
                 onChange={handleLoginChange}
                 className={errors.password ? 'error' : ''}
@@ -236,7 +247,12 @@ const SignupSelect = () => {
             
             <button type="submit" className="auth-button login-btn" disabled={loading}>
               {loading ? 'SIGNING IN...' : 'LOGIN'}
-            </button>                
+            </button>  
+              <div className="auth-links">
+                <Link to="/" className="auth-link">
+                  ← Back to Home
+                </Link>
+              </div>              
             <div className="terms">
               <span>Terms of use. Privacy policy</span>
             </div>
@@ -264,6 +280,11 @@ const SignupSelect = () => {
               >
                 Join as Lawyer
               </a>
+                <a href="/" className="ghost-button"
+                 style={{ marginTop: '15px', textDecoration: 'none' }}>
+                   Back to Home
+               </a>
+
             </div>
             <div className="overlay-panel overlay-right">
               <h1 className="overlay-title">Hello!</h1>
@@ -283,6 +304,11 @@ const SignupSelect = () => {
               >
                 Join as Lawyer
               </a>
+                 
+                <a href="/" className="ghost-button"
+                 style={{ marginTop: '15px', textDecoration: 'none' }}>
+                   Back to Home
+               </a>
             </div>
           </div>
         </div>
@@ -675,6 +701,24 @@ const SignupSelect = () => {
           font-size: 13px;
           width: 100%;
           text-align: center;
+        }
+
+        .required-note {
+          font-size: 12px;
+          color: #888;
+          margin-bottom: 5px;
+        }
+
+        .required-mark {
+          color: #dc3545;
+          font-weight: bold;
+        }
+
+        .field-label {
+          font-size: 14px;
+          font-weight: 600;
+          color: #374151;
+          margin-bottom: 5px;
         }
 
         @media (max-width: 768px) {

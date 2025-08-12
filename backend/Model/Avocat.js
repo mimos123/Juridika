@@ -26,7 +26,7 @@ const avocatSchema = new Schema({
     },
     adresseCabinet: {
         type: String,
-       
+        required: false
     },
     specialites: {
         type: String, // Changed from [String] to String to match your form
@@ -51,7 +51,7 @@ const avocatSchema = new Schema({
     } ,
     bio:{
         type: String,
-        
+        required: false
     },
     avatarUrl: {
         type: String,
@@ -129,7 +129,7 @@ avocatSchema.statics.login = async function(email, password) {
 
 // Signup function
 avocatSchema.statics.signup = async function(
-    email, password, fullName, phone, ville, specialites, diplome, documentsVerif, disponibilites) {
+    email, password, fullName, phone, ville, adresseCabinet, specialites, diplome, bio, documentsVerif, disponibilites, anneExperience, langues, avatarUrl) {
     const exists = await this.findOne({ email });
     if (exists) {
         throw Error('Email already exists');
@@ -144,10 +144,15 @@ avocatSchema.statics.signup = async function(
         password: hash, 
         fullName, 
         phone, 
-        ville, 
+        ville,
+        adresseCabinet, 
         specialites, 
-        diplome, 
+        diplome,
+        bio,
         documentsVerif,
+        anneExperience,
+        langues: langues || [],
+        avatarUrl,
         disponibilites: disponibilites || {
             lundi: { available: true, startTime: '08:00', endTime: '16:00' },
             mardi: { available: true, startTime: '08:00', endTime: '16:00' },

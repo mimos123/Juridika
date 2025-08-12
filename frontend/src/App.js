@@ -7,6 +7,7 @@ import PublicRoute from './components/PublicRoute';
 // Import pages
 import Homepage from './pages/Homepage';
 import LawyerListing from './pages/LawyerListing';
+import LawyerProfile from './pages/LawyerProfile';
 import SignupSelect from './pages/SignupSelect';
 import SignupAvocat from './pages/SignupAvocat';
 import AdminDashboard from './pages/AdminDashboard';
@@ -25,6 +26,9 @@ function App() {
             
             {/* Lawyer listing page */}
             <Route path="/lawyers" element={<LawyerListing />} />
+            
+            {/* Lawyer profile page */}
+            <Route path="/lawyer/:id" element={<LawyerProfile />} />
             
             {/* Public routes - redirect to dashboard if already logged in */}
             <Route 

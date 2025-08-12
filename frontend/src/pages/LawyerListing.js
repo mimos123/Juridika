@@ -245,7 +245,12 @@ const LawyerListing = () => {
               ) : filteredAvocats.length > 0 ? (
                 <div className="lawyers-list">
                   {filteredAvocats.map(avocat => (
-                    <div key={avocat._id} className="lawyer-card">
+                    <div 
+                      key={avocat._id} 
+                      className="lawyer-card"
+                      onClick={() => navigate(`/lawyer/${avocat._id}`)}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <div className="lawyer-content">
                         <div className="lawyer-header">
                           <div className="lawyer-avatar">
@@ -313,8 +318,21 @@ const LawyerListing = () => {
                           </div>
                           
                           <div className="lawyer-actions">
-                            <button className="contact-btn">Contact</button>
-                            <button className="profile-btn">View Profile</button>
+                            <button 
+                              className="contact-btn"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              Contact
+                            </button>
+                            <button 
+                              className="profile-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/lawyer/${avocat._id}`);
+                              }}
+                            >
+                              View Profile
+                            </button>
                           </div>
                         </div>
                       </div>

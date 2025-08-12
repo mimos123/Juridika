@@ -34,6 +34,7 @@
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.11.0",
     "cloudinary-core": "^2.14.0",
+    "lottie-react": "^2.4.1",
     "mdb-react-ui-kit": "^9.0.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

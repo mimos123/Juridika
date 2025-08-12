@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
+import Loader from '../components/Loader';
 
 const SignupAvocat = () => {
     const [currentStep, setCurrentStep] = useState(1);
@@ -12,8 +13,10 @@ const SignupAvocat = () => {
         fullName: '',
         phone: '',
         ville: '',
+        adresseCabinet: '', // New field for cabinet address
         specialites: '',
         diplome: '',
+        bio: '', // New field for bio
         documentsVerif: null, // Changed to null for file
         avatarUrl: null, // New field for avatar
         anneExperience: '', // New field for years of experience
@@ -31,7 +34,7 @@ const SignupAvocat = () => {
     
     const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
 
-    const totalSteps = 5;
+    const totalSteps = 6;
 
     const nextStep = () => {
         if (validateCurrentStep()) {
@@ -398,7 +401,35 @@ const SignupAvocat = () => {
                             min="0"
                             max="50"
                         />
-                        
+                    </div>
+                );
+            case 6:
+                return (
+                    <div className="profile-section">
+                        <h3 className="profile-title">Additional Information (Optional)</h3>
+
+
+                        <div className="field-error">{errors.adresseCabinet || ''}</div>
+                        <input
+                            type="text"
+                            name="adresseCabinet"
+                            placeholder="Cabinet Address (Optional)"
+                            value={formData.adresseCabinet}
+                            onChange={handleChange}
+                            className={errors.adresseCabinet ? 'error' : ''}
+                        />
+
+                        <div className="field-error">{errors.bio || ''}</div>
+                        <textarea
+                            name="bio"
+                            placeholder="Professional Bio (Optional)"
+                            value={formData.bio}
+                            onChange={handleChange}
+                            className={errors.bio ? 'error' : ''}
+                            rows="4"
+                            style={{ resize: 'vertical', minHeight: '80px' }}
+                        />
+
                         <div className="languages-section">
                             <label className="languages-label">Languages Spoken (Optional)</label>
                             <div className="languages-grid">
@@ -439,6 +470,8 @@ const SignupAvocat = () => {
                 return "Availability Schedule";
             case 5:
                 return "Professional Profile";
+            case 6:
+                return "Create Account";
             default:
                 return "Create Account";
         }
@@ -475,6 +508,12 @@ const SignupAvocat = () => {
             if (formData.langues.length > 0) {
                 form.append('langues', JSON.stringify(formData.langues));
             }
+            if (formData.adresseCabinet) {
+                form.append('adresseCabinet', formData.adresseCabinet);
+            }
+            if (formData.bio) {
+                form.append('bio', formData.bio);
+            }
             
             // Add files
             if (formData.documentsVerif) {
@@ -490,6 +529,11 @@ const SignupAvocat = () => {
             console.error('Signup error:', err);
         }
     };
+
+    // Show loader when loading
+    if (loading) {
+        return <Loader />;
+    }
 
     return (
         <div className="signup-avocat-page">
@@ -513,7 +557,7 @@ const SignupAvocat = () => {
                             
                             {/* Step Progress Indicator */}
                             <div className="step-indicator">
-                                {[1, 2, 3, 4, 5].map(step => (
+                                {[1, 2, 3, 4, 5, 6].map(step => (
                                     <div 
                                         key={step} 
                                         className={`step ${currentStep >= step ? 'active' : ''}`}
@@ -542,6 +586,8 @@ const SignupAvocat = () => {
                                     </button>
                                 )}
                                 
+                              
+                                
                                 <button type="submit" className="auth-button primary mt-4" disabled={loading}>
                                     {loading 
                                         ? 'Processing...' 
@@ -553,8 +599,8 @@ const SignupAvocat = () => {
                             </div>
 
                             <div className="auth-links">
-                                <Link to="/signup" className="auth-link">
-                                    ← Back to Login
+                                <Link to="/" className="auth-link">
+                                    ← Back to Home
                                 </Link>
                             </div>
                             
@@ -562,6 +608,8 @@ const SignupAvocat = () => {
                                 <span>Terms of use. Privacy policy</span>
                             </div>
                         </form>
+
+                       
                     </div>
                 </div>
             </div>
@@ -635,7 +683,7 @@ const SignupAvocat = () => {
                     width: 100%;
                     height: auto;
                     max-width: 800px;
-                    max-height: 600px;
+                    max-height: 800px;
                     border-radius: 15px;
                     object-fit: cover;
                     box-shadow: 0 15px 40px rgba(0,0,0,0.15);
@@ -708,7 +756,7 @@ const SignupAvocat = () => {
                     margin-top: 10px;
                     width: 100%;
                     min-height: 220px;
-                    max-height: 220px;
+                    max-height: 300px;
                     overflow-y: auto;
                     overflow-x: hidden;
                     display: flex;
@@ -731,7 +779,8 @@ const SignupAvocat = () => {
                 }
 
                 .auth-form input,
-                .auth-form select {
+                .auth-form select,
+                .auth-form textarea {
                     background-color: #f8f9fa;
                     border: 2px solid #f1f5f9;
                     padding: 12px 16px;
@@ -757,7 +806,8 @@ const SignupAvocat = () => {
                 }
 
                 .auth-form input:focus,
-                .auth-form select:focus {
+                .auth-form select:focus,
+                .auth-form textarea:focus {
                     border-color: #3b82f6;
                     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1);
                     background-color: #fff;
@@ -765,7 +815,8 @@ const SignupAvocat = () => {
                 }
 
                 .auth-form input.error,
-                .auth-form select.error {
+                .auth-form select.error,
+                .auth-form textarea.error {
                     border-color: #dc3545;
                     background-color: #f8d7da;
                 }

@@ -39,6 +39,29 @@ router.get('/avocats', async (req, res) => {
     }
 });
 
+// Public route to get a single avocat by ID
+router.get('/avocats/:id', async (req, res) => {
+    try {
+        const Avocat = require('../Model/Avocat');
+        const { id } = req.params;
+        
+        // Fetch single verified avocat by ID
+        const avocat = await Avocat.findOne({ 
+            _id: id,
+            verified: true 
+        }).select('-password -documentsVerif'); // Exclude sensitive fields
+        
+        if (!avocat) {
+            return res.status(404).json({ error: 'Lawyer not found or not verified' });
+        }
+        
+        res.json(avocat);
+    } catch (error) {
+        console.error('Error fetching avocat profile:', error);
+        res.status(500).json({ error: 'Failed to fetch avocat profile' });
+    }
+});
+
 // Protected route for pending verification
 router.get('/pending-verification', requireAuth, (req, res) => {
     if (req.user.userType !== 'avocat') {
