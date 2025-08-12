@@ -492,8 +492,9 @@ const SignupAvocat = () => {
     };
 
     return (
-        <div className="min-h-70 flex items-center justify-center p-4">
-            <div className="auth-container">
+        <div className="signup-avocat-page">
+            <div className="auth-background">
+                <div className="auth-container">
                 <div className="auth-content">
                     {/* Left side - Large Image */}
                     <div className="auth-image">
@@ -564,6 +565,7 @@ const SignupAvocat = () => {
                     </div>
                 </div>
             </div>
+            </div>
 
             <style jsx>{`
                 * {
@@ -572,25 +574,46 @@ const SignupAvocat = () => {
                     box-sizing: border-box;
                 }
 
-                .min-h-screen {
+                .signup-avocat-page {
                     min-height: 100vh;
-                    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                    background: #edfffe;
+                    background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    overflow-x: hidden;
+                }
+
+                .auth-background {
+                    min-height: 100vh;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    padding: 20px;
+                    padding: 40px 20px;
+                    position: relative;
+                }
+
+                .auth-background::before {
+                    content: '';
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
                 }
 
                 .auth-container {
-                    background-color: #ffffff;
-                    border-radius: 20px;
-                    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+                    background-color: rgba(255, 255, 255, 0.95);
+                    border-radius: 24px;
+                    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.05);
                     overflow: hidden;
-                    width: 700px;
-                    max-width: 100%;
-                    min-height: 400px;
+                    width: 1000px;
+                    max-width: 95%;
+                    min-height: 600px;
                     margin: auto;
-                    border: 1px solid rgba(0,0,0,0.05);
+                    backdrop-filter: blur(20px);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    z-index: 2;
+                    position: relative;
                 }
 
                 .auth-content {
@@ -710,21 +733,21 @@ const SignupAvocat = () => {
                 .auth-form input,
                 .auth-form select {
                     background-color: #f8f9fa;
-                    border: 2px solid #e9ecef;
-                    padding: 5px;
+                    border: 2px solid #f1f5f9;
+                    padding: 12px 16px;
                     width: 100%;
-                    border-radius: 8px;
-                    font-size: 10px;
+                    border-radius: 12px;
+                    font-size: 14px;
                     outline: none;
                     transition: all 0.3s ease;
-                    color: #495057;
-                    min-height: 30px;
-                    margin-top: 2px;
-                    color : #495057;
+                    color: #1e293b;
+                    min-height: 40px;
+                    margin-top: 4px;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
                 }
 
                 .auth-form input::placeholder {
-                    color: #adb5bd;
+                    color: #94a3b8;
                 }
 
                 .auth-form input.error::placeholder,
@@ -735,9 +758,10 @@ const SignupAvocat = () => {
 
                 .auth-form input:focus,
                 .auth-form select:focus {
-                    border-color: #2c3e50;
-                    box-shadow: 0 0 0 3px rgba(44, 62, 80, 0.1);
+                    border-color: #3b82f6;
+                    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1);
                     background-color: #fff;
+                    transform: translateY(-1px);
                 }
 
                 .auth-form input.error,
@@ -815,11 +839,11 @@ const SignupAvocat = () => {
                             }
 
                 .auth-button {
-                    border-radius: 8px;
+                    border-radius: 12px;
                     border: none;
                     font-size: 14px;
                     font-weight: 600;
-                    padding: 12px 20px;
+                    padding: 14px 24px;
                     letter-spacing: 0.5px;
                     text-transform: uppercase;
                     transition: all 0.3s ease;
@@ -828,13 +852,15 @@ const SignupAvocat = () => {
                 }
 
                 .auth-button.primary {
-                    background-color: #2c3e50;
+                    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
                     color: #FFFFFF;
+                    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3), 0 2px 4px rgba(0, 0, 0, 0.1);
                 }
 
                 .auth-button.primary:hover {
-                    background-color: #1a252f;
+                    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
                     transform: translateY(-2px);
+                    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4), 0 4px 8px rgba(0, 0, 0, 0.15);
                     box-shadow: 0 6px 20px rgba(44, 62, 80, 0.3);
                 }
 

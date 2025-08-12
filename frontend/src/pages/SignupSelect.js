@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
-import Navbar from '../components/Navbar';
+import Logo from '../components/Logo';
 
 const SignupSelect = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -113,8 +113,10 @@ const SignupSelect = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className={`container-auth mt-4  ${isSignUp ? 'right-panel-active' : ''}`}>
+    <div className="auth-page">
+    
+      <div className="auth-background">
+        <div className={`container-auth ${isSignUp ? 'right-panel-active' : ''}`}>
         {/* Sign Up Form */}
         <div className="form-container sign-up-container">
           <form className="auth-form" onSubmit={handleSignupSubmit} noValidate>
@@ -201,7 +203,8 @@ const SignupSelect = () => {
         {/* Sign In Form */}
         <div className="form-container sign-in-container">
           <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
-            <h1 className="auth-title">Juridika</h1>
+          
+              <Logo className='flex' /> <h1 className="auth-title">Juridika</h1>
             <p className="auth-subtitle">Sign into your account</p>
             
             {(loginError || (error && !isSignUp)) && (
@@ -284,18 +287,45 @@ const SignupSelect = () => {
           </div>
         </div>
       </div>
+      </div>
 
       <style jsx>{`
+        .auth-page {
+          min-height: 100vh;
+          background: #edfffe;
+          background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          overflow-x: hidden;
+        }
+
+        .auth-background {
+          min-height: calc(100vh - 80px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 40px 20px;
+          position: relative;
+        }
+
+        .auth-background::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+        }
         .input-group {
           width: 100%;
-          margin-bottom: 12px;
+          margin-bottom: 8px;
           display: flex;
           flex-direction: column;
         }
         .field-error {
           color: #dc3545;
           font-size: 11px;
-          margin-bottom: 4px;
+          margin-bottom: 3px;
           margin-left: 4px;
           text-align: left;
           font-weight: 500;
@@ -304,16 +334,19 @@ const SignupSelect = () => {
           align-items: center;
         }
         .container-auth {
-      
-          background-color: #fff;
-          border-radius: 15px;
-          box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+          background-color: rgba(255, 255, 255, 0.95);
+          border-radius: 24px;
+          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.05);
           position: relative;
           overflow: hidden;
           width: 1000px;
           max-width: 95%;
-          min-height: 600px;
+          min-height:647px;
           margin: auto;
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          z-index: 2;
+          overflow: hidden;
         }
 
         .form-container {
@@ -374,7 +407,7 @@ const SignupSelect = () => {
         }
 
         .overlay {
-          background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #3b82f6 20%, #60a5fa 90%, #93c5fd 100%);
           background-repeat: no-repeat;
           background-size: cover;
           background-position: 0 0;
@@ -429,23 +462,24 @@ const SignupSelect = () => {
           align-items: center;
           justify-content: center;
           flex-direction: column;
-          padding: 0 50px;
+          padding: 20px 40px;
           height: 100%;
           text-align: center;
+          overflow-y: auto;
         }
 
         .auth-title {
           font-weight: 700;
-          margin: 0 0 12px 0;
+          margin: 0 0 8px 0;
           color: #333;
-          font-size: 32px;
+          font-size: 28px;
           letter-spacing: -0.5px;
         }
 
         .auth-subtitle {
           color: #888;
-          font-size: 16px;
-          margin-bottom: 35px;
+          font-size: 14px;
+          margin-bottom: 25px;
           font-weight: 400;
         }
 
@@ -465,21 +499,21 @@ const SignupSelect = () => {
 
         .auth-form input {
           background-color: #f8f9fa;
-          border: 1px solid #e9ecef;
+          border: 2px solid #f1f5f9;
           padding: 14px 18px;
-          margin: 6px 0;
+          margin: 4px 0;
           width: 100%;
-          border-radius: 8px;
+          border-radius: 12px;
           font-size: 15px;
           outline: none;
           transition: all 0.3s ease;
-          color: #495057;
+          color: #1e293b;
           min-height: 40px;
           box-sizing: border-box;
         }
 
         .auth-form input::placeholder {
-          color: #adb5bd;
+          color: #94a3b8;
         }
 
         .auth-form input.error::placeholder {
@@ -488,9 +522,10 @@ const SignupSelect = () => {
         }
 
         .auth-form input:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+          border-color: #3b82f6;
+          box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1);
           background-color: #fff;
+          transform: translateY(-1px);
         }
 
         .auth-form input.error {
@@ -510,15 +545,15 @@ const SignupSelect = () => {
 
         .name-fields input {
           width: 100%;
-          padding: 14px 18px;
-          font-size: 15px;
-          min-height: 40px;
+          padding: 12px 16px;
+          font-size: 14px;
+          min-height: 36px;
         }
 
         .auth-button {
-          border-radius: 10px;
+          border-radius: 12px;
           border: none;
-          background-color: #333;
+          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
           color: #FFFFFF;
           font-size: 15px;
           font-weight: 600;
@@ -529,16 +564,17 @@ const SignupSelect = () => {
           cursor: pointer;
           margin: 20px 0 15px 0;
           width: 100%;
+          box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3), 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
         .auth-button.login-btn {
-          background-color: #333;
+          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
         }
 
         .auth-button:hover {
-          background-color: #222;
+          background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
           transform: translateY(-2px);
-          box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+          box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4), 0 4px 8px rgba(0, 0, 0, 0.15);
         }
 
         .auth-button:disabled {
@@ -625,18 +661,18 @@ const SignupSelect = () => {
         }
 
         .terms {
-          margin-top: 20px;
+          margin-top: 10px;
           color: #adb5bd;
-          font-size: 11px;
+          font-size: 10px;
         }
 
         .error-message {
           background-color: #dc3545;
           color: white;
-          padding: 10px;
+          padding: 8px 12px;
           border-radius: 5px;
-          margin-bottom: 15px;
-          font-size: 14px;
+          margin-bottom: 10px;
+          font-size: 13px;
           width: 100%;
           text-align: center;
         }
@@ -644,12 +680,12 @@ const SignupSelect = () => {
         @media (max-width: 768px) {
           .container-auth {
             width: 100%;
-            min-height: 600px;
+            min-height: 650px;
             border-radius: 0;
           }
           
           .auth-form {
-            padding: 0 30px;
+            padding: 15px 25px;
           }
           
           .overlay-panel {
@@ -665,15 +701,15 @@ const SignupSelect = () => {
           }
 
           .auth-title {
-            font-size: 26px;
-          }
-          
-          .overlay-title {
             font-size: 24px;
           }
           
+          .overlay-title {
+            font-size: 22px;
+          }
+          
           .overlay-text {
-            font-size: 14px;
+            font-size: 13px;
           }
         }
       `}</style>

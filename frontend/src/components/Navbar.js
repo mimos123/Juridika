@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import Logo from './Logo';
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -24,21 +25,7 @@ const Navbar = () => {
       <div className="nav-inner">
         {/* Logo/Brand */}
         <div className="nav-logo">
-          <span className="court-logo" aria-label="court logo">
-            <svg width="30" height="30" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg" style={{verticalAlign:'middle',marginRight:'10px'}}>
-              {/* Roof */}
-              <polygon points="11,4 4,8 18,8" fill="#4f8edc"/>
-              {/* Base */}
-              <rect x="5" y="15" width="12" height="2" rx="1" fill="#4f8edc"/>
-              {/* Columns */}
-              <rect x="6" y="9" width="1.2" height="6" rx="0.6" fill="#4f8edc"/>
-              <rect x="9" y="9" width="1.2" height="6" rx="0.6" fill="#4f8edc"/>
-              <rect x="12" y="9" width="1.2" height="6" rx="0.6" fill="#4f8edc"/>
-              <rect x="15" y="9" width="1.2" height="6" rx="0.6" fill="#4f8edc"/>
-              {/* Steps */}
-              <rect x="7.5" y="17.5" width="7" height="1" rx="0.5" fill="#e3eafe"/>
-            </svg>
-          </span>
+          <Logo />
           Juridika
         </div>
         {/* Hamburger icon for mobile */}
@@ -158,8 +145,7 @@ const Navbar = () => {
           display: flex;
           justify-content: center;
           align-items: flex-start;
-        
-          position: relative;
+          position: sticky;
           z-index: 12;
         }
         .nav-inner {
@@ -169,12 +155,14 @@ const Navbar = () => {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          background: #fff;
+          background: transparent;
+          backdrop-filter: blur(10px);
           box-shadow: 0 15px 30px rgba(0,0,0,0.08);
           border-radius: 3px;
           border: 1.5px solid #e9ecef;
           padding: 0 32px;
-          position: relative;
+          position: sticky;
+        
         }
         .nav-logo {
           color: #667eea;

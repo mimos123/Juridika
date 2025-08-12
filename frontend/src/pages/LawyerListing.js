@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
 
 const LawyerListing = () => {
   const [avocats, setAvocats] = useState([]);
@@ -145,11 +146,12 @@ const LawyerListing = () => {
   };
 
   return (
+    
     <div className="lawyer-listing">
-      <Navbar />
       
       {/* Header Section */}
       <section className="header-section">
+              <Navbar/>
         <div className="container">
           <div className="header-content">
             <h1 className="page-title">Find Legal Professionals</h1>
@@ -330,16 +332,24 @@ const LawyerListing = () => {
         </div>
       </section>
 
+      <Footer />
+
       <style jsx>{`
         .lawyer-listing {
           min-height: 100vh;
-          background: linear-gradient(135deg, #e6f3ff 0%, #f0f8ff 100%);
+          background: #edfffe;
+          background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          overflow-x: hidden; /* Prevent horizontal overflow */
+        }
+
+        .container {
+          max-width: 100%; /* Ensure container does not exceed viewport width */
         }
 
         .header-section {
-          background: linear-gradient(135deg, #3182ce 0%, #2b77cb 100%);
-          padding: 60px 20px;
+         
+          padding:  20px;
           color: white;
         }
 
@@ -350,6 +360,9 @@ const LawyerListing = () => {
         }
 
         .header-content {
+         text-shadow: 0px 0px 8px rgba(0, 0, 0, 0.8);
+        margin-top: 50px;
+        margin-bottom: 30px;
           text-align: center;
         }
 
@@ -379,6 +392,7 @@ const LawyerListing = () => {
 
         .filter-sidebar {
           width: 320px;
+          margin-right: 20px;
           background: white;
           border-right: 1px solid #e2e8f0;
           padding: 30px 25px;
@@ -503,6 +517,7 @@ const LawyerListing = () => {
         }
 
         .results-content {
+          width: 90%;
           flex: 1;
           padding: 30px;
           background: #f8fafc;
@@ -520,6 +535,7 @@ const LawyerListing = () => {
         }
 
         .lawyers-list {
+            width: 100%;
           display: flex;
           flex-direction: column;
           gap: 20px;
@@ -731,6 +747,7 @@ const LawyerListing = () => {
           }
 
           .results-content {
+          width: 100%;
             padding: 20px;
           }
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
 
 const Homepage = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -220,6 +221,8 @@ const Homepage = () => {
         </div>
       </section>
 
+      <Footer />
+
       <style jsx>{`
         .homepage {
           min-height: 100vh;
@@ -366,7 +369,7 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
         .feature-title {
           font-size: 1.5rem;
           font-weight: 700;
-          color: #1e293b;
+          color: #0A2A43;
           margin-bottom: 20px;
           line-height: 1.3;
           letter-spacing: -0.025em;
@@ -399,11 +402,12 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
         .hero-title {
           font-size: 3.5rem;
           font-weight: 900;
-          color: #1e293b;
+          color: #FFFFFF;
+          text-shadow: 0px 0px 8px rgba(0, 0, 0, 0.8);
           margin-bottom: 24px;
           line-height: 1.1;
           letter-spacing: -0.025em;
-          text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          text-shadow: 2px 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
         .hero-subtitle {
@@ -426,6 +430,7 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
           width: 100%;
           height: auto;
           max-width: 450px;
+          max-height: 450px;    
           border-radius: 20px;
           object-fit: cover;
           border: 3px solid rgba(255, 255, 255, 0.3);
@@ -465,7 +470,7 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
 
         .search-form {
           max-width: 1400px;
-          margin: -30px auto 40px;
+          margin: -40px auto 40px;
           background: rgba(255, 255, 255, 0.95);
           border-radius: 24px;
           padding: 60px 50px;
@@ -533,8 +538,6 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
         }
 
         .search-button {
-          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-          color: white;
           border: none;
           padding: 22px 40px;
           border-radius: 12px;
