@@ -14,7 +14,21 @@ const LawyerProfile = () => {
         const fetchLawyerProfile = async () => {
             try {
                 setLoading(true);
-                const response = await fetch(`http://localhost:4000/api/auth/avocats/${id}`, {
+                setError(null); // Clear previous errors
+                
+                // Get the API base URL - works for both local development and mobile testing
+                const getApiUrl = () => {
+                    // If running on mobile device testing, use your computer's IP
+                    // Replace 'localhost' with your computer's IP address for mobile testing
+                    const baseUrl = process.env.NODE_ENV === 'development' 
+                        ? (window.location.hostname === 'localhost' 
+                            ? 'http://localhost:4000' 
+                            : `http://${window.location.hostname}:4000`)
+                        : 'http://localhost:4000';
+                    return baseUrl;
+                };
+
+                const response = await fetch(`${getApiUrl()}/api/auth/avocats/${id}`, {
                     method: 'GET',
                     headers: {
                         'Accept': 'application/json',
@@ -27,10 +41,19 @@ const LawyerProfile = () => {
                 }
 
                 const data = await response.json();
+                console.log('Fetched lawyer profile:', data); // Debug log for mobile testing
                 setLawyer(data);
             } catch (error) {
                 console.error('Error fetching lawyer profile:', error);
-                setError('Failed to load lawyer profile');
+                // Add more detailed error logging for mobile debugging
+                console.error('Error details:', {
+                    message: error.message,
+                    stack: error.stack,
+                    hostname: window.location.hostname,
+                    origin: window.location.origin,
+                    lawyerId: id
+                });
+                setError(`Failed to load lawyer profile: ${error.message}`);
             } finally {
                 setLoading(false);
             }
@@ -58,11 +81,27 @@ const LawyerProfile = () => {
             <div className="lawyer-profile">
                 <Navbar />
                 <div className="error-container">
-                    <h2>Lawyer Not Found</h2>
+                    <h2>Lawyer Profile Not Available</h2>
                     <p>{error || 'The requested lawyer profile could not be found.'}</p>
-                    <button onClick={() => navigate('/lawyers')} className="back-btn">
-                        ← Back to Lawyers
-                    </button>
+                    {error && (
+                        <div className="debug-info">
+                            <strong>Debug Info:</strong><br/>
+                            Hostname: {window.location.hostname}<br/>
+                            Origin: {window.location.origin}<br/>
+                            Lawyer ID: {id}<br/>
+                            {window.location.hostname !== 'localhost' && (
+                                <span>📱 Mobile detected - Make sure your backend is accessible at {window.location.hostname}:4000</span>
+                            )}
+                        </div>
+                    )}
+                    <div className="error-actions">
+                        <button onClick={() => navigate('/lawyers')} className="back-btn">
+                            ← Back to Lawyers
+                        </button>
+                        <button onClick={() => window.location.reload()} className="retry-btn">
+                            Try Again
+                        </button>
+                    </div>
                 </div>
                 <Footer />
             </div>
@@ -308,16 +347,55 @@ const LawyerProfile = () => {
                     margin-bottom: 15px;
                 }
 
-                .back-btn {
+                .error-container p {
+                    margin-bottom: 15px;
+                    color: #374151;
+                }
+
+                .debug-info {
+                    background: #f3f4f6;
+                    padding: 15px;
+                    border-radius: 6px;
+                    font-size: 12px;
+                    color: #374151;
+                    font-family: monospace;
+                    margin: 15px 0;
+                    border: 1px solid #e5e7eb;
+                }
+
+                .error-actions {
+                    display: flex;
+                    gap: 15px;
                     margin-top: 20px;
+                    flex-wrap: wrap;
+                }
+
+                .back-btn, .retry-btn {
                     padding: 12px 24px;
-                    background: #3182ce;
-                    color: white;
                     border: none;
                     border-radius: 8px;
                     cursor: pointer;
                     font-size: 14px;
                     font-weight: 500;
+                    transition: all 0.3s ease;
+                }
+
+                .back-btn {
+                    background: #3182ce;
+                    color: white;
+                }
+
+                .back-btn:hover {
+                    background: #2563eb;
+                }
+
+                .retry-btn {
+                    background: #059669;
+                    color: white;
+                }
+
+                .retry-btn:hover {
+                    background: #047857;
                 }
 
                 .breadcrumb {

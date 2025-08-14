@@ -40,7 +40,36 @@ const SignupSelect = () => {
 
   const handleSignupChange = (e) => {
     const { name, value } = e.target;
-    setSignupData(prev => ({ ...prev, [name]: value }));
+    
+    // Special handling for phone number formatting
+    if (name === 'phone') {
+      let formattedPhone = value;
+      
+      // Remove any non-digit characters except +
+      formattedPhone = formattedPhone.replace(/[^\d+]/g, '');
+      
+      // If user starts typing numbers without +216, add it
+      if (formattedPhone && !formattedPhone.startsWith('+216')) {
+        if (formattedPhone.startsWith('216')) {
+          formattedPhone = '+' + formattedPhone;
+        } else if (/^\d/.test(formattedPhone)) {
+          formattedPhone = '+216' + formattedPhone;
+        }
+      }
+      
+      // Limit to +216 + 8 digits maximum
+      if (formattedPhone.startsWith('+216')) {
+        const digits = formattedPhone.substring(4);
+        if (digits.length > 8) {
+          formattedPhone = '+216' + digits.substring(0, 8);
+        }
+      }
+      
+      setSignupData(prev => ({ ...prev, [name]: formattedPhone }));
+    } else {
+      setSignupData(prev => ({ ...prev, [name]: value }));
+    }
+    
     if (errors[name]) clearValidationError(name);
     if (error) clearError();
   };
@@ -110,8 +139,26 @@ const SignupSelect = () => {
     
       <div className="auth-background">
         <div className={`container-auth ${isSignUp ? 'right-panel-active' : ''}`}>
+        {/* Mobile Toggle Buttons */}
+        <div className="mobile-toggle">
+          <button 
+            type="button"
+            className={`mobile-toggle-btn ${!isSignUp ? 'active' : ''}`}
+            onClick={() => setIsSignUp(false)}
+          >
+            Sign In
+          </button>
+          <button 
+            type="button"
+            className={`mobile-toggle-btn ${isSignUp ? 'active' : ''}`}
+            onClick={() => setIsSignUp(true)}
+          >
+            Sign Up
+          </button>
+        </div>
+
         {/* Sign Up Form */}
-        <div className="form-container sign-up-container">
+        <div className={`form-container sign-up-container ${isSignUp ? 'mobile-active' : ''}`}>
           <form className="auth-form" onSubmit={handleSignupSubmit} noValidate>
             <h1 className="auth-title">Create Account</h1>
             {error && isSignUp && (
@@ -164,10 +211,12 @@ const SignupSelect = () => {
                 type="tel"
                 name="phone"
                 id="phone"
-                placeholder="Phone Number *"
+                placeholder="+216 12345678"
                 value={signupData.phone}
                 onChange={handleSignupChange}
                 className={errors.phone ? 'error' : ''}
+                maxLength="12"
+                title="Enter Tunisian phone number: +216 followed by 8 digits"
               />
             </div>
             <div className="input-group">
@@ -198,14 +247,16 @@ const SignupSelect = () => {
             <button type="submit" className="auth-button" disabled={loading}>
               {loading ? 'Creating...' : 'Sign Up'}
             </button>
+            <div className="auth-links">
+            </div>
           </form>
         </div>
 
         {/* Sign In Form */}
-        <div className="form-container sign-in-container">
+        <div className={`form-container sign-in-container ${!isSignUp ? 'mobile-active' : ''}`}>
           <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
           
-              <Logo className='flex' /> <h1 className="auth-title">Juridika</h1>
+              <Logo className='flex' />
             <p className="auth-subtitle">Sign into your account</p>
             
             {(loginError || (error && !isSignUp)) && (
@@ -240,11 +291,7 @@ const SignupSelect = () => {
             <button type="submit" className="auth-button login-btn" disabled={loading}>
               {loading ? 'SIGNING IN...' : 'LOGIN'}
             </button>  
-              <div className="auth-links">
-                <Link to="/" className="auth-link">
-                  ← Back to Home
-                </Link>
-              </div>              
+                     
             <div className="terms">
               <span>Terms of use. Privacy policy</span>
             </div>
@@ -272,10 +319,12 @@ const SignupSelect = () => {
               >
                 Join as Lawyer
               </a>
+
                 <a href="/" className="ghost-button"
-                 style={{ marginTop: '15px', textDecoration: 'none' }}>
-                   Back to Home
-               </a>
+                  style={{ marginTop: '15px', textDecoration: 'none' }}>
+                  Back to Home
+                </a>
+               
 
             </div>
             <div className="overlay-panel overlay-right">
@@ -369,13 +418,13 @@ const SignupSelect = () => {
 
         .form-container {
           position: absolute;
-          top: 0;
-          height: 100%;
+          margin-top: 5px;
+    
           transition: all 0.6s ease-in-out;
         }
 
         .sign-in-container {
-          left: 0;
+          margin-top: 70px;
           width: 50%;
           z-index: 2;
         }
@@ -480,10 +529,10 @@ const SignupSelect = () => {
           align-items: center;
           justify-content: center;
           flex-direction: column;
-          padding: 20px 40px;
-          height: 100%;
+          padding: 10px 20px;
+        
           text-align: center;
-          overflow-y: auto;
+          overflow-y: none;
         }
 
         .auth-title {
@@ -512,7 +561,7 @@ const SignupSelect = () => {
           font-weight: 100;
           line-height: 22px;
           letter-spacing: 0.5px;
-          margin: 20px 0 30px;
+          margin: 10px 0 10px;
         }
 
         .auth-form input {
@@ -526,7 +575,7 @@ const SignupSelect = () => {
           outline: none;
           transition: all 0.3s ease;
           color: #1e293b;
-          min-height: 40px;
+          min-height: 30px;
           box-sizing: border-box;
         }
 
@@ -678,6 +727,15 @@ const SignupSelect = () => {
           text-decoration: underline;
         }
 
+        /* Hide mobile toggle buttons on desktop */
+        .mobile-toggle {
+          display: none;
+        }
+
+        .mobile-toggle-btn {
+          display: none;
+        }
+
         .terms {
           margin-top: 10px;
           color: #adb5bd;
@@ -713,15 +771,133 @@ const SignupSelect = () => {
           margin-bottom: 5px;
         }
 
+        .auth-links {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin-top: 15px;
+          text-align: center;
+        }
+
+        .auth-link {
+          color: #3b82f6;
+          text-decoration: none;
+          font-size: 14px;
+          font-weight: 500;
+          transition: color 0.3s ease;
+        }
+
+        .auth-link:hover {
+          color: #1d4ed8;
+          text-decoration: underline;
+        }
+
+        .lawyer-link-mobile {
+          color: #059669;
+        }
+
+        .lawyer-link-mobile:hover {
+          color: #047857;
+        }
+
         @media (max-width: 768px) {
           .container-auth {
             width: 100%;
-            min-height: 650px;
+            min-height: 100vh;
             border-radius: 0;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+          }
+
+          /* Mobile toggle header */
+          .container-auth::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(135deg, #3b82f6 20%, #60a5fa 90%, #93c5fd 100%);
+            z-index: 10;
+          }
+
+          .container-auth::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 11;
+            background: transparent;
+          }
+
+          /* Mobile toggle buttons */
+          .mobile-toggle {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            padding: 4px;
+            z-index: 12;
+            backdrop-filter: blur(10px);
+          }
+
+          .mobile-toggle-btn {
+            padding: 10px 20px;
+            background: transparent;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 80px;
+            display: block;
+          }
+
+          .mobile-toggle-btn.active {
+            background: white;
+            color: #3b82f6;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+          }
+
+          .form-container {
+            position: relative;
+            top: 80px;
+            height: calc(100vh - 80px);
+            width: 100%;
+            transform: none !important;
+            opacity: 0 !important;
+            z-index: 2 !important;
+            display: block;
+            visibility: hidden;
+            pointer-events: none;
+          }
+
+          .form-container.mobile-active {
+            opacity: 1 !important;
+            visibility: visible;
+            pointer-events: auto;
+          }
+
+          .overlay-container {
+            display: none;
           }
           
           .auth-form {
-            padding: 15px 25px;
+            padding: 30px 25px;
+            height: 100%;
+            justify-content: flex-start;
+            padding-top: 50px;
           }
           
           .overlay-panel {
@@ -737,7 +913,9 @@ const SignupSelect = () => {
           }
 
           .auth-title {
-            font-size: 24px;
+            font-size: 28px;
+            margin-bottom: 30px;
+            color: #1e40af;
           }
           
           .overlay-title {
@@ -746,6 +924,27 @@ const SignupSelect = () => {
           
           .overlay-text {
             font-size: 13px;
+          }
+
+          .auth-form input {
+            margin: 8px 0;
+            padding: 16px 18px;
+            font-size: 16px;
+          }
+
+          .auth-button {
+            margin: 25px 0 20px 0;
+            padding: 18px 40px;
+            font-size: 16px;
+          }
+
+          .input-group {
+            margin-bottom: 15px;
+          }
+
+          .field-error {
+            font-size: 12px;
+            margin-bottom: 5px;
           }
         }
       `}</style>

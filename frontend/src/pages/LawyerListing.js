@@ -7,6 +7,7 @@ const LawyerListing = () => {
   const [avocats, setAvocats] = useState([]);
   const [filteredAvocats, setFilteredAvocats] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -68,7 +69,21 @@ const LawyerListing = () => {
     const fetchAvocats = async () => {
       try {
         setLoading(true);
-        const response = await fetch('http://localhost:4000/api/auth/avocats', {
+        setError(null); // Clear previous errors
+        
+        // Get the API base URL - works for both local development and mobile testing
+        const getApiUrl = () => {
+          // If running on mobile device testing, use your computer's IP
+          // Replace 'localhost' with your computer's IP address for mobile testing
+          const baseUrl = process.env.NODE_ENV === 'development' 
+            ? (window.location.hostname === 'localhost' 
+                ? 'http://localhost:4000' 
+                : `http://${window.location.hostname}:4000`)
+            : 'http://localhost:4000';
+          return baseUrl;
+        };
+
+        const response = await fetch(`${getApiUrl()}/api/auth/avocats`, {
           method: 'GET',
           headers: {
             'Accept': 'application/json',
@@ -81,6 +96,7 @@ const LawyerListing = () => {
         }
         
         const data = await response.json();
+        console.log('Fetched lawyers:', data); // Debug log for mobile testing
         
         // Filter only verified avocats for public display
         const verifiedAvocats = data.filter(avocat => avocat.verified === true);
@@ -89,6 +105,16 @@ const LawyerListing = () => {
         setFilteredAvocats(verifiedAvocats);
       } catch (error) {
         console.error('Error fetching avocats:', error);
+        // Add more detailed error logging for mobile debugging
+        console.error('Error details:', {
+          message: error.message,
+          stack: error.stack,
+          hostname: window.location.hostname,
+          origin: window.location.origin
+        });
+        
+        // Set error state for display
+        setError(`Failed to load lawyers: ${error.message}`);
         // Set empty array if API fails
         setAvocats([]);
         setFilteredAvocats([]);
@@ -165,8 +191,8 @@ const LawyerListing = () => {
         <div className="container">
           <div className="content-layout">
             {/* Left Sidebar - Search Filter */}
-            <aside className="filter-sidebar ">
-              <div className="sidebar-headerv ">
+            <aside className="filter-sidebar">
+              <div className="sidebar-header">
                 <h3>Filter Lawyers</h3>
                 <button 
                   onClick={() => navigate('/')} 
@@ -242,6 +268,25 @@ const LawyerListing = () => {
               
               {loading ? (
                 <div className="loading">Loading lawyers...</div>
+              ) : error ? (
+                <div className="error-message">
+                  <h3>Unable to load lawyers</h3>
+                  <p>{error}</p>
+                  <p className="debug-info">
+                    <strong>Debug Info:</strong><br/>
+                    Hostname: {window.location.hostname}<br/>
+                    Origin: {window.location.origin}<br/>
+                    {window.location.hostname !== 'localhost' && (
+                      <span>📱 Mobile detected - Make sure your backend is accessible at {window.location.hostname}:4000</span>
+                    )}
+                  </p>
+                  <button 
+                    className="retry-button"
+                    onClick={() => window.location.reload()}
+                  >
+                    Try Again
+                  </button>
+                </div>
               ) : filteredAvocats.length > 0 ? (
                 <div className="lawyers-list">
                   {filteredAvocats.map(avocat => (
@@ -280,41 +325,23 @@ const LawyerListing = () => {
                               )}
                               {avocat.langues && avocat.langues.length > 0 && (
                                 <div className="languages-info">
-                                  <span className="languages-label">🗣️ Languages:</span>
-                                  <div className="languages-list">
+                                  <span className="languages-label">🗣️ Languages: </span> 
+                                  
                                     {avocat.langues.map((langue, index) => (
                                       <span key={index} className="language-tag">
-                                        {langue}
+                                        {langue} ,
                                       </span>
                                     ))}
                                   </div>
-                                </div>
-                              )}
-                            </div>
+                                )}
+                              </div>
                           </div>
-                          {avocat.verified && (
-                            <div className="verified-badge">✓</div>
-                          )}
                         </div>
                         
                         <div className="lawyer-details">
                           <div className="lawyer-contact">
                             <p className="contact-info">📧 {avocat.email}</p>
                             <p className="contact-info">📞 {avocat.phone}</p>
-                            {avocat.disponibilites && (
-                              <div className="availability-info">
-                                <p className="contact-info">🕒 Available: 
-                                  {Object.entries(avocat.disponibilites)
-                                    .filter(([day, schedule]) => schedule.available)
-                                    .map(([day, schedule]) => (
-                                      <span key={day} className="available-day">
-                                        {day.charAt(0).toUpperCase() + day.slice(1).substring(0, 3)} {schedule.startTime}-{schedule.endTime}
-                                      </span>
-                                    ))
-                                  }
-                                </p>
-                              </div>
-                            )}
                           </div>
                           
                           <div className="lawyer-actions">
@@ -322,7 +349,7 @@ const LawyerListing = () => {
                               className="contact-btn"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              Contact
+                              Book Appointment
                             </button>
                             <button 
                               className="profile-btn"
@@ -359,22 +386,19 @@ const LawyerListing = () => {
           background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           overflow-x: hidden; /* Prevent horizontal overflow */
+          scroll-behavior: smooth;
         }
 
         .container {
-          max-width: 100%; /* Ensure container does not exceed viewport width */
+          max-width: 1200px;
+          margin: 0 auto;
+          width: 100%;
+          padding: 0 20px;
         }
 
         .header-section {
-         
-          padding:  20px;
+          padding: 20px;
           color: white;
-        }
-
-        .container {
-          max-width: 1000px;
-          margin: 0 auto;
-          width: 100%;
         }
 
         .header-content {
@@ -400,25 +424,59 @@ const LawyerListing = () => {
         .main-content {
           flex: 1;
           padding: 0;
+          position: relative;
+          min-height: 100vh;
+        }
+
+        .container {
+          max-width: 1200px;
+          margin: 0 auto;
+          width: 100%;
+          padding: 0 20px;
         }
 
         .content-layout {
           display: flex;
           min-height: calc(100vh - 200px);
-          gap: 0;
+          gap: 20px;
+          position: relative;
+          align-items: flex-start;
         }
 
         .filter-sidebar {
           width: 320px;
-          margin-right: 20px;
+          flex-shrink: 0;
           background: white;
-          border-right: 1px solid #e2e8f0;
+          border: 1px solid #e2e8f0;
           padding: 30px 25px;
           position: sticky;
-          top: 0;
+          top: 20px;
           height: fit-content;
-          min-height: calc(100vh - 200px);
-          box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+          max-height: calc(100vh - 40px);
+          overflow-y: auto;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+          z-index: 100;
+          border-radius: 12px;
+          transition: all 0.3s ease;
+          align-self: flex-start;
+        }
+
+        .filter-sidebar::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        .filter-sidebar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 3px;
+        }
+
+        .filter-sidebar::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 3px;
+        }
+
+        .filter-sidebar::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
         }
 
         .sidebar-header {
@@ -535,10 +593,10 @@ const LawyerListing = () => {
         }
 
         .results-content {
-          width: 90%;
           flex: 1;
           padding: 30px;
           background: #f8fafc;
+          min-height: 100vh;
         }
 
         .results-header {
@@ -716,6 +774,48 @@ const LawyerListing = () => {
         .profile-btn:hover {
           background: #3182ce;
           color: white;
+        }
+
+        .error-message {
+          background: #fee2e2;
+          border: 1px solid #fca5a5;
+          border-radius: 8px;
+          padding: 20px;
+          margin: 20px 0;
+          color: #dc2626;
+        }
+
+        .error-message h3 {
+          margin: 0 0 10px 0;
+          color: #dc2626;
+        }
+
+        .error-message p {
+          margin: 10px 0;
+          line-height: 1.5;
+        }
+
+        .debug-info {
+          background: #f3f4f6;
+          padding: 10px;
+          border-radius: 4px;
+          font-size: 12px;
+          color: #374151;
+          font-family: monospace;
+        }
+
+        .retry-button {
+          background: #3182ce;
+          color: white;
+          border: none;
+          padding: 10px 20px;
+          border-radius: 6px;
+          cursor: pointer;
+          margin-top: 10px;
+        }
+
+        .retry-button:hover {
+          background: #2563eb;
         }
 
         .loading {

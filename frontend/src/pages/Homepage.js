@@ -184,10 +184,11 @@ const Homepage = () => {
             <div className="feature-card">
               <div className="feature-icon-wrapper">
                 <div className="feature-icon">
-                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="white"/>
-                    <path d="M12 14C7.58172 14 4 17.5817 4 22H20C20 17.5817 16.4183 14 12 14Z" fill="white"/>
-                  </svg>
+                  <img 
+                    src="/legal.jpg" 
+                    alt="Legal Professionals" 
+                    className="feature-image"
+                  />
                 </div>
               </div>
               <h3 className="feature-title">Expert Legal Professionals</h3>
@@ -197,9 +198,11 @@ const Homepage = () => {
             <div className="feature-card">
               <div className="feature-icon-wrapper">
                 <div className="feature-icon">
-                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM19 19H5V8H19V19ZM7 10H9V12H7V10ZM11 10H13V12H11V10ZM15 10H17V12H15V10Z" fill="white"/>
-                  </svg>
+                  <img 
+                    src="/appointment.jpg" 
+                    alt="Online Booking" 
+                    className="feature-image"
+                  />
                 </div>
               </div>
               <h3 className="feature-title">Seamless Online Booking</h3>
@@ -209,9 +212,11 @@ const Homepage = () => {
             <div className="feature-card">
               <div className="feature-icon-wrapper">
                 <div className="feature-icon">
-                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 2C13.1046 2 14 2.89543 14 4V6C17.3137 6 20 8.68629 20 12V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V12C4 8.68629 6.68629 6 10 6V4C10 2.89543 10.8954 2 12 2Z" fill="white"/>
-                  </svg>
+                  <img 
+                    src="/secuirty.jpg" 
+                    alt="Security and Privacy" 
+                    className="feature-image"
+                  />
                 </div>
               </div>
               <h3 className="feature-title">Secure & Confidential</h3>
@@ -287,7 +292,7 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
         .features-subtitle {
           font-size: 1.25rem;
           color: #64748b;
-          margin-bottom: 32px;
+          margin-bottom: 10px;
           line-height: 1.6;
           max-width: 600px;
           margin-left: auto;
@@ -307,7 +312,7 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
           gap: 40px;
-          margin-top: 80px;
+          margin-top: 40px;
         }
 
         .feature-card {
@@ -345,12 +350,12 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
         }
 
         .feature-icon-wrapper {
-          margin-bottom: 32px;
+          margin-bottom: 30px;
         }
 
         .feature-icon {
-          width: 80px;
-          height: 80px;
+          width: 150px;
+          height: 150px;
           background: linear-gradient(135deg, #3b82f6, #60a5fa);
           border-radius: 20px;
           display: flex;
@@ -359,6 +364,14 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
           margin: 0 auto;
           box-shadow: 0 8px 32px rgba(59, 130, 246, 0.2);
           transition: all 0.4s ease;
+          overflow: hidden;
+        }
+
+        .feature-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: 16px;
         }
 
         .feature-card:hover .feature-icon {

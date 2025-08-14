@@ -15,9 +15,9 @@ const validateRequired = (value) => {
 };
 
 const validatePhoneNumber = (phone) => {
-  // Basic phone validation - allows various formats
-  const phoneRegex = /^[+]?[1-9]?[\d\s\-()]{8,15}$/;
-  return phoneRegex.test(phone.replace(/\s/g, ''));
+  // Tunisia phone validation - must start with +216 followed by exactly 8 digits
+  const tunisianPhoneRegex = /^\+216\d{8}$/;
+  return tunisianPhoneRegex.test(phone.replace(/\s/g, ''));
 };
 
 // Validation messages
@@ -26,7 +26,7 @@ const VALIDATION_MESSAGES = {
   email: 'Please enter a valid email address',
   password: 'Password must be at least 6 characters',
   passwordMatch: 'Passwords do not match',
-  phone: 'Please enter a valid phone number',
+  phone: 'Please enter a valid Tunisian phone number (+216 followed by 8 digits)',
   fileType: 'Only PDF, JPG, JPEG, and PNG files are allowed',
   fileSize: (maxSize) => `File size must be less than ${maxSize}MB`
 };

@@ -24,10 +24,7 @@ const Navbar = () => {
     <nav className="nav-glass">
       <div className="nav-inner">
         {/* Logo/Brand */}
-        <div className="nav-logo">
-          <Logo />
-          Juridika
-        </div>
+      <Logo/>
         {/* Hamburger icon for mobile */}
         <button className={`hamburger${mobileMenuOpen ? ' open' : ''}`} aria-label="Menu" onClick={() => setMobileMenuOpen(v => !v)}>
           <span/>
@@ -70,7 +67,7 @@ const Navbar = () => {
           flex-direction: column;
           justify-content: center;
           align-items: center;
-          width: 38px;
+          width: 30px;
           height: 38px;
           background: none;
           border: none;
@@ -120,6 +117,8 @@ const Navbar = () => {
             animation: fadeIn 0.18s;
           }
           .nav-desktop.nav-mobile-open {
+            
+            width: -webkit-fill-available;
             display: flex;
           }
           .nav-links {
