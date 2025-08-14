@@ -13,9 +13,9 @@ const Navbar = () => {
   const handleLogout = async () => {
     try {
       await logout();
-      navigate('/login');
+      navigate('/');
     } catch (error) {
-      navigate('/login');
+      navigate('/');
     }
   };
 

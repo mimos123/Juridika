@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
@@ -32,9 +32,35 @@ const SignupAvocat = () => {
         }
     });
     
+    // State for cities from API
+    const [cities, setCities] = useState([]);
+    const [loadingCities, setLoadingCities] = useState(true);
+    
     const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
 
     const totalSteps = 6;
+
+    // Fetch cities from API
+    useEffect(() => {
+        const loadCities = () => {
+            setLoadingCities(true);
+            
+            // Simulate API call with timeout to show loading state
+            setTimeout(() => {
+                const tunisianCities = [
+                    'Tunis', 'Sfax', 'Sousse', 'Gabes', 'Bizerte', 'Ariana', 
+                    'Gafsa', 'Monastir', 'Kairouan', 'Kasserine', 'Mahdia', 
+                    'Nabeul', 'Tataouine', 'Kebili', 'Siliana', 'Kef',
+                    'Jendouba', 'Zaghouan', 'Beja', 'Manouba', 'Medenine',
+                    'Tozeur', 'Sidi Bouzid', 'Ben Arous'
+                ];
+                setCities(tunisianCities.sort());
+                setLoadingCities(false);
+            }, 500); // Half second delay to simulate API call
+        };
+
+        loadCities();
+    }, []);
 
     const nextStep = () => {
         if (validateCurrentStep()) {
@@ -52,7 +78,7 @@ const SignupAvocat = () => {
         if (currentStep === 1) {
             if (!validateField('fullName', formData.fullName, { required: true, type: 'text' })) isValid = false;
             if (!validateField('email', formData.email, { required: true, type: 'email' })) isValid = false;
-            if (!validateField('phone', formData.phone, { required: true, type: 'phone' })) isValid = false;
+            if (!validateField('phone', formData.phone, { required: true, type: 'phone', minLength: 8, maxLength: 8 })) isValid = false;
             if (!validateField('ville', formData.ville, { required: true, type: 'text' })) isValid = false;
         } else if (currentStep === 2) {
             if (!validateField('specialites', formData.specialites, { required: true, type: 'text' })) isValid = false;
@@ -181,6 +207,82 @@ const SignupAvocat = () => {
         }
     };
 
+    // Special handler for phone number with +216 prefix and 8 digits
+    const handlePhoneChange = (e) => {
+        let value = e.target.value;
+        
+        // Remove all non-digits
+        value = value.replace(/\D/g, '');
+        
+        // Limit to 8 digits
+        if (value.length > 8) {
+            value = value.slice(0, 8);
+        }
+        
+        // Update form data with just the 8 digits
+        setFormData(prev => ({
+            ...prev,
+            phone: value
+        }));
+        
+        // Clear errors when user starts typing
+        if (errors.phone) {
+            clearValidationError('phone');
+        }
+        
+        if (error) {
+            clearError();
+        }
+    };
+
+    // Drag and drop handlers for file upload
+    const [isDragOver, setIsDragOver] = useState(false);
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        setIsDragOver(true);
+    };
+
+    const handleDragLeave = (e) => {
+        e.preventDefault();
+        setIsDragOver(false);
+    };
+
+    const handleDrop = (e) => {
+        e.preventDefault();
+        setIsDragOver(false);
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            const file = files[0];
+            
+            // Check file type
+            const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+            if (!allowedTypes.includes(file.type)) {
+                validateField('documentsVerif', '', { 
+                    custom: () => 'Please upload only PDF, JPG, or PNG files'
+                });
+                return;
+            }
+            
+            // Update form data
+            setFormData(prev => ({
+                ...prev,
+                documentsVerif: file
+            }));
+            
+            // Validate file
+            const fileValidation = validateFile(file);
+            if (!fileValidation.isValid) {
+                validateField('documentsVerif', '', { 
+                    custom: () => fileValidation.error 
+                });
+            } else {
+                clearValidationError('documentsVerif');
+            }
+        }
+    };
+
     const renderStep = () => {
         switch (currentStep) {
             case 1:
@@ -207,14 +309,33 @@ const SignupAvocat = () => {
                         />
                         
                         <div className="field-error">{errors.phone || ''}</div>
-                        <input
-                            type="tel"
-                            name="phone"
-                            placeholder="Phone Number *"
-                            value={formData.phone}
-                            onChange={handleChange}
-                            className={errors.phone ? 'error' : ''}
-                        />
+                        <div className="phone-input-container" style={{ display: 'flex', alignItems: 'center' }}>
+                            <span className="phone-prefix" style={{ 
+                                padding: '12px 8px', 
+                                backgroundColor: '#f5f5f5', 
+                                border: '1px solid #ddd', 
+                                borderRight: 'none',
+                                borderRadius: '4px 0 0 4px',
+                                fontSize: '14px',
+                                color: '#666'
+                            }}>
+                                +216
+                            </span>
+                            <input
+                                type="tel"
+                                name="phone"
+                                placeholder="12345678"
+                                value={formData.phone}
+                                onChange={handlePhoneChange}
+                                className={errors.phone ? 'error' : ''}
+                                maxLength="8"
+                                style={{ 
+                                    borderRadius: '0 4px 4px 0',
+                                    borderLeft: 'none',
+                                    flex: 1
+                                }}
+                            />
+                        </div>
                         
                         <div className="field-error">{errors.ville || ''}</div>
                         <select
@@ -222,20 +343,16 @@ const SignupAvocat = () => {
                             value={formData.ville}
                             onChange={handleChange}
                             className={errors.ville ? 'error' : ''}
+                            disabled={loadingCities}
                         >
-                            <option value="">Select City * </option>
-                            <option value="Tunis">Tunis</option>
-                            <option value="Sfax">Sfax</option>
-                            <option value="Sousse">Sousse</option>
-                            <option value="Gabes">Gabes</option>
-                            <option value="Bizerte">Bizerte</option>
-                            <option value="Ariana">Ariana</option>
-                            <option value="Gafsa">Gafsa</option>
-                            <option value="Monastir">Monastir</option>
-                            <option value="Kairouan">Kairouan</option>
-                            <option value="Kasserine">Kasserine</option>
-                            <option value="Mahdia">Mahdia</option>
-                            <option value="Nabeul">Nabeul</option>
+                            <option value="">
+                                {loadingCities ? 'Loading cities...' : 'Select City *'}
+                            </option>
+                            {cities.map(city => (
+                                <option key={city} value={city}>
+                                    {city}
+                                </option>
+                            ))}
                         </select>
                     </>
                 );
@@ -271,7 +388,23 @@ const SignupAvocat = () => {
                         />
                         
                         <div className="field-error">{errors.documentsVerif || ''}</div>
-                        <div className="file-upload-container">
+                        <div 
+                            className={`file-upload-container drag-drop-area ${isDragOver ? 'drag-over' : ''} ${errors.documentsVerif ? 'error' : ''}`}
+                            onDragOver={handleDragOver}
+                            onDragLeave={handleDragLeave}
+                            onDrop={handleDrop}
+                            style={{
+                                border: `2px dashed ${isDragOver ? '#007bff' : '#ddd'}`,
+                                borderRadius: '6px',
+                                padding: '20px 15px',
+                                textAlign: 'center',
+                                backgroundColor: isDragOver ? '#f8f9ff' : '#fafafa',
+                                cursor: 'pointer',
+                                transition: 'all 0.3s ease',
+                                position: 'relative',
+                                minHeight: '80px'
+                            }}
+                        >
                             <input
                                 type="file"
                                 id="documentsVerif"
@@ -279,15 +412,45 @@ const SignupAvocat = () => {
                                 accept=".pdf,.jpg,.jpeg,.png"
                                 onChange={handleChange}
                                 className="file-input"
+                                style={{ display: 'none' }}
                             />
                             <label 
                                 htmlFor="documentsVerif" 
-                                className={`file-upload-label ${errors.documentsVerif ? 'error' : ''}`}
+                                style={{
+                                    cursor: 'pointer',
+                                    display: 'block',
+                                    width: '100%',
+                                    height: '100%'
+                                }}
                             >
-                                <span className="file-upload-icon">📁</span>
-                                <span className="file-upload-text">
-                                    {formData.documentsVerif ? formData.documentsVerif.name : 'Upload Documents (PDF, JPG, PNG) *'}
-                                </span>
+                                <div className="file-upload-icon" style={{ fontSize: '24px', marginBottom: '8px' }}>
+                                    {formData.documentsVerif ? '📄' : '📁'}
+                                </div>
+                                <div className="file-upload-text" style={{ 
+                                    fontSize: '14px', 
+                                    color: isDragOver ? '#007bff' : '#666',
+                                    marginBottom: '4px'
+                                }}>
+                                    {formData.documentsVerif ? (
+                                        <div>
+                                            <div style={{ fontWeight: 'bold', color: '#28a745', fontSize: '13px' }}>
+                                                ✓ {formData.documentsVerif.name}
+                                            </div>
+                                            <div style={{ fontSize: '11px', color: '#666' }}>
+                                                Click to change
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <div style={{ fontWeight: 'bold', fontSize: '13px' }}>
+                                                {isDragOver ? 'Documents for Verification' : ''}
+                                            </div>
+                                            <div style={{ fontSize: '11px', margin: '2px 0', color: '#888' }}>
+                                                or click to browse • PDF, JPG, PNG
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
                             </label>
                         </div>
                     </>
@@ -495,8 +658,9 @@ const SignupAvocat = () => {
             form.append('email', formData.email);
             form.append('password', formData.password);
             form.append('fullName', formData.fullName);
-            form.append('phone', formData.phone);
+            form.append('phone', `+216${formData.phone}`);
             form.append('ville', formData.ville);
+            form.append('district', formData.district);
             form.append('specialites', formData.specialites);
             form.append('diplome', formData.diplome);
             form.append('disponibilites', JSON.stringify(formData.disponibilites));
@@ -753,6 +917,7 @@ const SignupAvocat = () => {
                 }
 
                 .form-fields {
+                    overflow: hidden;
                     margin-top: 10px;
                     width: 100%;
                     min-height: 220px;

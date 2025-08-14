@@ -154,7 +154,6 @@ const LawyerProfile = () => {
                                             <span className="contact-label">Email</span>
                                             <span className="contact-value">{lawyer.email}</span>
                                         </div>
-                                        <button className="contact-action">Send a message</button>
                                     </div>
                                     <div className="contact-item">
                                         <div className="contact-icon">📞</div>
@@ -162,7 +161,6 @@ const LawyerProfile = () => {
                                             <span className="contact-label">Phone</span>
                                             <span className="contact-value">{lawyer.phone}</span>
                                         </div>
-                                        <button className="contact-action">Show number</button>
                                     </div>
                                     <div className="contact-item">
                                         <div className="contact-icon">📍</div>
@@ -185,7 +183,7 @@ const LawyerProfile = () => {
                                 <div className="professional-details">
                                     <div className="detail-item">
                                         <span className="detail-label">Specialization</span>
-                                        <span className="detail-value">{lawyer.specialites}</span>
+                                        <span className="detail-value">{lawyer.specialites || 'Not specified'}</span>
                                     </div>
                                     <div className="detail-item">
                                         <span className="detail-label">Education</span>
@@ -248,14 +246,14 @@ const LawyerProfile = () => {
 
                         {/* Right Column - Map and Actions */}
                         <div className="sidebar-info">
-                            {/* Location Map Placeholder */}
-                            <div className="map-section">
-                                <h3>Location</h3>
-                                <div className="map-placeholder">
-                                    <div className="map-content">
-                                        <p>📍 {lawyer.ville}, Tunisia</p>
-                                        <p className="coordinates">View on Map</p>
-                                    </div>
+                            {/* Book Appointment Section */}
+                            <div className="appointment-section">
+                                <h3>Schedule Consultation</h3>
+                                <div className="appointment-content">
+                                    <p>Ready to get legal advice?</p>
+                                    <button className="book-appointment-btn">
+                                        📅 Book Appointment
+                                    </button>
                                 </div>
                             </div>
 
@@ -350,6 +348,7 @@ const LawyerProfile = () => {
                 }
 
                 .profile-header {
+                    width: 100%;
                     background: white;
                     padding: 40px 0;
                     border-bottom: 1px solid #e2e8f0;
@@ -362,10 +361,11 @@ const LawyerProfile = () => {
                 }
 
                 .lawyer-main-info {
+                
                     display: flex;
                     align-items: center;
                     gap: 30px;
-                    width: 100%;
+                    width: 70%;
                 }
 
                 .lawyer-avatar-large {
@@ -639,7 +639,7 @@ const LawyerProfile = () => {
                     gap: 25px;
                 }
 
-                .map-section {
+                .map-section, .appointment-section {
                     background: white;
                     border-radius: 16px;
                     padding: 25px;
@@ -647,11 +647,41 @@ const LawyerProfile = () => {
                     border: 1px solid rgba(49, 130, 206, 0.1);
                 }
 
-                .map-section h3 {
+                .map-section h3, .appointment-section h3 {
                     font-size: 1.2rem;
                     font-weight: 600;
                     color: #1e40af;
                     margin: 0 0 20px 0;
+                }
+
+                .appointment-content {
+                    text-align: center;
+                }
+
+                .appointment-content p {
+                    color: #64748b;
+                    margin: 0 0 20px 0;
+                    font-size: 15px;
+                }
+
+                .book-appointment-btn {
+                    width: 100%;
+                    padding: 18px 24px;
+                    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+                    color: white;
+                    border: none;
+                    border-radius: 12px;
+                    font-size: 16px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    box-shadow: 0 4px 16px rgba(5, 150, 105, 0.3);
+                }
+
+                .book-appointment-btn:hover {
+                    background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+                    transform: translateY(-2px);
+                    box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4);
                 }
 
                 .map-placeholder {

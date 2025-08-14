@@ -84,16 +84,8 @@ const SignupSelect = () => {
         navigate('/avocat/dashboard');
       }
     } catch (err) {
-      // Provide more specific error messages
-      if (err.message && err.message.includes('password')) {
-        setLoginError('Incorrect password. Please try again.');
-      } else if (err.message && err.message.includes('email')) {
-        setLoginError('Email not found. Please check your email address.');
-      } else if (err.message && (err.message.includes('credentials') || err.message.includes('Invalid'))) {
-        setLoginError('Email or password is incorrect.');
-      } else {
-        setLoginError('Login failed. Please check your email and password.');
-      }
+      // Show generic error message for security
+      setLoginError('Email or password is incorrect.');
     }
   };
 

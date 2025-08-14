@@ -121,7 +121,7 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'Login error';
+            const errorMessage = error.response?.data?.message || 'Email or password is incorrect.';
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,

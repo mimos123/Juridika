@@ -403,7 +403,7 @@ background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255
           font-size: 3.5rem;
           font-weight: 900;
           color: #FFFFFF;
-          text-shadow: 0px 0px 8px rgba(0, 0, 0, 0.8);
+          text-shadow: 0px 0px 3px rgba(0, 0, 0, 0.8);
           margin-bottom: 24px;
           line-height: 1.1;
           letter-spacing: -0.025em;
