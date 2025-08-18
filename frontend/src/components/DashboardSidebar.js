@@ -16,8 +16,6 @@ import {
   Paper,
   Stack,
   useTheme,
- 
-  Chip,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -113,18 +111,6 @@ const DashboardSidebarMUI = ({ userType, menuItems }) => {
     return location.pathname === path;
   };
 
-  const getUserTypeDisplay = () => {
-    switch (userType) {
-      case 'admin':
-        return 'Admin Panel';
-      case 'avocat':
-        return 'Lawyer Panel';
-      case 'client':
-        return 'Client Panel';
-      default:
-        return 'Dashboard';
-    }
-  };
 
   const drawerWidth = isCollapsed ? 80 : 280;
 
@@ -181,20 +167,9 @@ const DashboardSidebarMUI = ({ userType, menuItems }) => {
               <AccountBalanceIcon sx={{ color: '#667eea', fontSize: 28 }} />
             </Box>
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                {getUserTypeDisplay()}
+              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem', color: 'white' }}>
+                {userType === 'admin' ? 'Admin Panel' : userType === 'avocat' ? 'Lawyer Panel' : userType === 'client' ? 'Client Panel' : 'Dashboard'}
               </Typography>
-              <Chip
-                label="Professional"
-                size="small"
-                sx={{
-                  bgcolor: 'rgba(255,255,255,0.2)',
-                  color: 'white',
-                  fontWeight: 600,
-                  fontSize: '0.7rem',
-                  height: 20,
-                }}
-              />
             </Box>
           </Stack>
         )}

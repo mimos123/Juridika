@@ -100,43 +100,32 @@ const Navbar = () => {
     }, 3000);
   };
 
-  const translateToLanguage = (targetLang) => {
+  const translateToLanguage = React.useCallback((targetLang) => {
     console.log(`Translating to ${targetLang}...`);
-    
     try {
       if (targetLang === 'en') {
-        // Reset to original language
         localStorage.setItem('selectedLanguage', 'EN');
         const currentHash = window.location.hash;
         if (currentHash.includes('googtrans')) {
           window.location.hash = '';
-          // Only reload if we were actually translated
           if (document.querySelector('.goog-te-combo')) {
             window.location.reload();
           }
         }
         return;
       }
-      
-      // Save the translation preference
       localStorage.setItem('selectedLanguage', targetLang.toUpperCase());
-      
-      // Set the Google Translate hash
       window.location.hash = `#googtrans(en|${targetLang})`;
-      
-      // Load Google Translate if not already loaded
       if (!window.google || !window.google.translate) {
         loadGoogleTranslate(targetLang);
       } else {
-        // Use existing Google Translate
         initiateTranslation(targetLang);
       }
     } catch (error) {
       console.error('Translation error:', error);
-      // Fallback: simple URL method without reload
       window.location.hash = `#googtrans(en|${targetLang})`;
     }
-  };
+  }, []);
 
   // Load saved language preference and hide Google Translate bar
   useEffect(() => {
@@ -277,7 +266,6 @@ const Navbar = () => {
                 onClick={() => setLanguageDropdownOpen(!languageDropdownOpen)}
                 title="Select Language"
               >
-                <span className="translate-icon">🌐</span>
                 <span className="translate-text">{currentLanguage}</span>
                 <span className="dropdown-arrow">▼</span>
               </button>
