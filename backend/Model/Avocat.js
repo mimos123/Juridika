@@ -18,7 +18,7 @@ const avocatSchema = new Schema({
     },
     phone: {
         type: String,
-        required: true
+        required: false
     },
     ville: {
         type: String,

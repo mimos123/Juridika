@@ -78,7 +78,7 @@ const SignupAvocat = () => {
         if (currentStep === 1) {
             if (!validateField('fullName', formData.fullName, { required: true, type: 'text' })) isValid = false;
             if (!validateField('email', formData.email, { required: true, type: 'email' })) isValid = false;
-            if (!validateField('phone', formData.phone, { required: true, type: 'phone', minLength: 8, maxLength: 8 })) isValid = false;
+            if (!validateField('phone', formData.phone, { required: false, type: 'phone', minLength: 8, maxLength: 8 })) isValid = true;
             if (!validateField('ville', formData.ville, { required: true, type: 'text' })) isValid = false;
         } else if (currentStep === 2) {
             if (!validateField('specialites', formData.specialites, { required: true, type: 'text' })) isValid = false;
@@ -148,7 +148,7 @@ const SignupAvocat = () => {
         }));
     };
 
-    const MAX_FILE_SIZE_MB = 10; // Increased file size to 10MB for Cloudinary
+    const MAX_FILE_SIZE_MB = 8; // Increased file size to 10MB for Cloudinary
 
     const handleChange = (e) => {
         const { name, value, type, files, checked } = e.target;
@@ -318,8 +318,7 @@ const SignupAvocat = () => {
                                 borderRadius: '4px 0 0 4px',
                                 fontSize: '14px',
                                 color: '#666'
-                            }}>
-                                +216
+                            }}>    
                             </span>
                             <input
                                 type="tel"
@@ -658,7 +657,7 @@ const SignupAvocat = () => {
             form.append('email', formData.email);
             form.append('password', formData.password);
             form.append('fullName', formData.fullName);
-            form.append('phone', `+216${formData.phone}`);
+            form.append('phone', `${formData.phone}`);
             form.append('ville', formData.ville);
             form.append('district', formData.district);
             form.append('specialites', formData.specialites);
