@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import Navbar from './Navbar';
-
+import DashboardLayout from '../components/DashboardLayout';
+import Navbar from '../components/Navbar';
 
 const AvocatDashboard = () => {
     const { user } = useAuth();
@@ -41,28 +41,14 @@ const AvocatDashboard = () => {
         );
     }
 
-    // If verified, show the normal dashboard
+    // If verified, show the dashboard with sidebar
     return (
-        <div className="min-h-screen bg-gray-50">
-            <Navbar />
-            <div className="p-4">
-                <div className="mx-auto">
-                    <div className="bg-white rounded-lg shadow p-6">
-                        <div className="text-center mb-6">
-                            <div className="mx-auto flex items-center justify-center h-10 w-10 rounded-full bg-green-100 mb-3">
-                                {/* You can add an icon or image here if needed */}
-                            </div>
-                            <h1 className="text-2xl font-bold text-gray-900 mb-1">
-                                Welcome, {user?.fullName}!
-                            </h1>
-                            <p className="text-gray-600">
-                                Your avocat account is verified and active.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <DashboardLayout 
+            userType="avocat" 
+            title={`Welcome, ${user?.fullName}!`}
+            subtitle="Your lawyer account is verified and active."
+        >  
+        </DashboardLayout>
     );
 };
 
