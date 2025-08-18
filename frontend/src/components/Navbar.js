@@ -33,6 +33,111 @@ const Navbar = () => {
     };
   }, []);
 
+  const loadGoogleTranslate = (targetLang) => {
+    // Set up callback first
+    window.googleTranslateElementInit = () => {
+      try {
+        new window.google.translate.TranslateElement({
+          pageLanguage: 'en',
+          includedLanguages: 'fr,ar',
+          layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+          autoDisplay: false,
+          multilanguagePage: true
+        }, 'google_translate_element');
+        
+        // Trigger translation after initialization
+        setTimeout(() => {
+          initiateTranslation(targetLang);
+        }, 1000);
+      } catch (error) {
+        console.error('Error initializing Google Translate:', error);
+        // Fallback: try direct URL method without reload
+        window.location.hash = `#googtrans(en|${targetLang})`;
+      }
+    };
+    
+    // Only load script if not already loaded
+    if (!document.getElementById('google-translate-script')) {
+      const script = document.createElement('script');
+      script.id = 'google-translate-script';
+      script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+      script.onerror = () => {
+        console.error('Failed to load Google Translate script');
+        // Fallback method without reload
+        window.location.hash = `#googtrans(en|${targetLang})`;
+      };
+      document.head.appendChild(script);
+    } else {
+      // Script already loaded, just initialize
+      if (window.googleTranslateElementInit) {
+        window.googleTranslateElementInit();
+      }
+    }
+  };
+
+  const initiateTranslation = (targetLang) => {
+    // Method 1: Use Google Translate URL hash
+    window.location.hash = `#googtrans(en|${targetLang})`;
+    
+    // Method 2: Try to find and trigger Google Translate select
+    setTimeout(() => {
+      const selectElement = document.querySelector('.goog-te-combo');
+      if (selectElement) {
+        selectElement.value = targetLang;
+        selectElement.dispatchEvent(new Event('change'));
+      }
+    }, 500);
+    
+    // Method 3: Check if translation is working, only reload as last resort
+    setTimeout(() => {
+      const selectElement = document.querySelector('.goog-te-combo');
+      if (!selectElement && !window.location.hash.includes('googtrans')) {
+        // Only reload if absolutely necessary and not already translated
+        console.log('Translation failed, trying page reload as last resort');
+        window.location.href = window.location.href.split('#')[0] + `#googtrans(en|${targetLang})`;
+        window.location.reload();
+      }
+    }, 3000);
+  };
+
+  const translateToLanguage = (targetLang) => {
+    console.log(`Translating to ${targetLang}...`);
+    
+    try {
+      if (targetLang === 'en') {
+        // Reset to original language
+        localStorage.setItem('selectedLanguage', 'EN');
+        const currentHash = window.location.hash;
+        if (currentHash.includes('googtrans')) {
+          window.location.hash = '';
+          // Only reload if we were actually translated
+          if (document.querySelector('.goog-te-combo')) {
+            window.location.reload();
+          }
+        }
+        return;
+      }
+      
+      // Save the translation preference
+      localStorage.setItem('selectedLanguage', targetLang.toUpperCase());
+      
+      // Set the Google Translate hash
+      window.location.hash = `#googtrans(en|${targetLang})`;
+      
+      // Load Google Translate if not already loaded
+      if (!window.google || !window.google.translate) {
+        loadGoogleTranslate(targetLang);
+      } else {
+        // Use existing Google Translate
+        initiateTranslation(targetLang);
+      }
+    } catch (error) {
+      console.error('Translation error:', error);
+      // Fallback: simple URL method without reload
+      window.location.hash = `#googtrans(en|${targetLang})`;
+    }
+  };
+
   // Load saved language preference and hide Google Translate bar
   useEffect(() => {
     const savedLanguage = localStorage.getItem('selectedLanguage') || 'EN';
@@ -116,7 +221,7 @@ const Navbar = () => {
     }, 1000); // Reduced frequency
 
     return () => clearInterval(intervalId);
-  }, []);
+  }, [translateToLanguage]);
 
   const handleLogout = async () => {
     try {
@@ -142,111 +247,6 @@ const Navbar = () => {
     } else if (langCode === 'AR') {
       translateToLanguage('ar');
     }
-  };
-
-  const translateToLanguage = (targetLang) => {
-    console.log(`Translating to ${targetLang}...`);
-    
-    try {
-      if (targetLang === 'en') {
-        // Reset to original language
-        localStorage.setItem('selectedLanguage', 'EN');
-        const currentHash = window.location.hash;
-        if (currentHash.includes('googtrans')) {
-          window.location.hash = '';
-          // Only reload if we were actually translated
-          if (document.querySelector('.goog-te-combo')) {
-            window.location.reload();
-          }
-        }
-        return;
-      }
-      
-      // Save the translation preference
-      localStorage.setItem('selectedLanguage', targetLang.toUpperCase());
-      
-      // Set the Google Translate hash
-      window.location.hash = `#googtrans(en|${targetLang})`;
-      
-      // Load Google Translate if not already loaded
-      if (!window.google || !window.google.translate) {
-        loadGoogleTranslate(targetLang);
-      } else {
-        // Use existing Google Translate
-        initiateTranslation(targetLang);
-      }
-    } catch (error) {
-      console.error('Translation error:', error);
-      // Fallback: simple URL method without reload
-      window.location.hash = `#googtrans(en|${targetLang})`;
-    }
-  };
-
-  const loadGoogleTranslate = (targetLang) => {
-    // Set up callback first
-    window.googleTranslateElementInit = () => {
-      try {
-        new window.google.translate.TranslateElement({
-          pageLanguage: 'en',
-          includedLanguages: 'fr,ar',
-          layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
-          autoDisplay: false,
-          multilanguagePage: true
-        }, 'google_translate_element');
-        
-        // Trigger translation after initialization
-        setTimeout(() => {
-          initiateTranslation(targetLang);
-        }, 1000);
-      } catch (error) {
-        console.error('Error initializing Google Translate:', error);
-        // Fallback: try direct URL method without reload
-        window.location.hash = `#googtrans(en|${targetLang})`;
-      }
-    };
-    
-    // Only load script if not already loaded
-    if (!document.getElementById('google-translate-script')) {
-      const script = document.createElement('script');
-      script.id = 'google-translate-script';
-      script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-      script.onerror = () => {
-        console.error('Failed to load Google Translate script');
-        // Fallback method without reload
-        window.location.hash = `#googtrans(en|${targetLang})`;
-      };
-      document.head.appendChild(script);
-    } else {
-      // Script already loaded, just initialize
-      if (window.googleTranslateElementInit) {
-        window.googleTranslateElementInit();
-      }
-    }
-  };
-
-  const initiateTranslation = (targetLang) => {
-    // Method 1: Use Google Translate URL hash
-    window.location.hash = `#googtrans(en|${targetLang})`;
-    
-    // Method 2: Try to find and trigger Google Translate select
-    setTimeout(() => {
-      const selectElement = document.querySelector('.goog-te-combo');
-      if (selectElement) {
-        selectElement.value = targetLang;
-        selectElement.dispatchEvent(new Event('change'));
-      }
-    }, 500);
-    
-    // Method 3: Check if translation is working, only reload as last resort
-    setTimeout(() => {
-      const selectElement = document.querySelector('.goog-te-combo');
-      if (!selectElement && !window.location.hash.includes('googtrans')) {
-        // Only reload if absolutely necessary and not already translated
-        console.log('Translation failed, trying page reload as last resort');
-        window.location.href = window.location.href.split('#')[0] + `#googtrans(en|${targetLang})`;
-        window.location.reload();
-      }
-    }, 3000);
   };
 
 

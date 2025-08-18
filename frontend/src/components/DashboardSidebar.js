@@ -11,35 +11,27 @@ import {
   Typography,
   Avatar,
   Box,
-  Divider,
   IconButton,
-  Chip,
   Badge,
   Paper,
   Stack,
   useTheme,
-  alpha,
+ 
+  Chip,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
-  People as PeopleIcon,
   Gavel as GavelIcon,
-  Assessment as AssessmentIcon,
-  Settings as SettingsIcon,
-  Home as HomeIcon,
   Description as DescriptionIcon,
   Groups as GroupsIcon,
   CalendarToday as CalendarIcon,
-  Search as SearchIcon,
-  Message as MessageIcon,
-  Person as PersonIcon,
   Logout as LogoutIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   AccountBalance as AccountBalanceIcon,
 } from '@mui/icons-material';
 
-const DashboardSidebar = ({ userType, menuItems }) => {
+const DashboardSidebarMUI = ({ userType, menuItems }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -55,33 +47,21 @@ const DashboardSidebar = ({ userType, menuItems }) => {
         path: '/admin/dashboard'
       },
       {
-        id: 'users',
-        label: 'Users',
-        icon: <PeopleIcon />,
-        path: '/admin/users'
-      },
-      {
         id: 'lawyers',
         label: 'Lawyers',
         icon: <GavelIcon />,
         path: '/admin/lawyers',
-        badge: 3
       },
-      {
-        id: 'reports',
-        label: 'Reports',
-        icon: <AssessmentIcon />,
-        path: '/admin/reports'
-      },
-      {
-        id: 'settings',
-        label: 'Settings',
-        icon: <SettingsIcon />,
-        path: '/admin/settings'
-      }
+   
     ],
     avocat: [
- 
+     
+      {
+        id: 'cases',
+        label: 'My Cases',
+        icon: <DescriptionIcon />,
+        path: '/avocat/cases'
+      },
       {
         id: 'appointments',
         label: 'Appointments',
@@ -93,26 +73,14 @@ const DashboardSidebar = ({ userType, menuItems }) => {
         label: 'Calendar',
         icon: <CalendarIcon />,
         path: '/avocat/calendar',
-       
       },
-        {
-            id: 'cases',
-            label: 'My Cases',
-            icon: <DescriptionIcon />,
-            path: '/avocat/cases'
-        },
       {
         id: 'documents',
         label: 'Documents',
         icon: <DescriptionIcon />,
         path: '/avocat/documents'
       },
-      {
-        id: 'profile',
-        label: 'Profile',
-        icon: <PersonIcon />,
-        path: '/avocat/profile'
-      }
+     
     ],
     client: [
       {
@@ -126,14 +94,7 @@ const DashboardSidebar = ({ userType, menuItems }) => {
         label: 'Appointments',
         icon: <CalendarIcon />,
         path: '/client/appointments',
-        badge: 1
       },
-      {
-        id: 'profile',
-        label: 'Profile',
-        icon: <PersonIcon />,
-        path: '/client/profile'
-      }
     ]
   };
 
@@ -204,10 +165,36 @@ const DashboardSidebar = ({ userType, menuItems }) => {
       >
         {!isCollapsed && (
           <Stack direction="row" alignItems="center" spacing={2}>
+            <Box
+              sx={{
+                width: 48,
+                height: 48,
+                background: 'linear-gradient(135deg, #fff 0%, #f0f0f0 100%)',
+                borderRadius: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                position: 'relative',
+              }}
+            >
+              <AccountBalanceIcon sx={{ color: '#667eea', fontSize: 28 }} />
+            </Box>
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                 {getUserTypeDisplay()}
               </Typography>
+              <Chip
+                label="Professional"
+                size="small"
+                sx={{
+                  bgcolor: 'rgba(255,255,255,0.2)',
+                  color: 'white',
+                  fontWeight: 600,
+                  fontSize: '0.7rem',
+                  height: 20,
+                }}
+              />
             </Box>
           </Stack>
         )}
@@ -227,7 +214,7 @@ const DashboardSidebar = ({ userType, menuItems }) => {
 
       {/* Navigation Menu */}
       <List sx={{ px: 1, py: 2, flexGrow: 1 }}>
-        {currentMenuItems.map((item, index) => {
+        {currentMenuItems.map((item) => {
           const active = isActive(item.path);
           return (
             <ListItem key={item.id} disablePadding sx={{ mb: 0.5 }}>
@@ -249,17 +236,6 @@ const DashboardSidebar = ({ userType, menuItems }) => {
                     background: 'rgba(255,255,255,0.1)',
                     transform: 'translateX(2px) scale(1.02)',
                   },
-                  '&:before': active ? {
-                    content: '""',
-                    position: 'absolute',
-                    left: -8,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: 4,
-                    height: 24,
-                    bgcolor: 'white',
-                    borderRadius: '0 2px 2px 0',
-                  } : {},
                 }}
               >
                 <ListItemIcon
@@ -269,7 +245,6 @@ const DashboardSidebar = ({ userType, menuItems }) => {
                     justifyContent: 'center',
                     '& .MuiSvgIcon-root': {
                       fontSize: 22,
-                      filter: active ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' : 'none',
                     },
                   }}
                 >
@@ -284,7 +259,6 @@ const DashboardSidebar = ({ userType, menuItems }) => {
                           fontSize: '0.7rem',
                           minWidth: 18,
                           height: 18,
-                          animation: 'pulse 2s infinite',
                         },
                       }}
                     >
@@ -344,21 +318,6 @@ const DashboardSidebar = ({ userType, menuItems }) => {
                 <Typography variant="caption" sx={{ opacity: 0.8, fontSize: '0.75rem' }} noWrap>
                   {user?.email || 'user@example.com'}
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                  <Box
-                    sx={{
-                      width: 6,
-                      height: 6,
-                      bgcolor: '#4caf50',
-                      borderRadius: '50%',
-                      mr: 1,
-                      animation: 'pulse 2s infinite',
-                    }}
-                  />
-                  <Typography variant="caption" sx={{ fontSize: '0.7rem', opacity: 0.9 }}>
-                    Online
-                  </Typography>
-                </Box>
               </Box>
             </Stack>
           </Paper>
@@ -394,16 +353,8 @@ const DashboardSidebar = ({ userType, menuItems }) => {
           )}
         </ListItemButton>
       </Box>
-
-      {/* CSS Animations */}
-      <style jsx>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.5; }
-        }
-      `}</style>
     </Drawer>
   );
 };
 
-export default DashboardSidebar;
+export default DashboardSidebarMUI;
