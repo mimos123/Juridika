@@ -3,13 +3,18 @@ import DashboardSidebar from './DashboardSidebar';
 import { Box, Typography, } from '@mui/material';
 import Navbar from './Navbar';
 
-const DashboardLayout = ({ userType, children, title, subtitle, menuItems }) => {
+const DashboardLayout = ({ userType, children, title, subtitle, menuItems, activeSection, onSectionChange }) => {
   return (
     <>
       <Navbar />
       <Box sx={{ display: 'flex', minHeight: 'calc(100vh - 64px)' }}>
         {/* Sidebar */}
-        <DashboardSidebar userType={userType} menuItems={menuItems} />
+        <DashboardSidebar 
+          userType={userType} 
+          menuItems={menuItems}
+          activeSection={activeSection}
+          onSectionChange={onSectionChange}
+        />
 
         {/* Main Content */}
         

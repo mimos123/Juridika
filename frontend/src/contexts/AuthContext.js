@@ -17,6 +17,7 @@ const actionTypes = {
     LOGIN_ERROR: 'LOGIN_ERROR',
     LOGOUT: 'LOGOUT',
     CLEAR_ERROR: 'CLEAR_ERROR',
+    UPDATE_USER: 'UPDATE_USER',
 };
 
 // Reducer
@@ -58,6 +59,11 @@ const authReducer = (state, action) => {
             return {
                 ...state,
                 error: null,
+            };
+        case actionTypes.UPDATE_USER:
+            return {
+                ...state,
+                user: { ...state.user, ...action.payload },
             };
         default:
             return state;
@@ -195,6 +201,19 @@ export const AuthProvider = ({ children }) => {
         dispatch({ type: actionTypes.CLEAR_ERROR });
     };
 
+    // Update user function
+    const updateUser = (userData) => {
+        // Update localStorage
+        const updatedUser = { ...state.user, ...userData };
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        
+        // Update state
+        dispatch({
+            type: actionTypes.UPDATE_USER,
+            payload: userData,
+        });
+    };
+
     const value = {
         ...state,
         login,
@@ -202,6 +221,7 @@ export const AuthProvider = ({ children }) => {
         signupAvocat,
         logout,
         clearError,
+        updateUser,
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BookingModal from '../components/BookingModal';
 
 const LawyerListing = () => {
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [selectedAvocat, setSelectedAvocat] = useState(null);
   const [avocats, setAvocats] = useState([]);
   const [filteredAvocats, setFilteredAvocats] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -347,7 +350,11 @@ const LawyerListing = () => {
                           <div className="lawyer-actions">
                             <button 
                               className="contact-btn"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={e => {
+                                e.stopPropagation();
+                                setSelectedAvocat(avocat);
+                                setBookingOpen(true);
+                              }}
                             >
                               Book Appointment
                             </button>
@@ -378,6 +385,7 @@ const LawyerListing = () => {
       </section>
 
       <Footer />
+  <BookingModal avocat={selectedAvocat} open={bookingOpen} onClose={() => setBookingOpen(false)} />
 
       <style jsx>{`
         .lawyer-listing {

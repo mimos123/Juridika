@@ -58,53 +58,10 @@ const avocatSchema = new Schema({
         default: '' // Default avatar for avocat
     },
 
-    disponibilites: {
-        type: {
-            lundi: {
-                available: { type: Boolean, default: true },
-                startTime: { type: String, default: '08:00' },
-                endTime: { type: String, default: '16:00' }
-            },
-            mardi: {
-                available: { type: Boolean, default: true },
-                startTime: { type: String, default: '08:00' },
-                endTime: { type: String, default: '16:00' }
-            },
-            mercredi: {
-                available: { type: Boolean, default: true },
-                startTime: { type: String, default: '08:00' },
-                endTime: { type: String, default: '16:00' }
-            },
-            jeudi: {
-                available: { type: Boolean, default: true },
-                startTime: { type: String, default: '08:00' },
-                endTime: { type: String, default: '16:00' }
-            },
-            vendredi: {
-                available: { type: Boolean, default: true },
-                startTime: { type: String, default: '08:00' },
-                endTime: { type: String, default: '16:00' }
-            },
-            samedi: {
-                available: { type: Boolean, default: true },
-                startTime: { type: String, default: '08:00' },
-                endTime: { type: String, default: '14:00' }
-            },
-            dimanche: {
-                available: { type: Boolean, default: false },
-                startTime: { type: String, default: '' },
-                endTime: { type: String, default: '' }
-            }
-        },
-        default: {
-            lundi: { available: true, startTime: '08:00', endTime: '16:00' },
-            mardi: { available: true, startTime: '08:00', endTime: '16:00' },
-            mercredi: { available: true, startTime: '08:00', endTime: '16:00' },
-            jeudi: { available: true, startTime: '08:00', endTime: '16:00' },
-            vendredi: { available: true, startTime: '08:00', endTime: '16:00' },
-            samedi: { available: true, startTime: '08:00', endTime: '14:00' },
-            dimanche: { available: false, startTime: '', endTime: '' }
-        }
+    disponibilite: {
+        type: Schema.Types.ObjectId,
+        ref: 'LawyerAvailability',
+        required: false
     },
     documentsVerif:{
         type: String, // Changed to String to store Cloudinary URL
@@ -153,15 +110,7 @@ avocatSchema.statics.signup = async function(
         anneExperience,
         langues: langues || [],
         avatarUrl,
-        disponibilites: disponibilites || {
-            lundi: { available: true, startTime: '08:00', endTime: '16:00' },
-            mardi: { available: true, startTime: '08:00', endTime: '16:00' },
-            mercredi: { available: true, startTime: '08:00', endTime: '16:00' },
-            jeudi: { available: true, startTime: '08:00', endTime: '16:00' },
-            vendredi: { available: true, startTime: '08:00', endTime: '16:00' },
-            samedi: { available: true, startTime: '08:00', endTime: '14:00' },
-            dimanche: { available: false, startTime: '', endTime: '' }
-        }
+    disponibilite: disponibilite
     });
     return avocat;
 }

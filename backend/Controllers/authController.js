@@ -1,6 +1,7 @@
 const Client = require('../Model/Client');
 const Avocat = require('../Model/Avocat');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
 const { cloudinary } = require('../config/cloudinary');
 
 //JWT token creation
@@ -294,9 +295,118 @@ const getUserProfile = async (req, res) => {
     }
 };
 
+// Update user profile controller
+const updateProfile = async (req, res) => {
+    try {
+        const { userType, _id } = req.user;
+        const updateData = req.body;
+        
+        // Remove sensitive fields that shouldn't be updated here
+        delete updateData.password;
+        delete updateData._id;
+        delete updateData.role;
+        delete updateData.verified;
+
+        let user;
+        let Model;
+
+        if (userType === 'Client') {
+            Model = Client;
+        } else if (userType === 'Avocat') {
+            Model = Avocat;
+        } else {
+            return res.status(400).json({ error: 'Invalid user type' });
+        }
+
+        // Update the user
+        user = await Model.findByIdAndUpdate(
+            _id, 
+            updateData, 
+            { new: true, select: '-password' }
+        );
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        res.status(200).json({
+            message: 'Profile updated successfully',
+            user: user
+        });
+    } catch (error) {
+        console.error('Profile update error:', error);
+        res.status(500).json({ 
+            error: 'Internal server error', 
+            details: error.message 
+        });
+    }
+};
+
+// Change password controller
+const changePassword = async (req, res) => {
+    try {
+        const { userType, _id } = req.user;
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({ 
+                error: 'Current password and new password are required' 
+            });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({ 
+                error: 'New password must be at least 6 characters long' 
+            });
+        }
+
+        let user;
+        let Model;
+
+        if (userType === 'Client') {
+            Model = Client;
+        } else if (userType === 'Avocat') {
+            Model = Avocat;
+        } else {
+            return res.status(400).json({ error: 'Invalid user type' });
+        }
+
+        // Get user with password
+        user = await Model.findById(_id);
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // Verify current password
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+        if (!isMatch) {
+            return res.status(400).json({ error: 'Current password is incorrect' });
+        }
+
+        // Hash new password
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+        // Update password
+        await Model.findByIdAndUpdate(_id, { password: hashedPassword });
+
+        res.status(200).json({
+            message: 'Password changed successfully'
+        });
+    } catch (error) {
+        console.error('Password change error:', error);
+        res.status(500).json({ 
+            error: 'Internal server error', 
+            details: error.message 
+        });
+    }
+};
+
 module.exports = {
     loginUser,
     signupClient,
     signupAvocat,
-    getUserProfile
+    getUserProfile,
+    updateProfile,
+    changePassword
 };

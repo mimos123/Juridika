@@ -6,7 +6,7 @@ const requireAuth = async (req, res, next) => {
     const { authorization } = req.headers;
 
     if (!authorization) {
-        return res.status(401).json({ error: 'Authorization token required' });
+        return res.status(401).json({ error: 'Authorization token matlub' });
     }
 
     const token = authorization.split(' ')[1];
@@ -22,7 +22,7 @@ const requireAuth = async (req, res, next) => {
         }
 
         if (!user) {
-            return res.status(401).json({ error: 'User not found' });
+            return res.status(401).json({ error: 'User malqineh' });
         }
 
         req.user = { ...user._doc, role, userType };
@@ -30,20 +30,20 @@ const requireAuth = async (req, res, next) => {
 
     } catch (error) {
         console.log(error);
-        res.status(401).json({ error: 'Request not authorized' });
+        res.status(401).json({ error: 'Request mech authorized' });
     }
 };
 
-// Middleware for admin check (legacy - use roleMiddleware.js for new features)
+// Middleware for admin check (legacy - use roleMiddleware.js lel jdid)
 const requireAdmin = async (req, res, next) => {
     if (req.user && req.user.role === 'admin') {
         next();
     } else {
-        res.status(403).json({ error: 'Access denied' });
+        res.status(403).json({ error: 'Acces Prohibted' });
     }
 };
 
-// Middleware for avocat check (legacy - use roleMiddleware.js for new features)
+// Middleware for avocat check (legacy - use roleMiddleware.js lel jdid)
 const requireAvocat = async (req, res, next) => {
     if (req.user && req.user.userType === 'avocat') {
         next();
@@ -52,12 +52,12 @@ const requireAvocat = async (req, res, next) => {
     }
 };
 
-// Middleware for verified avocat (legacy - use roleMiddleware.js for new features)
+// Middleware  avocat verified (legacy - use roleMiddleware.js lel jdid)
 const requireVerifiedAvocat = async (req, res, next) => {
     if (req.user && req.user.userType === 'avocat' && req.user.verified) {
         next();
     } else {
-        res.status(403).json({ error: 'Verification required' });
+        res.status(403).json({ error: 'You are not Verified' });
     }
 };
 

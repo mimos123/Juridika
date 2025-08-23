@@ -68,6 +68,24 @@ export const authAPI = {
   // Get user profile
   getUserProfile: () => api.get('/api/auth/profile'),
 
+  // Update user profile
+  updateProfile: (profileData) => {
+    // Check if profileData is FormData (for file uploads)
+    if (profileData instanceof FormData) {
+      return api.put('/api/auth/profile', profileData, {
+        headers: {
+          'Content-Type': undefined, // Let browser set this automatically for FormData
+        },
+      });
+    } else {
+      // For regular JSON data
+      return api.put('/api/auth/profile', profileData);
+    }
+  },
+
+  // Change password
+  changePassword: (passwordData) => api.put('/api/auth/change-password', passwordData),
+
   // Logout (client-side only for now)
   logout: () => {
     localStorage.removeItem('token');

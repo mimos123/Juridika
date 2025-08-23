@@ -4,7 +4,9 @@ const {
     loginUser, 
     signupClient, 
     signupAvocat, 
-    getUserProfile 
+    getUserProfile,
+    updateProfile,
+    changePassword
 } = require('../Controllers/authController');
 const { requireAuth } = require('../middleware/auth');
 const { upload } = require('../config/cloudinary');
@@ -21,6 +23,12 @@ router.post('/signup/avocat', upload.fields([
 
 // Protected route for the profile
 router.get('/profile', requireAuth, getUserProfile);
+
+// Update profile route
+router.put('/profile', requireAuth, updateProfile);
+
+// Change password route
+router.put('/change-password', requireAuth, changePassword);
 
 // Public route to get all verified avocats
 router.get('/avocats', async (req, res) => {

@@ -8,6 +8,8 @@ const adminRoutes = require('./Routes/adminRoutes')
 const clientRoutes = require('./Routes/clientRoutes')
 const avocatRoutes = require('./Routes/avocatRoutes')
 
+const rendezVousRoutes = require('./Routes/rendezVousRoutes')
+
 const app = express()
 
 // Middleware
@@ -27,6 +29,8 @@ app.use('/api/auth', authRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/client', clientRoutes)
 app.use('/api/avocat', avocatRoutes)
+
+app.use('/api/rendezvous', rendezVousRoutes)
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => app.listen(process.env.PORT, () => {
