@@ -297,9 +297,8 @@ const Navbar = () => {
                 </button>
                 {dropdownOpen && (
                   <div className="dropdown-menu">
-                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); navigate('/profile'); }}>View Profile</button>
                     <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); navigate(user.userType === 'Avocat' ? '/avocat/dashboard' : user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard'); }}>Dashboard</button>
-                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); handleLogout(); }}>Logout</button>
+                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); handleLogout(); }}>Sign out</button>
                   </div>
                 )}
               </div>

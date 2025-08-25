@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { rendezVousAPI } from '../services/rendezVousApi';
+import { rendezVousAPI } from '../services/api';
 
 const ClientAppointments = () => {
   const { user } = useAuth();
