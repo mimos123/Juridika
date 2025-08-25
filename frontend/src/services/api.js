@@ -28,13 +28,16 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid - clear storage and redirect
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      // Only redirect if we're not already on login page
-      if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
-        window.location.href = '/login';
-      }
+      // Log the error but don't automatically clear storage for debugging
+      console.error('🔍 401 Unauthorized error:', error.response?.data);
+      console.error('🔍 Request headers:', error.config?.headers);
+      
+      // Temporarily disable automatic logout for debugging
+      // localStorage.removeItem('token');
+      // localStorage.removeItem('user');
+      // if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
+      //   window.location.href = '/login';
+      // }
     }
     return Promise.reject(error);
   }
@@ -70,16 +73,18 @@ export const authAPI = {
 
   // Update user profile
   updateProfile: (profileData) => {
+    console.log('🔍 updateProfile called with data:', profileData);
+    
     // Check if profileData is FormData (for file uploads)
     if (profileData instanceof FormData) {
-      return api.put('/api/auth/profile', profileData, {
+      return api.patch('/api/auth/profile', profileData, {
         headers: {
           'Content-Type': undefined, // Let browser set this automatically for FormData
         },
       });
     } else {
-      // For regular JSON data
-      return api.put('/api/auth/profile', profileData);
+      // For regular JSON data, use the main profile endpoint
+      return api.patch('/api/auth/profile', profileData);
     }
   },
 

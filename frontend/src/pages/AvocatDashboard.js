@@ -79,10 +79,10 @@ const AvocatDashboard = () => {
         fullName: user.fullName || '',
         email: user.email || '',
         phone: user.phone || '',
-        specialization: user.specialization || '',
-        experience: user.experience || '',
+        specialization: user.specialites || '',
+        experience: user.anneExperience || '',
         barNumber: user.barNumber || '',
-        address: user.address || '',
+        address: user.ville || '',
         bio: user.bio || '',
         languages: user.languages || []
       });
@@ -111,17 +111,37 @@ const AvocatDashboard = () => {
     setProfileLoading(true);
 
     try {
-      const response = await authAPI.updateProfile(profileData);
-      if (response.status === 200) {
-        updateUser(response.data.user);
-        setIsEditingProfile(false);
-        alert('Profile updated successfully!');
-      }
+        // Map frontend field names to backend field names
+        const mappedData = {
+            email: profileData.email,
+            fullName: profileData.fullName,
+            phone: profileData.phone,
+            city: profileData.ville, // Translated to English
+            officeAddress: profileData.address, // Translated to English
+            specialties: profileData.specialization, // Translated to English
+            diploma: profileData.diplome, // Translated to English
+            bio: profileData.bio,
+            yearsOfExperience: profileData.experience ? parseInt(profileData.experience) : null, // Translated to English
+            languages: profileData.languages || [],
+            avatarUrl: profileData.avatarUrl,
+            availability: profileData.disponibilite // Translated to English
+        };
+
+        console.log('🔍 Sending profile update with mapped data:', mappedData);
+
+        const response = await authAPI.updateProfile(mappedData);
+
+        if (response && response.data) {
+            updateUser(response.data.user);
+            setIsEditingProfile(false);
+            alert('Profile updated successfully!');
+        }
     } catch (error) {
-      console.error('Error updating profile:', error);
-      alert('Error updating profile: ' + (error.response?.data?.message || error.message));
+        console.error('❌ Error updating profile:', error);
+        const errorMessage = error.response?.data?.error || error.message || 'Error updating profile';
+        alert('Error: ' + errorMessage);
     } finally {
-      setProfileLoading(false);
+        setProfileLoading(false);
     }
   };
 
@@ -290,14 +310,14 @@ const AvocatDashboard = () => {
       return (
         <div className="loading-container">
           <div className="loading-spinner"></div>
-          <p>Chargement des données...</p>
+          <p>Loading data...</p>
         </div>
       );
     }
 
-    const pendingAppointments = appointments.filter(a => a.statut === 'en_attente');
-    const confirmedAppointments = appointments.filter(a => a.statut === 'confirmé');
-    const rejectedAppointments = appointments.filter(a => a.statut === 'refusé');
+    const pendingAppointments = appointments.filter(a => a.status === 'pending');
+    const confirmedAppointments = appointments.filter(a => a.status === 'confirmed');
+    const rejectedAppointments = appointments.filter(a => a.status === 'rejected');
 
     return (
       <div className="appointments-view">
@@ -312,28 +332,28 @@ const AvocatDashboard = () => {
             <div className="stat-icon">Total</div>
             <div className="stat-content">
               <h3>{statistics.totalAppointments}</h3>
-              <p>Total Rendez-vous</p>
+              <p>Total Appointments</p>
             </div>
           </div>
           <div className="stat-card">
             <div className="stat-icon">Pending</div>
             <div className="stat-content">
               <h3>{statistics.pendingRequests}</h3>
-              <p>En Attente</p>
+              <p>Pending</p>
             </div>
           </div>
           <div className="stat-card">
             <div className="stat-icon">Confirmed</div>
             <div className="stat-content">
               <h3>{statistics.confirmedAppointments}</h3>
-              <p>Confirmés</p>
+              <p>Confirmed</p>
             </div>
           </div>
           <div className="stat-card today">
             <div className="stat-icon">Today</div>
             <div className="stat-content">
               <h3>{statistics.todayAppointments}</h3>
-              <p>Aujourd'hui</p>
+              <p>Today</p>
             </div>
           </div>
         </div>
@@ -342,7 +362,7 @@ const AvocatDashboard = () => {
         {pendingAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              Demandes en Attente ({pendingAppointments.length})
+              Pending Requests ({pendingAppointments.length})
             </h3>
             <div className="appointments-grid">
               {pendingAppointments.map(renderAppointmentCard)}
@@ -354,7 +374,7 @@ const AvocatDashboard = () => {
         {confirmedAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              Rendez-vous Confirmés ({confirmedAppointments.length})
+              Confirmed Appointments ({confirmedAppointments.length})
             </h3>
             <div className="appointments-grid">
               {confirmedAppointments.map(renderAppointmentCard)}
@@ -366,7 +386,7 @@ const AvocatDashboard = () => {
         {rejectedAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              Rendez-vous Refusés ({rejectedAppointments.length})
+              Rejected Appointments ({rejectedAppointments.length})
             </h3>
             <div className="appointments-grid">
               {rejectedAppointments.map(renderAppointmentCard)}
@@ -377,8 +397,8 @@ const AvocatDashboard = () => {
         {appointments.length === 0 && (
           <div className="empty-state">
             <div className="empty-icon"></div>
-            <h3>Aucun rendez-vous</h3>
-            <p>Vous n'avez pas encore de rendez-vous planifiés.</p>
+            <h3>No Appointments</h3>
+            <p>You have no scheduled appointments yet.</p>
           </div>
         )}
       </div>
@@ -389,8 +409,8 @@ const AvocatDashboard = () => {
     return (
       <div className="profile-view">
         <div className="view-header">
-          <h2 className="view-title">Mon Profil</h2>
-          <p className="view-subtitle">Gérez vos informations personnelles et professionnelles</p>
+          <h2 className="view-title">My Profile</h2>
+          <p className="view-subtitle">Manage your personal and professional information</p>
         </div>
 
         <div className="profile-sections">
@@ -399,14 +419,14 @@ const AvocatDashboard = () => {
             <div className="section-header">
               <h3 className="section-title">
                 <span className="section-icon"></span>
-                Informations Personnelles
+                Personal Information
               </h3>
               {!isEditingProfile && (
                 <button 
                   className="edit-btn"
                   onClick={() => setIsEditingProfile(true)}
                 >
-                  Modifier
+                  Edit
                 </button>
               )}
             </div>
@@ -415,7 +435,7 @@ const AvocatDashboard = () => {
               <form onSubmit={handleUpdateProfile} className="profile-form">
                 <div className="form-grid">
                   <div className="form-group">
-                    <label htmlFor="fullName">Nom Complet</label>
+                    <label htmlFor="fullName">Full Name</label>
                     <input
                       type="text"
                       id="fullName"
@@ -439,7 +459,7 @@ const AvocatDashboard = () => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="phone">Téléphone</label>
+                    <label htmlFor="phone">Phone</label>
                     <input
                       type="tel"
                       id="phone"
@@ -451,7 +471,7 @@ const AvocatDashboard = () => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="specialization">Spécialisation</label>
+                    <label htmlFor="specialization">Specialization</label>
                     <input
                       type="text"
                       id="specialization"
@@ -463,7 +483,7 @@ const AvocatDashboard = () => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="experience">Années d'Expérience</label>
+                    <label htmlFor="experience">Years of Experience</label>
                     <input
                       type="number"
                       id="experience"
@@ -475,7 +495,7 @@ const AvocatDashboard = () => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="barNumber">Numéro au Barreau</label>
+                    <label htmlFor="barNumber">Bar Number</label>
                     <input
                       type="text"
                       id="barNumber"
@@ -488,7 +508,7 @@ const AvocatDashboard = () => {
                 </div>
                 
                 <div className="form-group full-width">
-                  <label htmlFor="address">Adresse</label>
+                  <label htmlFor="address">Address</label>
                   <input
                     type="text"
                     id="address"
@@ -500,7 +520,7 @@ const AvocatDashboard = () => {
                 </div>
                 
                 <div className="form-group full-width">
-                  <label htmlFor="bio">Biographie</label>
+                  <label htmlFor="bio">Biography</label>
                   <textarea
                     id="bio"
                     name="bio"
@@ -508,7 +528,7 @@ const AvocatDashboard = () => {
                     onChange={handleProfileInputChange}
                     rows="4"
                     className="form-textarea"
-                    placeholder="Décrivez votre parcours et vos compétences..."
+                    placeholder="Describe your background and skills..."
                   />
                 </div>
 
@@ -518,14 +538,14 @@ const AvocatDashboard = () => {
                     className="cancel-btn"
                     onClick={() => setIsEditingProfile(false)}
                   >
-                    Annuler
+                    Cancel
                   </button>
                   <button 
                     type="submit" 
                     className="save-btn"
                     disabled={profileLoading}
                   >
-                    {profileLoading ? 'Sauvegarde...' : 'Sauvegarder'}
+                    {profileLoading ? 'Saving...' : 'Save'}
                   </button>
                 </div>
               </form>
@@ -533,43 +553,43 @@ const AvocatDashboard = () => {
               <div className="profile-display">
                 <div className="profile-info-grid">
                   <div className="info-item">
-                    <label>Nom Complet</label>
-                    <p>{user.fullName || user.nom || 'Non renseigné'}</p>
+                    <label>Full Name</label>
+                    <p>{user.fullName || user.nom || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
                     <label>Email</label>
-                    <p>{user.email || 'Non renseigné'}</p>
+                    <p>{user.email || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>Téléphone</label>
-                    <p>{user.phone || 'Non renseigné'}</p>
+                    <label>Phone</label>
+                    <p>{user.phone || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>Spécialisation</label>
-                    <p>{user.specialization || 'Non renseigné'}</p>
+                    <label>Specialization</label>
+                    <p>{user.specialites || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>Expérience</label>
-                    <p>{user.experience ? `${user.experience} ans` : 'Non renseigné'}</p>
+                    <label>Experience</label>
+                    <p>{user.anneExperience ? `${user.anneExperience} years` : 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>Numéro au Barreau</label>
-                    <p>{user.barNumber || 'Non renseigné'}</p>
+                    <label>Bar Number</label>
+                    <p>{user.barNumber || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item full-width">
-                    <label>Adresse</label>
-                    <p>{user.address || 'Non renseigné'}</p>
+                    <label>Address</label>
+                    <p>{user.ville || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item full-width">
-                    <label>Biographie</label>
-                    <p>{user.bio || 'Aucune biographie renseignée'}</p>
+                    <label>Biography</label>
+                    <p>{user.bio || 'No biography provided'}</p>
                   </div>
                 </div>
               </div>
@@ -581,14 +601,14 @@ const AvocatDashboard = () => {
             <div className="section-header">
               <h3 className="section-title">
                 <span className="section-icon"></span>
-                Sécurité
+                Security
               </h3>
               {!isChangingPassword && (
                 <button 
                   className="edit-btn"
                   onClick={() => setIsChangingPassword(true)}
                 >
-                  Changer le mot de passe
+                  Change Password
                 </button>
               )}
             </div>
@@ -596,7 +616,7 @@ const AvocatDashboard = () => {
             {isChangingPassword && (
               <form onSubmit={handleChangePassword} className="password-form">
                 <div className="form-group">
-                  <label htmlFor="currentPassword">Mot de passe actuel</label>
+                  <label htmlFor="currentPassword">Current Password</label>
                   <input
                     type="password"
                     id="currentPassword"
@@ -609,7 +629,7 @@ const AvocatDashboard = () => {
                 </div>
                 
                 <div className="form-group">
-                  <label htmlFor="newPassword">Nouveau mot de passe</label>
+                  <label htmlFor="newPassword">New Password</label>
                   <input
                     type="password"
                     id="newPassword"
@@ -623,7 +643,7 @@ const AvocatDashboard = () => {
                 </div>
                 
                 <div className="form-group">
-                  <label htmlFor="confirmPassword">Confirmer le nouveau mot de passe</label>
+                  <label htmlFor="confirmPassword">Confirm New Password</label>
                   <input
                     type="password"
                     id="confirmPassword"
@@ -642,14 +662,14 @@ const AvocatDashboard = () => {
                     className="cancel-btn"
                     onClick={() => setIsChangingPassword(false)}
                   >
-                    Annuler
+                    Cancel
                   </button>
                   <button 
                     type="submit" 
                     className="save-btn"
                     disabled={passwordLoading}
                   >
-                    {passwordLoading ? 'Changement...' : 'Changer le mot de passe'}
+                    {passwordLoading ? 'Changing...' : 'Change Password'}
                   </button>
                 </div>
               </form>

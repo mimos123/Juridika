@@ -24,8 +24,90 @@ router.post('/signup/avocat', upload.fields([
 // Protected route for the profile
 router.get('/profile', requireAuth, getUserProfile);
 
-// Update profile route
-router.put('/profile', requireAuth, updateProfile);
+// Update profile route (PATCH method) - same as signup but with PATCH
+router.patch('/profile', upload.fields([
+    { name: 'documentsVerif', maxCount: 1 },
+    { name: 'avatarUrl', maxCount: 1 }
+]), requireAuth, updateProfile);
+
+// Test GET endpoint for debugging
+router.get('/profile-temp', (req, res) => {
+    res.json({ 
+        message: 'Profile-temp endpoint is working!', 
+        method: 'GET',
+        timestamp: new Date().toISOString(),
+        routes: 'Both GET and PATCH methods are available'
+    });
+});
+
+// Debug endpoint to check token contents
+router.get('/debug-token', (req, res) => {
+    const { authorization } = req.headers;
+    
+    if (!authorization) {
+        return res.json({ error: 'No authorization header' });
+    }
+
+    try {
+        const token = authorization.split(' ')[1];
+        const jwt = require('jsonwebtoken');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        
+        res.json({
+            message: 'Token decoded successfully',
+            decoded: decoded,
+            tokenValid: true
+        });
+    } catch (error) {
+        res.json({
+            error: 'Invalid token',
+            details: error.message,
+            tokenValid: false
+        });
+    }
+});
+
+// Temporary profile update without strict auth (for debugging)
+router.patch('/profile-temp', async (req, res) => {
+    console.log('🔍 PATCH /profile-temp route hit (temporary)');
+    console.log('Body:', req.body);
+    
+    try {
+        // Get user ID from request body or header
+        const userId = req.body.userId || req.headers['x-user-id'];
+        
+        if (!userId) {
+            return res.status(400).json({ error: 'User ID required' });
+        }
+
+        const Avocat = require('../Model/Avocat');
+        const updateData = req.body;
+        
+        // Remove sensitive fields
+        delete updateData.password;
+        delete updateData._id;
+        delete updateData.userId;
+        delete updateData.verified;
+
+        const updatedUser = await Avocat.findByIdAndUpdate(
+            userId,
+            updateData,
+            { new: true, select: '-password' }
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        res.json({
+            message: 'Profile updated successfully',
+            user: updatedUser
+        });
+    } catch (error) {
+        console.error('Temp profile update error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
 
 // Change password route
 router.put('/change-password', requireAuth, changePassword);

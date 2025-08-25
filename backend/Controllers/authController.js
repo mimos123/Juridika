@@ -301,6 +301,11 @@ const updateProfile = async (req, res) => {
         const { userType, _id } = req.user;
         const updateData = req.body;
         
+        console.log('🔍 Update profile request received');
+        console.log('User Type:', userType);
+        console.log('User ID:', _id);
+        console.log('Update Data:', updateData);
+        
         // Remove sensitive fields that shouldn't be updated here
         delete updateData.password;
         delete updateData._id;
@@ -314,6 +319,23 @@ const updateProfile = async (req, res) => {
             Model = Client;
         } else if (userType === 'Avocat') {
             Model = Avocat;
+            // Map frontend field names to backend field names for Avocat
+            if (updateData.specialization) {
+                updateData.specialites = updateData.specialization;
+                delete updateData.specialization;
+            }
+            if (updateData.experience) {
+                updateData.anneExperience = parseInt(updateData.experience);
+                delete updateData.experience;
+            }
+            if (updateData.barNumber) {
+                updateData.numeroBarreau = updateData.barNumber;
+                delete updateData.barNumber;
+            }
+            if (updateData.address) {
+                updateData.adresseCabinet = updateData.address;
+                delete updateData.address;
+            }
         } else {
             return res.status(400).json({ error: 'Invalid user type' });
         }
@@ -329,12 +351,15 @@ const updateProfile = async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
+        console.log('✅ Profile updated successfully');
+        console.log('Updated user:', user);
+
         res.status(200).json({
             message: 'Profile updated successfully',
             user: user
         });
     } catch (error) {
-        console.error('Profile update error:', error);
+        console.error('❌ Profile update error:', error);
         res.status(500).json({ 
             error: 'Internal server error', 
             details: error.message 

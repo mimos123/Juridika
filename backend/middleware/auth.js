@@ -5,32 +5,53 @@ const Avocat = require('../Model/Avocat');
 const requireAuth = async (req, res, next) => {
     const { authorization } = req.headers;
 
+    console.log('🔍 Auth middleware called');
+    console.log('Authorization header:', authorization ? 'Present' : 'Missing');
+
     if (!authorization) {
-        return res.status(401).json({ error: 'Authorization token matlub' });
+        return res.status(401).json({ error: 'Authorization token required' });
     }
 
     const token = authorization.split(' ')[1];
+    console.log('Token extracted:', token ? 'Yes' : 'No');
 
     try {
-        const { _id, role, userType } = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        console.log('Token decoded:', decoded);
+        
+        const { _id, role, userType } = decoded;
 
         let user;
-        if (userType === 'client') {
+        // Handle both 'Avocat' and 'avocat' case variations
+        const normalizedUserType = userType.toLowerCase();
+        
+        console.log('Original userType:', userType);
+        console.log('Normalized userType:', normalizedUserType);
+        
+        if (normalizedUserType === 'client') {
+            console.log('Looking for client with ID:', _id);
             user = await Client.findOne({ _id }).select('_id role email fullName');
-        } else if (userType === 'avocat') {
+        } else if (normalizedUserType === 'avocat') {
+            console.log('Looking for avocat with ID:', _id);
             user = await Avocat.findOne({ _id }).select('_id email fullName verified');
+        } else {
+            console.log('❌ Unknown userType:', userType);
+            return res.status(401).json({ error: 'Invalid user type' });
         }
 
+        console.log('User found:', user ? 'Yes' : 'No');
+
         if (!user) {
-            return res.status(401).json({ error: 'User malqineh' });
+            return res.status(401).json({ error: 'User not found in database' });
         }
 
         req.user = { ...user._doc, role, userType };
+        console.log('Auth successful for user:', req.user.email);
         next();
 
     } catch (error) {
-        console.log(error);
-        res.status(401).json({ error: 'Request mech authorized' });
+        console.error('Auth middleware error:', error);
+        res.status(401).json({ error: 'Invalid or expired token' });
     }
 };
 
