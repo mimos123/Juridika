@@ -1,5 +1,5 @@
-const LawyerAvailability = require('../Model/LawyerAvailability');
 const RendezVous = require('../Model/RendezVous');
+const Avocat = require('../Model/Avocat');
 const mongoose = require('mongoose');
 
 // Helper to convert time string to minutes
@@ -17,62 +17,137 @@ function minutesToTime(minutes) {
 
 // Generate slots for a given day
 async function generateSlots(avocatId, day) {
-  const availability = await LawyerAvailability.findOne({ avocatId });
-  if (!availability) return [];
-  const working = availability.workingHours.find(w => w.day === day);
-  if (!working) return [];
-  const restPeriods = availability.restPeriods.filter(r => r.day === day);
+  const avocat = await Avocat.findById(avocatId);
+  if (!avocat || !avocat.workingHours) return [];
 
-  let slots = [];
-  let start = timeToMinutes(working.start);
-  let end = timeToMinutes(working.end);
-  const session = 45;
-  const gap = 10;
+  // Find working hours for the specific day
+  const workingDay = avocat.workingHours.find(
+    wh => wh.day.toLowerCase() === day.toLowerCase()
+  );
+  
+  if (!workingDay) return [];
 
-  while (start + session <= end) {
-    // Check if slot overlaps with any rest period
-    const slotStart = start;
-    const slotEnd = start + session;
-    const inRest = restPeriods.some(r => {
-      const restStart = timeToMinutes(r.start);
-      const restEnd = timeToMinutes(r.end);
-      return (slotStart < restEnd && slotEnd > restStart);
-    });
-    if (!inRest) {
+  const slots = [];
+  const startMinutes = timeToMinutes(workingDay.start);
+  const endMinutes = timeToMinutes(workingDay.end);
+  
+  // Generate 30-minute slots
+  for (let time = startMinutes; time < endMinutes; time += 30) {
+    const startTime = minutesToTime(time);
+    const endTime = minutesToTime(time + 30);
+    
+    if (time + 30 <= endMinutes) {
       slots.push({
-        start: minutesToTime(slotStart),
-        end: minutesToTime(slotEnd)
+        startTime,
+        endTime
       });
     }
-    start += session + gap;
   }
+
   return slots;
 }
 
 // Get available slots for booking
 exports.getAvailableSlots = async (req, res) => {
-  const { avocatId, day, date } = req.query;
-  const slots = await generateSlots(avocatId, day);
-  // Get booked or pending slots for this date
-  const rendezvous = await RendezVous.find({ avocatId, date: new Date(date), statut: { $in: ['en_attente', 'confirmé'] } });
-  const bookedTimes = rendezvous.map(r => r.heure);
-  const available = slots.filter(s => !bookedTimes.includes(s.start));
-  res.json(available);
+  try {
+    const { avocatId, day, date } = req.query;
+    
+    if (!avocatId || !day || !date) {
+      return res.status(400).json({ message: 'Missing required parameters: avocatId, day, date' });
+    }
+
+    // Validate and parse date
+    const appointmentDate = new Date(date);
+    if (isNaN(appointmentDate.getTime())) {
+      return res.status(400).json({ message: 'Invalid date format' });
+    }
+
+    // Generate all possible slots for this day
+    const slots = await generateSlots(avocatId, day);
+    
+    if (slots.length === 0) {
+      return res.json([]);
+    }
+    
+    // Get booked or pending slots for this specific date
+    const rendezvous = await RendezVous.find({ 
+      avocatId, 
+      date: appointmentDate, 
+      statut: { $in: ['en_attente', 'confirmé'] } 
+    });
+    
+    // Extract the booked time slots
+    const bookedTimes = rendezvous.map(r => r.heure);
+    
+    // Filter out booked slots, only return available ones
+    const availableSlots = slots.filter(slot => !bookedTimes.includes(slot.startTime));
+    
+    res.json(availableSlots);
+  } catch (error) {
+    console.error('Error getting available slots:', error);
+    res.status(500).json({ message: 'Failed to get available slots', error: error.message });
+  }
 };
 
 // Book a slot
 exports.bookRendezVous = async (req, res) => {
-  const { clientId, avocatId, date, heure, type } = req.body;
-  // Check if slot is available
-  const existing = await RendezVous.findOne({ avocatId, date: new Date(date), heure, statut: { $in: ['en_attente', 'confirmé'] } });
-  if (existing) return res.status(400).json({ message: 'Slot already booked or pending.' });
-  // Prevent double booking by client
-  const clientDouble = await RendezVous.findOne({ clientId, date: new Date(date), heure, statut: { $in: ['en_attente', 'confirmé'] } });
-  if (clientDouble) return res.status(400).json({ message: 'You have already booked this slot.' });
-  const rendezvous = new RendezVous({ clientId, avocatId, date: new Date(date), heure, type, statut: 'en_attente' });
-  await rendezvous.save();
-  // TODO: Notify lawyer
-  res.json({ message: 'Booking request submitted.', rendezvous });
+  try {
+    const { clientId, avocatId, date, heure, type } = req.body;
+    
+    // Validate required fields
+    if (!clientId || !avocatId || !date || !heure || !type) {
+      return res.status(400).json({ 
+        message: 'All fields are required: clientId, avocatId, date, heure, type' 
+      });
+    }
+
+    // Validate and parse date
+    const appointmentDate = new Date(date);
+    if (isNaN(appointmentDate.getTime())) {
+      return res.status(400).json({ message: 'Invalid date format' });
+    }
+
+    // Check if slot is available
+    const existing = await RendezVous.findOne({ 
+      avocatId, 
+      date: appointmentDate, 
+      heure, 
+      statut: { $in: ['en_attente', 'confirmé'] } 
+    });
+    
+    if (existing) {
+      return res.status(400).json({ message: 'Slot already booked or pending.' });
+    }
+    
+    // Prevent double booking by client
+    const clientDouble = await RendezVous.findOne({ 
+      clientId, 
+      date: appointmentDate, 
+      heure, 
+      statut: { $in: ['en_attente', 'confirmé'] } 
+    });
+    
+    if (clientDouble) {
+      return res.status(400).json({ message: 'You have already booked this slot.' });
+    }
+    
+    // Create new appointment
+    const rendezvous = new RendezVous({ 
+      clientId, 
+      avocatId, 
+      date: appointmentDate, 
+      heure, 
+      type, 
+      statut: 'en_attente' 
+    });
+    
+    await rendezvous.save();
+    
+    res.json({ message: 'Booking request submitted.', rendezvous });
+  } catch (error) {
+    console.error('Error booking appointment:', error);
+    res.status(500).json({ message: 'Failed to book appointment', error: error.message });
+  }
 };
 
 // Lawyer approves booking

@@ -58,11 +58,12 @@ const avocatSchema = new Schema({
         default: '' // Default avatar for avocat
     },
 
-    disponibilite: {
-        type: Schema.Types.ObjectId,
-        ref: 'LawyerAvailability',
-        required: false
-    },
+    workingHours: [{
+        day: { type: String, required: true }, // e.g., 'Monday'
+        start: { type: String, required: true }, // e.g., '09:00'
+        end: { type: String, required: true } // e.g., '17:00'
+    }],
+
     documentsVerif:{
         type: String, // Changed to String to store Cloudinary URL
         default: ''
@@ -86,7 +87,7 @@ avocatSchema.statics.login = async function(email, password) {
 
 // Signup function
 avocatSchema.statics.signup = async function(
-    email, password, fullName, phone, ville, adresseCabinet, specialites, diplome, bio, documentsVerif, disponibilites, anneExperience, langues, avatarUrl) {
+    email, password, fullName, phone, ville, adresseCabinet, specialites, diplome, bio, documentsVerif, workingHours, anneExperience, langues, avatarUrl) {
     const exists = await this.findOne({ email });
     if (exists) {
         throw Error('Email already exists');
@@ -110,7 +111,7 @@ avocatSchema.statics.signup = async function(
         anneExperience,
         langues: langues || [],
         avatarUrl,
-    disponibilite: disponibilite
+        workingHours: workingHours || []
     });
     return avocat;
 }
