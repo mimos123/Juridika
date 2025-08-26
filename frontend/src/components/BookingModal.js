@@ -4,7 +4,21 @@ import { useAuth } from '../contexts/AuthContext';
 
 const BookingModal = ({ avocat, open, onClose }) => {
   const { user } = useAuth();
-  const isSignedIn = !!user?._id;
+  
+  // Also check localStorage directly in case of sync issues
+  const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const currentUser = user || storedUser;
+  
+  // Debug user object
+  console.log('🔍 User from context:', user);
+  console.log('🔍 User from localStorage:', storedUser);
+  console.log('🔍 Current user:', currentUser);
+  console.log('🔍 User._id:', currentUser?._id);
+  console.log('🔍 User.id:', currentUser?.id);
+  
+  const isSignedIn = !!(currentUser?._id || currentUser?.id);
+  console.log('🔍 isSignedIn:', isSignedIn);
+  
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -12,6 +26,17 @@ const BookingModal = ({ avocat, open, onClose }) => {
   const [error, setError] = useState('');
   const [availableSlots, setAvailableSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
+
+  // Debug logging for authentication
+  useEffect(() => {
+    console.log('🔍 BookingModal Auth State:', {
+      user,
+      isSignedIn,
+      userId: user?._id,
+      userType: user?.type,
+      userRole: user?.role
+    });
+  }, [user, isSignedIn]);
 
   useEffect(() => {
     if (open) {
@@ -142,7 +167,11 @@ const BookingModal = ({ avocat, open, onClose }) => {
     }
 
     try {
-      const clientId = isSignedIn ? user._id : null;
+      // Get client ID - try both _id and id fields from both sources
+      const clientId = currentUser?._id || currentUser?.id;
+      
+      console.log('🔍 Attempting booking with clientId:', clientId);
+      console.log('🔍 Current user object:', currentUser);
       
       // If user is not signed in, they need to provide client info
       if (!clientId) {

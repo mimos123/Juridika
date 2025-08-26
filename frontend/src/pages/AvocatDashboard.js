@@ -51,9 +51,13 @@ const AvocatDashboard = () => {
       setLoading(true);
       const today = new Date().toDateString();
       
+      console.log('🔍 Loading appointments for user:', user);
+      console.log('🔍 User ID:', user.id || user._id);
+      
       rendezVousAPI.getLawyerRendezVous(user.id || user._id)
         .then(response => {
           const appointmentData = response.data || response || [];
+          console.log('✅ Received appointments:', appointmentData);
           setAppointments(appointmentData);
           
           const todayCount = appointmentData.filter(a => 
@@ -67,7 +71,10 @@ const AvocatDashboard = () => {
             todayAppointments: todayCount
           });
         })
-        .catch(err => console.error('Error loading stats:', err))
+        .catch(err => {
+          console.error('❌ Error loading appointments:', err);
+          console.error('❌ Error response:', err.response?.data);
+        })
         .finally(() => setLoading(false));
     }
   }, [user, isVerified]);
@@ -227,6 +234,10 @@ const AvocatDashboard = () => {
   };
 
   const renderAppointmentCard = (appointment) => {
+    console.log('🔍 Rendering appointment card for:', appointment);
+    console.log('🔍 Client ID data:', appointment.clientId);
+    console.log('🔍 Client Info data:', appointment.clientInfo);
+    
     const getStatusColor = (status) => {
       switch (status) {
         case 'confirmé': return '#10b981';
@@ -250,10 +261,17 @@ const AvocatDashboard = () => {
         <div className="appointment-header">
           <div className="appointment-client-info">
             <h4 className="client-name">
-              {appointment.clientInfo?.nom || appointment.clientNom || 'Client'}
+              {appointment.clientId?.fullName || 
+               appointment.clientId?.nom || 
+               appointment.clientInfo?.nom || 
+               appointment.clientNom || 
+               'Client'}
             </h4>
             <p className="client-email">
-              {appointment.clientInfo?.email || appointment.clientEmail || 'N/A'}
+              {appointment.clientId?.email || 
+               appointment.clientInfo?.email || 
+               appointment.clientEmail || 
+               'N/A'}
             </p>
           </div>
           <span 
@@ -275,7 +293,10 @@ const AvocatDashboard = () => {
           </div>
           <div className="appointment-detail">
             <span className="detail-icon">Phone:</span>
-            <span>{appointment.clientInfo?.phone || appointment.clientPhone || 'N/A'}</span>
+            <span>{appointment.clientId?.phone || 
+                   appointment.clientInfo?.phone || 
+                   appointment.clientPhone || 
+                   'N/A'}</span>
           </div>
         </div>
 
@@ -315,9 +336,9 @@ const AvocatDashboard = () => {
       );
     }
 
-    const pendingAppointments = appointments.filter(a => a.status === 'pending');
-    const confirmedAppointments = appointments.filter(a => a.status === 'confirmed');
-    const rejectedAppointments = appointments.filter(a => a.status === 'rejected');
+    const pendingAppointments = appointments.filter(a => a.statut === 'en_attente');
+    const confirmedAppointments = appointments.filter(a => a.statut === 'confirmé');
+    const rejectedAppointments = appointments.filter(a => a.statut === 'refusé');
 
     return (
       <div className="appointments-view">

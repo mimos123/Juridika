@@ -68,6 +68,7 @@ const loginUser = async (req, res) => {
 
         res.status(200).json({
             user: {
+                _id: user._id,
                 email: user.email,
                 fullName: user.fullName,
                 role: role,
@@ -110,6 +111,7 @@ const signupClient = async (req, res) => {
 
         res.status(200).json({
             user: {
+                _id: user._id,
                 email: user.email,
                 fullName: user.fullName,
                 role: user.role,
@@ -224,6 +226,7 @@ const signupAvocat = async (req, res) => {
 
         res.status(200).json({
             user: {
+                _id: user._id,
                 email: user.email,
                 fullName: user.fullName,
                 role: 'avocat',

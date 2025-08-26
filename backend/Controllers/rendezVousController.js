@@ -176,9 +176,21 @@ exports.rejectRendezVous = async (req, res) => {
 exports.getLawyerRendezVous = async (req, res) => {
   try {
     const { avocatId } = req.query;
+    
+    console.log('🔍 Getting lawyer appointments for avocatId:', avocatId);
+    
+    if (!avocatId) {
+      return res.status(400).json({ message: 'avocatId is required' });
+    }
+    
     const rendezvous = await RendezVous.find({ avocatId }).populate('clientId', 'fullName email phone').lean();
+    
+    console.log('✅ Found appointments:', rendezvous.length);
+    console.log('📋 Appointments data:', rendezvous);
+    
     res.json(rendezvous);
   } catch (error) {
+    console.error('❌ Error fetching lawyer appointments:', error);
     res.status(500).json({ message: 'Failed to fetch appointments', error: error.message });
   }
 };
