@@ -194,6 +194,37 @@ const signupAvocat = async (req, res) => {
             }
         }
 
+        // Normalize disponibilites into workingHours using default times (08:00 - 17:00)
+        const dayMap = {
+            lundi: 'Monday',
+            mardi: 'Tuesday',
+            mercredi: 'Wednesday',
+            jeudi: 'Thursday',
+            vendredi: 'Friday',
+            samedi: 'Saturday',
+            dimanche: 'Sunday'
+        };
+
+        const DEFAULT_START = '08:00';
+        const DEFAULT_END = '17:00';
+
+        let workingHoursNormalized = [];
+        if (parsedDisponibilites && typeof parsedDisponibilites === 'object') {
+            for (const [key, val] of Object.entries(parsedDisponibilites)) {
+                // Only include days marked available; always use default times
+                if (val && val.available) {
+                    const dayName = dayMap[key] || key;
+                    // Skip Sunday by default (unless explicitly available)
+                    workingHoursNormalized.push({ day: dayName, start: DEFAULT_START, end: DEFAULT_END });
+                }
+            }
+        } else {
+            // If no data provided, default to Monday-Saturday 08:00-17:00
+            ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach(d => {
+                workingHoursNormalized.push({ day: d, start: DEFAULT_START, end: DEFAULT_END });
+            });
+        }
+
         // Parse languages data if provided
         let parsedLangues = [];
         if (langues) {
@@ -206,17 +237,17 @@ const signupAvocat = async (req, res) => {
         }
 
         const user = await Avocat.signup(
-            email, 
-            password, 
-            fullName, 
-            phone, 
-            ville, 
+            email,
+            password,
+            fullName,
+            phone,
+            ville,
             adresseCabinet,
-            specialites, 
-            diplome, 
+            specialites,
+            diplome,
             bio,
-            documentUrl, 
-            parsedDisponibilites, 
+            documentUrl,
+            workingHoursNormalized,
             anneExperience ? parseInt(anneExperience) : null,
             parsedLangues,
             avatarUrl
@@ -341,6 +372,36 @@ const updateProfile = async (req, res) => {
             }
         } else {
             return res.status(400).json({ error: 'Invalid user type' });
+        }
+
+        // If disponibilites provided in updateData, normalize to workingHours
+        if (userType === 'Avocat' && updateData.disponibilites) {
+            try {
+                const parsed = typeof updateData.disponibilites === 'string' ? JSON.parse(updateData.disponibilites) : updateData.disponibilites;
+                const dayMap = {
+                    lundi: 'Monday',
+                    mardi: 'Tuesday',
+                    mercredi: 'Wednesday',
+                    jeudi: 'Thursday',
+                    vendredi: 'Friday',
+                    samedi: 'Saturday',
+                    dimanche: 'Sunday'
+                };
+                const DEFAULT_START = '08:00';
+                const DEFAULT_END = '17:00';
+                const wh = [];
+                if (parsed && typeof parsed === 'object') {
+                    for (const [k, v] of Object.entries(parsed)) {
+                        if (v && v.available) {
+                            wh.push({ day: dayMap[k] || k, start: DEFAULT_START, end: DEFAULT_END });
+                        }
+                    }
+                }
+                updateData.workingHours = wh;
+                delete updateData.disponibilites;
+            } catch (e) {
+                console.error('Error normalizing disponibilites in update:', e);
+            }
         }
 
         // Update the user

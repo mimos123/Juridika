@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
+import PaymentModal from '../components/PaymentModal';
 import { rendezVousAPI, authAPI } from '../services/api';
 
 const ClientDashboard = () => {
@@ -12,6 +13,7 @@ const ClientDashboard = () => {
   const [statistics, setStatistics] = useState({
     totalAppointments: 0,
     pendingRequests: 0,
+    paidAppointments: 0,
     confirmedAppointments: 0,
     upcomingAppointments: 0
   });
@@ -34,6 +36,10 @@ const ClientDashboard = () => {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+
+  // Payment modal states
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   const handleLogout = () => {
     logout();
@@ -62,6 +68,7 @@ const ClientDashboard = () => {
           setStatistics({
             totalAppointments: appointmentData.length,
             pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
+            paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
             confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
             upcomingAppointments: upcomingCount
           });
@@ -161,6 +168,39 @@ const ClientDashboard = () => {
       alert('Error changing password: ' + (error.response?.data?.message || error.message));
     } finally {
       setPasswordLoading(false);
+    }
+  };
+
+  // Payment handling functions
+  const handlePayNow = (appointment) => {
+    setSelectedAppointment(appointment);
+    setPaymentModalOpen(true);
+  };
+
+  const handlePaymentConfirm = async (appointmentId) => {
+    try {
+      // Simulate API call - in real implementation, this would call the backend
+      console.log('Payment confirmed for appointment:', appointmentId);
+      
+      // Update local state to 'payé' status
+      setAppointments(prev => 
+        prev.map(apt => 
+          apt._id === appointmentId 
+            ? { ...apt, statut: 'payé' }
+            : apt
+        )
+      );
+      
+      // Update statistics
+      setStatistics(prev => ({
+        ...prev,
+        pendingRequests: prev.pendingRequests - 1,
+        paidAppointments: prev.paidAppointments + 1
+      }));
+      
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+      alert('Error processing payment. Please try again.');
     }
   };
 
@@ -270,13 +310,13 @@ const ClientDashboard = () => {
           </div>
         )}
 
-        {appointment.statut === 'refusé' && (
+        {appointment.statut === 'en_attente' && (
           <div className="appointment-actions">
             <button 
-              className="rebook-btn"
-              onClick={() => window.location.href = '/lawyers'}
+              className="pay-now-btn"
+              onClick={() => handlePayNow(appointment)}
             >
-              📅 Book Different Time
+              � Pay Now
             </button>
           </div>
         )}
@@ -295,6 +335,7 @@ const ClientDashboard = () => {
     }
 
     const pendingAppointments = appointments.filter(a => a.statut === 'en_attente');
+    const paidAppointments = appointments.filter(a => a.statut === 'payé');
     const confirmedAppointments = appointments.filter(a => a.statut === 'confirmé');
     const rejectedAppointments = appointments.filter(a => a.statut === 'refusé');
 
@@ -319,6 +360,13 @@ const ClientDashboard = () => {
             <div className="stat-content">
               <h3>{statistics.pendingRequests}</h3>
               <p>Awaiting Response</p>
+            </div>
+          </div>
+          <div className="stat-card paid">
+            <div className="stat-icon">💳</div>
+            <div className="stat-content">
+              <h3>{statistics.paidAppointments}</h3>
+              <p>Payment Completed</p>
             </div>
           </div>
           <div className="stat-card confirmed">
@@ -363,6 +411,22 @@ const ClientDashboard = () => {
             </div>
             <div className="appointments-grid">
               {pendingAppointments.map(renderAppointmentCard)}
+            </div>
+          </div>
+        )}
+
+        {/* Paid Appointments */}
+        {paidAppointments.length > 0 && (
+          <div className="appointments-section">
+            <h3 className="section-title">
+              <span className="section-icon">💳</span>
+              Payment Completed ({paidAppointments.length})
+            </h3>
+            <div className="section-description">
+              <p>Your payment has been processed. Waiting for lawyer confirmation.</p>
+            </div>
+            <div className="appointments-grid">
+              {paidAppointments.map(renderAppointmentCard)}
             </div>
           </div>
         )}
@@ -731,6 +795,14 @@ const ClientDashboard = () => {
       {/* Existing Navbar Component */}
       <Navbar />
 
+      {/* Payment Modal */}
+      <PaymentModal 
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        onPaymentConfirm={handlePaymentConfirm}
+        appointment={selectedAppointment}
+      />
+
       {/* Main Layout Container */}
       <div className="main-layout">
         {/* Sidebar */}
@@ -803,951 +875,58 @@ const ClientDashboard = () => {
       </div>
 
       <style jsx>{`
-        .dashboard-container {
-          background: #f8fafc;
-          min-height: 100vh;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
+        :root { --navy:#1B263B; --charcoal:#2D2D2D; --gold:#CFAE70; --deep-green:#1D6A5E; --white:#FFFFFF; --light:#F4F4F4 }
 
-        .main-layout {
-          display: flex;
-          min-height: calc(100vh - 80px);
-        }
+        .dashboard-container { background:var(--light); min-height:100vh; font-family:'Inter','Merriweather',sans-serif; color:var(--charcoal); }
+        .main-layout { display:flex; min-height:calc(100vh - 80px); }
 
-        .sidebar {
-          width: 280px;
-          background: white;
-          border-right: 1px solid #e5e7eb;
-          height: calc(100vh - 80px);
-          position: fixed;
-          left: 0;
-          top: 80px;
-          overflow-y: auto;
-          padding: 0;
-        }
+        .sidebar { width:300px; background:var(--navy); color:var(--white); position:fixed; left:0; top:80px; height:calc(100vh - 80px); box-shadow:0 6px 30px rgba(27,38,59,0.06); }
+        .sidebar-header { padding:28px 20px; border-bottom:1px solid rgba(255,255,255,0.06); text-align:center; }
+        .sidebar-title { color:var(--gold); font-weight:800; font-size:1.25rem; margin:0; font-family:'Merriweather',serif; }
+        .sidebar-subtitle { color:rgba(255,255,255,0.9); font-weight:600; }
 
-        .sidebar-header {
-          padding: 24px;
-          border-bottom: 1px solid #e5e7eb;
-          text-align: center;
-        }
+        .user-profile { padding:20px; border-bottom:1px solid rgba(255,255,255,0.04); text-align:center; }
+        .profile-avatar { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--gold),var(--deep-green)); display:flex; align-items:center; justify-content:center; color:var(--navy); font-weight:800; border:3px solid #fff; margin:0 auto 12px; }
+        .profile-name { font-weight:800; color:var(--white); margin:0 0 6px; }
+        .profile-specialty { color:var(--gold); font-weight:700; }
 
-        .sidebar-title {
-          font-size: 1.5rem;
-          font-weight: 700;
-          color: #1f2937;
-          margin: 0 0 4px 0;
-        }
+        .nav-menu { padding:16px 0; }
+        .nav-item { width:100%; padding:12px 20px; color:rgba(255,255,255,0.9); background:transparent; border:none; text-align:left; cursor:pointer; font-weight:700; display:flex; gap:12px; align-items:center; border-left:4px solid transparent; }
+        .nav-item:hover { background:rgba(255,255,255,0.02); color:var(--gold); }
+        .nav-item.active { background:rgba(207,174,112,0.08); color:var(--gold); border-left-color:var(--gold); }
 
-        .sidebar-subtitle {
-          color: #6b7280;
-          font-size: 14px;
-          margin: 0;
-        }
+        .sidebar-footer { position:absolute; bottom:0; left:0; right:0; padding:18px; }
+        .signout-btn { width:100%; background:var(--deep-green); color:var(--white); padding:12px; border-radius:8px; border:none; font-weight:800; margin:12px; }
+        .signout-btn:hover { background:#155448; }
 
-        .user-profile {
-          padding: 24px;
-          border-bottom: 1px solid #e5e7eb;
-          text-align: center;
-        }
+        .content-area { flex:1; margin-left:300px; padding:36px; min-height:calc(100vh - 80px); }
 
-        .profile-avatar {
-          width: 80px;
-          height: 80px;
-          border-radius: 50%;
-          background: #3b82f6;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 32px;
-          font-weight: bold;
-          color: white;
-          margin: 0 auto 16px;
-        }
+        .view-title { font-size:1.75rem; color:var(--navy); font-weight:800; margin:0 0 8px; }
+        .view-subtitle { color:var(--charcoal); }
 
-        .profile-details {
-          text-align: center;
-        }
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px; margin-bottom:24px; }
+        .stat-card { background:var(--white); padding:18px; border-radius:12px; border:1px solid var(--light); box-shadow:0 8px 24px rgba(27,38,59,0.04); }
+        .stat-card.today { background:linear-gradient(135deg,var(--gold),var(--deep-green)); color:var(--white); border:none; }
 
-        .profile-name {
-          font-size: 18px;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 4px 0;
-        }
+        .appointment-card { background:var(--white); border-radius:12px; padding:18px; border:1px solid var(--light); box-shadow:0 8px 24px rgba(27,38,59,0.04); }
+        .appointment-card.en_attente { border-left:6px solid var(--gold); }
+        .appointment-card.confirmé { border-left:6px solid var(--deep-green); }
+        .appointment-card.refusé { border-left:6px solid #ef4444; }
 
-        .profile-specialty {
-          font-size: 14px;
-          color: #6b7280;
-          margin: 0 0 12px 0;
-        }
+        .status-badge { padding:6px 12px; border-radius:20px; font-weight:800; color:var(--white); }
+        .status-confirmed { background:var(--deep-green); }
+        .status-pending { background:var(--gold); color:var(--navy); }
 
-        .profile-status {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-        }
+        .find-lawyers-btn { background:var(--gold); color:var(--navy); padding:12px 18px; border-radius:12px; border:none; font-weight:800; }
+        .find-lawyers-btn:hover { background:#B8965C; }
 
-        .status-indicator {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-        }
+        .pay-now-btn { background:var(--gold); color:var(--navy); padding:12px 18px; border-radius:12px; border:none; font-weight:800; cursor:pointer; transition:background 0.2s ease; }
+        .pay-now-btn:hover { background:#B8965C; }
 
-        .status-indicator.active {
-          background: #10b981;
-        }
+        .form-input, .form-textarea { padding:12px; border:1px solid var(--light); border-radius:8px; }
+        .form-input:focus { outline:none; border-color:var(--navy); box-shadow:0 0 0 6px rgba(27,38,59,0.04); }
 
-        .status-text {
-          font-size: 12px;
-          color: #10b981;
-          font-weight: 500;
-        }
-
-        .nav-menu {
-          padding: 20px 0;
-        }
-
-        .nav-item {
-          width: 100%;
-          padding: 16px 24px;
-          background: transparent;
-          border: none;
-          color: #6b7280;
-          text-align: left;
-          cursor: pointer;
-          font-size: 14px;
-          font-weight: 500;
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          transition: all 0.2s ease;
-          border-left: 3px solid transparent;
-        }
-
-        .nav-item:hover {
-          background: #f8fafc;
-          color: #374151;
-        }
-
-        .nav-item.active {
-          background: #f0f9ff;
-          color: #0ea5e9;
-          border-left-color: #0ea5e9;
-        }
-
-        .nav-text {
-          flex: 1;
-          font-weight: 500;
-        }
-
-        .sidebar-footer {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          padding: 20px;
-          border-top: 1px solid #e5e7eb;
-          background: white;
-        }
-
-        .signout-btn {
-          width: 100%;
-          padding: 12px 16px;
-          background: transparent;
-          border: none;
-          color: #6b7280;
-          text-align: left;
-          cursor: pointer;
-          font-size: 14px;
-          font-weight: 500;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          border-radius: 8px;
-          transition: all 0.2s ease;
-        }
-
-        .signout-btn:hover {
-          background: #f3f4f6;
-          color: #374151;
-        }
-
-        .signout-text {
-          font-weight: 500;
-        }
-
-        .content-area {
-          flex: 1;
-          margin-left: 280px;
-          padding: 32px;
-          overflow-y: auto;
-          min-height: calc(100vh - 80px);
-        }
-
-        .loading-container {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          min-height: 400px;
-          color: #6b7280;
-        }
-
-        .loading-spinner {
-          width: 40px;
-          height: 40px;
-          border: 3px solid #e5e7eb;
-          border-top: 3px solid #3b82f6;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin-bottom: 16px;
-        }
-
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-
-        .view-header {
-          margin-bottom: 32px;
-        }
-
-        .view-title {
-          font-size: 2rem;
-          font-weight: 700;
-          color: #1f2937;
-          margin: 0 0 8px 0;
-        }
-
-        .view-subtitle {
-          color: #6b7280;
-          font-size: 1.1rem;
-          margin: 0;
-        }
-
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 24px;
-          margin-bottom: 32px;
-        }
-
-        .stat-card {
-          background: white;
-          border-radius: 12px;
-          padding: 24px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          transition: transform 0.2s ease;
-        }
-
-        .stat-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        .stat-card.today {
-          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-          color: white;
-          border: none;
-        }
-
-        .stat-icon {
-          font-size: 1.5rem;
-          opacity: 0.8;
-        }
-
-        .stat-content h3 {
-          font-size: 2rem;
-          font-weight: 700;
-          margin: 0 0 4px 0;
-        }
-
-        .stat-content p {
-          margin: 0;
-          font-size: 14px;
-          opacity: 0.8;
-        }
-
-        .stat-card.pending {
-          background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-          color: white;
-          border: none;
-        }
-
-        .stat-card.confirmed {
-          background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-          color: white;
-          border: none;
-        }
-
-        .quick-actions {
-          margin-bottom: 32px;
-        }
-
-        .help-text {
-          margin-top: 16px;
-          padding: 16px;
-          background: #f0f9ff;
-          border-radius: 8px;
-          border-left: 4px solid #3b82f6;
-        }
-
-        .help-text p {
-          margin: 0;
-          color: #1e40af;
-          font-size: 14px;
-        }
-
-        .section-description {
-          margin-bottom: 20px;
-          padding: 12px 16px;
-          background: #f8fafc;
-          border-radius: 8px;
-          border-left: 3px solid #e2e8f0;
-        }
-
-        .section-description p {
-          margin: 0;
-          color: #64748b;
-          font-size: 14px;
-          line-height: 1.5;
-        }
-
-        .appointment-card.confirmé {
-          border-left: 4px solid #10b981;
-        }
-
-        .appointment-card.en_attente {
-          border-left: 4px solid #f59e0b;
-        }
-
-        .appointment-card.refusé {
-          border-left: 4px solid #ef4444;
-        }
-
-        .appointment-card.upcoming {
-          background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-          border: 2px solid #3b82f6;
-          box-shadow: 0 4px 20px rgba(59, 130, 246, 0.2);
-        }
-
-        .status-description {
-          margin-bottom: 16px;
-          padding: 8px 12px;
-          background: #f8fafc;
-          border-radius: 6px;
-          font-size: 13px;
-          color: #64748b;
-        }
-
-        .detail-content {
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-        }
-
-        .detail-label {
-          font-size: 12px;
-          color: #9ca3af;
-          font-weight: 500;
-        }
-
-        .detail-value {
-          font-size: 14px;
-          color: #374151;
-          font-weight: 600;
-        }
-
-        .lawyer-title {
-          color: #6366f1;
-        }
-
-        .lawyer-contact {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          font-size: 13px;
-        }
-
-        .upcoming-notice {
-          background: #fef3c7;
-          border: 1px solid #f59e0b;
-          border-radius: 8px;
-          padding: 12px;
-          margin-top: 16px;
-        }
-
-        .upcoming-notice p {
-          margin: 0;
-          color: #92400e;
-          font-size: 14px;
-        }
-
-        .rebook-btn {
-          background: #3b82f6;
-          color: white;
-          border: none;
-          border-radius: 6px;
-          padding: 8px 16px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: background 0.2s ease;
-          margin-top: 12px;
-        }
-
-        .rebook-btn:hover {
-          background: #2563eb;
-        }
-
-        .empty-actions {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 24px;
-          margin-top: 32px;
-        }
-
-        .find-lawyers-btn.primary {
-          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-          color: white;
-          border: none;
-          border-radius: 12px;
-          padding: 16px 32px;
-          font-size: 16px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
-        }
-
-        .find-lawyers-btn.primary:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
-        }
-
-        .help-info {
-          background: white;
-          border: 1px solid #e5e7eb;
-          border-radius: 12px;
-          padding: 24px;
-          max-width: 500px;
-          text-align: left;
-        }
-
-        .help-info p {
-          margin: 0 0 12px 0;
-          color: #374151;
-          font-weight: 600;
-        }
-
-        .help-info ol {
-          margin: 0;
-          padding-left: 20px;
-          color: #6b7280;
-        }
-
-        .help-info li {
-          margin-bottom: 8px;
-          line-height: 1.4;
-        }
-
-        .form-intro {
-          background: #f0f9ff;
-          border: 1px solid #bfdbfe;
-          border-radius: 8px;
-          padding: 16px;
-          margin-bottom: 24px;
-        }
-
-        .form-intro p {
-          margin: 0;
-          color: #1e40af;
-          font-size: 14px;
-        }
-
-        .field-help {
-          display: block;
-          margin-top: 4px;
-          color: #6b7280;
-          font-size: 12px;
-          line-height: 1.4;
-        }
-
-        .security-info {
-          background: #f0fdf4;
-          border: 1px solid #bbf7d0;
-          border-radius: 8px;
-          padding: 16px;
-          margin-bottom: 24px;
-        }
-
-        .security-info p {
-          margin: 0;
-          color: #15803d;
-          font-size: 14px;
-        }
-
-        .features-list {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 16px;
-          margin: 24px 0;
-        }
-
-        .feature-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 12px;
-          background: #f8fafc;
-          border-radius: 8px;
-          border: 1px solid #e2e8f0;
-        }
-
-        .feature-icon {
-          font-size: 1.2rem;
-        }
-
-        .help-section {
-          background: #f8fafc;
-          border-radius: 12px;
-          padding: 24px;
-          margin-top: 24px;
-          text-align: left;
-        }
-
-        .help-section h4 {
-          margin: 0 0 12px 0;
-          color: #374151;
-          font-size: 1.1rem;
-        }
-
-        .help-section p {
-          margin: 0 0 16px 0;
-          color: #6b7280;
-        }
-
-        .help-section ul {
-          margin: 0;
-          padding-left: 20px;
-          color: #6b7280;
-        }
-
-        .help-section li {
-          margin-bottom: 6px;
-        }
-
-        .book-appointment-btn {
-          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-          color: white;
-          border: none;
-          border-radius: 12px;
-          padding: 16px 24px;
-          font-size: 16px;
-          font-weight: 600;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          transition: all 0.2s ease;
-          box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-        }
-
-        .book-appointment-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
-        }
-
-        .btn-icon {
-          font-size: 1.25rem;
-        }
-
-        .appointments-section {
-          margin-bottom: 40px;
-        }
-
-        .section-title {
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 20px 0;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .appointments-grid {
-          display: grid;
-          gap: 20px;
-        }
-
-        .appointment-card {
-          background: white;
-          border-radius: 12px;
-          padding: 24px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
-          transition: transform 0.2s ease;
-        }
-
-        .appointment-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        .appointment-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          margin-bottom: 16px;
-        }
-
-        .appointment-lawyer-info h4,
-        .lawyer-name {
-          font-size: 1.125rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 4px 0;
-        }
-
-        .lawyer-email {
-          color: #6b7280;
-          font-size: 14px;
-          margin: 0;
-        }
-
-        .status-badge {
-          padding: 4px 12px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
-          color: white;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .appointment-details {
-          display: flex;
-          gap: 24px;
-          margin-bottom: 16px;
-          flex-wrap: wrap;
-        }
-
-        .appointment-detail {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: #6b7280;
-          font-size: 14px;
-        }
-
-        .detail-icon {
-          font-weight: 600;
-          color: #6b7280;
-          min-width: 50px;
-        }
-
-        .appointment-message {
-          background: #f9fafb;
-          padding: 12px;
-          border-radius: 8px;
-          margin-bottom: 16px;
-        }
-
-        .appointment-message p {
-          margin: 0;
-          color: #374151;
-          font-size: 14px;
-        }
-
-        .empty-state {
-          text-align: center;
-          padding: 80px 20px;
-          color: #6b7280;
-          background: white;
-          border-radius: 12px;
-          margin-top: 24px;
-        }
-
-        .empty-icon {
-          font-size: 4rem;
-          margin-bottom: 16px;
-          opacity: 0.5;
-        }
-
-        .empty-state h3 {
-          font-size: 1.5rem;
-          font-weight: 600;
-          margin: 0 0 8px 0;
-          color: #374151;
-        }
-
-        .empty-state p {
-          margin: 0 0 24px 0;
-          font-size: 1rem;
-        }
-
-        .find-lawyers-btn {
-          background: #3b82f6;
-          color: white;
-          border: none;
-          border-radius: 8px;
-          padding: 12px 24px;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.2s ease;
-        }
-
-        .find-lawyers-btn:hover {
-          background: #2563eb;
-        }
-
-        .profile-sections {
-          display: flex;
-          flex-direction: column;
-          gap: 32px;
-        }
-
-        .profile-section {
-          background: white;
-          border-radius: 12px;
-          padding: 32px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
-        }
-
-        .section-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 24px;
-          padding-bottom: 16px;
-          border-bottom: 1px solid #e5e7eb;
-        }
-
-        .section-header .section-title {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0;
-        }
-
-        .section-icon {
-          font-size: 1.25rem;
-        }
-
-        .edit-btn {
-          background: #3b82f6;
-          color: white;
-          border: none;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: background 0.2s ease;
-        }
-
-        .edit-btn:hover {
-          background: #2563eb;
-        }
-
-        .profile-form,
-        .password-form {
-          max-width: 100%;
-        }
-
-        .form-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 20px;
-          margin-bottom: 20px;
-        }
-
-        .form-group {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .form-group.full-width {
-          grid-column: 1 / -1;
-        }
-
-        .form-group label {
-          font-weight: 500;
-          color: #374151;
-          margin-bottom: 6px;
-          font-size: 14px;
-        }
-
-        .form-input,
-        .form-textarea {
-          padding: 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 8px;
-          font-size: 14px;
-          transition: border-color 0.2s ease;
-        }
-
-        .form-input:focus,
-        .form-textarea:focus {
-          outline: none;
-          border-color: #3b82f6;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-
-        .form-actions {
-          display: flex;
-          gap: 12px;
-          justify-content: flex-end;
-          margin-top: 24px;
-        }
-
-        .cancel-btn,
-        .save-btn {
-          padding: 10px 20px;
-          border: none;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .cancel-btn {
-          background: #f3f4f6;
-          color: #374151;
-        }
-
-        .cancel-btn:hover {
-          background: #e5e7eb;
-        }
-
-        .save-btn {
-          background: #10b981;
-          color: white;
-        }
-
-        .save-btn:hover {
-          background: #059669;
-        }
-
-        .save-btn:disabled {
-          background: #9ca3af;
-          cursor: not-allowed;
-        }
-
-        .profile-display {
-          margin-top: 20px;
-        }
-
-        .profile-info-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 20px;
-        }
-
-        .info-item {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .info-item.full-width {
-          grid-column: 1 / -1;
-        }
-
-        .info-item label {
-          font-weight: 500;
-          color: #6b7280;
-          font-size: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          margin-bottom: 6px;
-        }
-
-        .info-item p {
-          color: #1f2937;
-          font-size: 14px;
-          margin: 0;
-          padding: 8px 0;
-        }
-
-        .redirect-card {
-          text-align: center;
-          padding: 80px 20px;
-          background: white;
-          border-radius: 12px;
-          margin-top: 24px;
-        }
-
-        .redirect-icon {
-          font-size: 4rem;
-          margin-bottom: 16px;
-          opacity: 0.8;
-        }
-
-        .redirect-card h3 {
-          font-size: 1.5rem;
-          font-weight: 600;
-          margin: 0 0 8px 0;
-          color: #374151;
-        }
-
-        .redirect-card p {
-          margin: 0 0 24px 0;
-          color: #6b7280;
-        }
-
-        .redirect-btn {
-          background: #3b82f6;
-          color: white;
-          border: none;
-          border-radius: 8px;
-          padding: 12px 24px;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.2s ease;
-        }
-
-        .redirect-btn:hover {
-          background: #2563eb;
-        }
-
-        @media (max-width: 768px) {
-          .sidebar {
-            width: 100%;
-            height: auto;
-            position: static;
-          }
-          
-          .content-area {
-            margin-left: 0;
-          }
-          
-          .main-layout {
-            flex-direction: column;
-          }
-          
-          .form-grid {
-            grid-template-columns: 1fr;
-          }
-          
-          .stats-grid {
-            grid-template-columns: 1fr;
-          }
-        }
+        @media (max-width:768px) { .sidebar { position:static; width:100%; height:auto; } .content-area { margin-left:0; padding:20px; } }
       `}</style>
     </div>
   );

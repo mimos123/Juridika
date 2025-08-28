@@ -21,15 +21,7 @@ const SignupAvocat = () => {
         avatarUrl: null, // New field for avatar
         anneExperience: '', // New field for years of experience
         langues: [], // New field for languages
-        disponibilites: {
-            lundi: { available: true, startTime: '08:00', endTime: '16:00' },
-            mardi: { available: true, startTime: '08:00', endTime: '16:00' },
-            mercredi: { available: true, startTime: '08:00', endTime: '16:00' },
-            jeudi: { available: true, startTime: '08:00', endTime: '16:00' },
-            vendredi: { available: true, startTime: '08:00', endTime: '16:00' },
-            samedi: { available: true, startTime: '08:00', endTime: '14:00' },
-            dimanche: { available: false, startTime: '', endTime: '' }
-        }
+    // disponibilites removed — backend will apply default working hours (Mon-Sat 08:00-17:00)
     });
     
     // State for cities from API
@@ -38,7 +30,7 @@ const SignupAvocat = () => {
     
     const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
 
-    const totalSteps = 6;
+    const totalSteps = 3;
 
     // Fetch cities from API
     useEffect(() => {
@@ -134,19 +126,6 @@ const SignupAvocat = () => {
     const navigate = useNavigate();
 
     // Signup handlers (existing code)
-
-    const handleAvailabilityChange = (day, field, value) => {
-        setFormData(prev => ({
-            ...prev,
-            disponibilites: {
-                ...prev.disponibilites,
-                [day]: {
-                    ...prev.disponibilites[day],
-                    [field]: value
-                }
-            }
-        }));
-    };
 
     const MAX_FILE_SIZE_MB = 8; // Increased file size to 10MB for Cloudinary
 
@@ -478,139 +457,6 @@ const SignupAvocat = () => {
                         />
                     </>
                 );
-            case 4:
-                return (
-                    <div className="availability-section">
-                        <h3 className="availability-title">Weekly Availability</h3>
-                        <div className="availability-schedule">
-                            {Object.entries(formData.disponibilites).map(([day, schedule]) => (
-                                <div key={day} className="day-schedule">
-                                    <div className="day-header">
-                                        <label className="day-label">
-                                            <input
-                                                type="checkbox"
-                                                checked={schedule.available}
-                                                onChange={(e) => handleAvailabilityChange(day, 'available', e.target.checked)}
-                                                className="day-checkbox"
-                                            />
-                                            <span className="day-name">
-                                                {day === 'lundi' ? 'Mon' : 
-                                                 day === 'mardi' ? 'Tue' : 
-                                                 day === 'mercredi' ? 'Wed' : 
-                                                 day === 'jeudi' ? 'Thu' : 
-                                                 day === 'vendredi' ? 'Fri' : 
-                                                 day === 'samedi' ? 'Sat' : 'Sun'}
-                                            </span>
-                                        </label>
-                                        {schedule.available && (
-                                            <div className="time-inputs">
-                                                <input
-                                                    type="time"
-                                                    value={schedule.startTime}
-                                                    onChange={(e) => handleAvailabilityChange(day, 'startTime', e.target.value)}
-                                                    className="time-input"
-                                                />
-                                                <span className="time-separator">→</span>
-                                                <input
-                                                    type="time"
-                                                    value={schedule.endTime}
-                                                    onChange={(e) => handleAvailabilityChange(day, 'endTime', e.target.value)}
-                                                    className="time-input"
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                       
-                    </div>
-                );
-            case 5:
-                return (
-                    <div className="profile-section">
-                        <h3 className="profile-title">Professional Profile</h3>
-                        
-                        <div className="field-error">{errors.avatarUrl || ''}</div>
-                        <div className="file-upload-container">
-                            <input
-                                type="file"
-                                id="avatarUrl"
-                                name="avatarUrl"
-                                accept=".jpg,.jpeg,.png"
-                                onChange={handleChange}
-                                className="file-input"
-                            />
-                            <label 
-                                htmlFor="avatarUrl" 
-                                className={`file-upload-label ${errors.avatarUrl ? 'error' : ''}`}
-                            >
-                                <span className="file-upload-icon">📷</span>
-                                <span className="file-upload-text">
-                                    {formData.avatarUrl ? formData.avatarUrl.name : 'Upload Profile Picture (Optional)'}
-                                </span>
-                            </label>
-                        </div>
-                        
-                        <div className="field-error">{errors.anneExperience || ''}</div>
-                        <input
-                            type="number"
-                            name="anneExperience"
-                            placeholder="Years of Experience"
-                            value={formData.anneExperience}
-                            onChange={handleChange}
-                            className={errors.anneExperience ? 'error' : ''}
-                            min="0"
-                            max="50"
-                        />
-                    </div>
-                );
-            case 6:
-                return (
-                    <div className="profile-section">
-                        <h3 className="profile-title">Additional Information (Optional)</h3>
-
-
-                        <div className="field-error">{errors.adresseCabinet || ''}</div>
-                        <input
-                            type="text"
-                            name="adresseCabinet"
-                            placeholder="Cabinet Address (Optional)"
-                            value={formData.adresseCabinet}
-                            onChange={handleChange}
-                            className={errors.adresseCabinet ? 'error' : ''}
-                        />
-
-                        <div className="field-error">{errors.bio || ''}</div>
-                        <textarea
-                            name="bio"
-                            placeholder="Professional Bio (Optional)"
-                            value={formData.bio}
-                            onChange={handleChange}
-                            className={errors.bio ? 'error' : ''}
-                            rows="4"
-                            style={{ resize: 'vertical', minHeight: '80px' }}
-                        />
-
-                        <div className="languages-section">
-                            <label className="languages-label">Languages Spoken (Optional)</label>
-                            <div className="languages-grid">
-                                {['Arabic', 'French', 'English', 'German', 'Italian', 'Spanish'].map(language => (
-                                    <label key={language} className="language-checkbox">
-                                        <input
-                                            type="checkbox"
-                                            name={`langue_${language}`}
-                                            checked={formData.langues.includes(language)}
-                                            onChange={handleChange}
-                                            className="checkbox-input"
-                                        />
-                                        <span className="checkbox-label">{language}</span>
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                );
             default:
                 return (
                     <div className="notice">
@@ -628,12 +474,6 @@ const SignupAvocat = () => {
                 return "Professional Details";
             case 3:
                 return "Security Settings";
-            case 4:
-                return "Availability Schedule";
-            case 5:
-                return "Professional Profile";
-            case 6:
-                return "Create Account";
             default:
                 return "Create Account";
         }
@@ -662,7 +502,7 @@ const SignupAvocat = () => {
             form.append('district', formData.district);
             form.append('specialites', formData.specialites);
             form.append('diplome', formData.diplome);
-            form.append('disponibilites', JSON.stringify(formData.disponibilites));
+            // disponibilites removed from payload; backend applies defaults (Mon-Sat 08:00-17:00)
             
             // Add new fields
             if (formData.anneExperience) {
@@ -720,7 +560,7 @@ const SignupAvocat = () => {
                             
                             {/* Step Progress Indicator */}
                             <div className="step-indicator">
-                                {[1, 2, 3, 4, 5, 6].map(step => (
+                                {[1, 2, 3].map(step => (
                                     <div 
                                         key={step} 
                                         className={`step ${currentStep >= step ? 'active' : ''}`}
@@ -1219,34 +1059,7 @@ const SignupAvocat = () => {
                     min-width: 30px;
                 }
 
-                .time-inputs {
-                    display: flex;
-                    align-items: center;
-                    gap: 4px;
-                    margin-left: 10px;
-                }
-
-                .time-input {
-                    padding: 2px 4px !important;
-                    border: 1px solid #dee2e6 !important;
-                    border-radius: 3px !important;
-                    font-size: 9px !important;
-                    min-height: 20px !important;
-                    width: 50px !important;
-                    background-color: white !important;
-                    color: #495057 !important;
-                }
-
-                .time-input:focus {
-                    border-color: #2c3e50 !important;
-                    box-shadow: 0 0 0 1px rgba(44, 62, 80, 0.1) !important;
-                }
-
-                .time-separator {
-                    color: #6c757d;
-                    font-weight: bold;
-                    font-size: 10px;
-                }
+                /* Time inputs removed — availability uses fixed default hours (08:00 - 17:00) */
 
                 .profile-section {
                     width: 100%;

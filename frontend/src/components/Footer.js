@@ -15,15 +15,16 @@ const Footer = () => {
       <style jsx>{`
         .app-footer {
           margin-top: 30px;
-          color: #667eea;
+          color: #FFFFFF;
           text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-          padding: 20px 0;
+          padding: 30px 0;
           text-align: center;
-          background: rgba(255, 255, 255, 0.14);
+          background: #1B263B;
           border-radius: 16px;
-          box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 0 30px rgba(27, 38, 59, 0.3);
           backdrop-filter: blur(5.1px);
           -webkit-backdrop-filter: blur(5.1px);
+          border: 1px solid #CFAE70;
         }
           
 
@@ -34,25 +35,42 @@ const Footer = () => {
         }
 
         .footer-text {
-          margin: 0 0 10px;
+          margin: 0 0 15px;
           font-size: 14px;
+          font-weight: 500;
+          color: #FFFFFF;
         }
 
         .footer-nav {
           display: flex;
           justify-content: center;
-          gap: 15px;
+          gap: 20px;
+          flex-wrap: wrap;
         }
 
         .footer-link {
-          color: #667eea;
+          color: #CFAE70;
           text-decoration: none;
           font-size: 14px;
+          font-weight: 600;
           transition: color 0.3s ease;
+          padding: 5px 10px;
+          border-radius: 4px;
         }
 
         .footer-link:hover {
-          color: #93c5fd;
+          color: #FFFFFF;
+          background-color: rgba(207, 174, 112, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+          .footer-nav {
+            gap: 15px;
+          }
+          
+          .footer-link {
+            font-size: 12px;
+          }
         }
       `}</style>
     </footer>

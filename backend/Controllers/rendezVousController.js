@@ -62,6 +62,13 @@ exports.getAvailableSlots = async (req, res) => {
       return res.status(400).json({ message: 'Invalid date format' });
     }
 
+    // Create date range for the entire day (from start to end of day)
+    const startOfDay = new Date(appointmentDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    const endOfDay = new Date(appointmentDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
     // Generate all possible slots for this day
     const slots = await generateSlots(avocatId, day);
     
@@ -72,15 +79,45 @@ exports.getAvailableSlots = async (req, res) => {
     // Get booked or pending slots for this specific date
     const rendezvous = await RendezVous.find({ 
       avocatId, 
-      date: appointmentDate, 
+      date: {
+        $gte: startOfDay,
+        $lte: endOfDay
+      },
       statut: { $in: ['en_attente', 'confirmé'] } 
     });
     
+    console.log('🔍 Checking availability for:', {
+      avocatId,
+      date: appointmentDate.toISOString(),
+      startOfDay: startOfDay.toISOString(),
+      endOfDay: endOfDay.toISOString(),
+      foundAppointments: rendezvous.length,
+      bookedTimes: rendezvous.map(r => ({ time: r.heure, status: r.statut, date: r.date }))
+    });
+    
+    // Also check with exact date match as fallback
+    const exactDateRendezvous = await RendezVous.find({
+      avocatId,
+      date: appointmentDate,
+      statut: { $in: ['en_attente', 'confirmé'] }
+    });
+    
+    console.log('🔍 Exact date match found:', exactDateRendezvous.length, 'appointments');
+    
+    // Combine both results to be safe
+    const allBookedAppointments = [...rendezvous, ...exactDateRendezvous];
+    const uniqueBookedTimes = [...new Set(allBookedAppointments.map(r => r.heure))];
+    
+    console.log('🔍 All booked times:', uniqueBookedTimes);
+    
     // Extract the booked time slots
-    const bookedTimes = rendezvous.map(r => r.heure);
+    const bookedTimes = uniqueBookedTimes;
     
     // Filter out booked slots, only return available ones
     const availableSlots = slots.filter(slot => !bookedTimes.includes(slot.startTime));
+    
+    console.log('✅ Available slots after filtering:', availableSlots.length, 'out of', slots.length);
+    console.log('✅ Available slot times:', availableSlots.map(s => s.startTime));
     
     res.json(availableSlots);
   } catch (error) {
@@ -107,12 +144,29 @@ exports.bookRendezVous = async (req, res) => {
       return res.status(400).json({ message: 'Invalid date format' });
     }
 
+    // Create date range for the entire day (from start to end of day)
+    const startOfDay = new Date(appointmentDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    const endOfDay = new Date(appointmentDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
     // Check if slot is available
     const existing = await RendezVous.findOne({ 
       avocatId, 
-      date: appointmentDate, 
+      date: {
+        $gte: startOfDay,
+        $lte: endOfDay
+      },
       heure, 
       statut: { $in: ['en_attente', 'confirmé'] } 
+    });
+    
+    console.log('🔍 Booking validation:', {
+      avocatId,
+      date: appointmentDate.toISOString(),
+      heure,
+      existingAppointment: existing ? { time: existing.heure, status: existing.statut } : null
     });
     
     if (existing) {
@@ -122,7 +176,10 @@ exports.bookRendezVous = async (req, res) => {
     // Prevent double booking by client
     const clientDouble = await RendezVous.findOne({ 
       clientId, 
-      date: appointmentDate, 
+      date: {
+        $gte: startOfDay,
+        $lte: endOfDay
+      },
       heure, 
       statut: { $in: ['en_attente', 'confirmé'] } 
     });

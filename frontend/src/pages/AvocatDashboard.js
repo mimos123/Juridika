@@ -11,6 +11,7 @@ const AvocatDashboard = () => {
   const [statistics, setStatistics] = useState({
     totalAppointments: 0,
     pendingRequests: 0,
+    paidAppointments: 0,
     confirmedAppointments: 0,
     todayAppointments: 0
   });
@@ -67,6 +68,7 @@ const AvocatDashboard = () => {
           setStatistics({
             totalAppointments: appointmentData.length,
             pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
+            paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
             confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
             todayAppointments: todayCount
           });
@@ -200,12 +202,17 @@ const AvocatDashboard = () => {
             : apt
         )
       );
-      // Update statistics
-      setStatistics(prev => ({
-        ...prev,
-        pendingRequests: prev.pendingRequests - 1,
-        confirmedAppointments: prev.confirmedAppointments + 1
-      }));
+      // Update statistics based on current appointment status
+      const currentAppointment = appointments.find(apt => apt._id === appointmentId);
+      setStatistics(prev => {
+        const newStats = { ...prev, confirmedAppointments: prev.confirmedAppointments + 1 };
+        if (currentAppointment?.statut === 'en_attente') {
+          newStats.pendingRequests = prev.pendingRequests - 1;
+        } else if (currentAppointment?.statut === 'payé') {
+          newStats.paidAppointments = prev.paidAppointments - 1;
+        }
+        return newStats;
+      });
     } catch (error) {
       console.error('Error approving appointment:', error);
       alert('Error approving appointment');
@@ -222,11 +229,17 @@ const AvocatDashboard = () => {
             : apt
         )
       );
-      // Update statistics
-      setStatistics(prev => ({
-        ...prev,
-        pendingRequests: prev.pendingRequests - 1
-      }));
+      // Update statistics based on current appointment status
+      const currentAppointment = appointments.find(apt => apt._id === appointmentId);
+      setStatistics(prev => {
+        const newStats = { ...prev };
+        if (currentAppointment?.statut === 'en_attente') {
+          newStats.pendingRequests = prev.pendingRequests - 1;
+        } else if (currentAppointment?.statut === 'payé') {
+          newStats.paidAppointments = prev.paidAppointments - 1;
+        }
+        return newStats;
+      });
     } catch (error) {
       console.error('Error rejecting appointment:', error);
       alert('Error rejecting appointment');
@@ -242,6 +255,7 @@ const AvocatDashboard = () => {
       switch (status) {
         case 'confirmé': return '#10b981';
         case 'en_attente': return '#f59e0b';
+        case 'payé': return '#CFAE70';
         case 'refusé': return '#ef4444';
         default: return '#6b7280';
       }
@@ -251,6 +265,7 @@ const AvocatDashboard = () => {
       switch (status) {
         case 'confirmé': return 'Confirmé';
         case 'en_attente': return 'En attente';
+        case 'payé': return 'Paiement reçu';
         case 'refusé': return 'Refusé';
         default: return status;
       }
@@ -275,7 +290,9 @@ const AvocatDashboard = () => {
             </p>
           </div>
           <span 
-            className="status-badge"
+            className={`status-badge ${appointment.statut === 'confirmé' ? 'status-confirmed' : 
+                              appointment.statut === 'en_attente' ? 'status-pending' :
+                              appointment.statut === 'payé' ? 'status-paid' : 'status-refused'}`}
             style={{ backgroundColor: getStatusColor(appointment.statut) }}
           >
             {getStatusText(appointment.statut)}
@@ -322,6 +339,23 @@ const AvocatDashboard = () => {
             </button>
           </div>
         )}
+
+        {appointment.statut === 'payé' && (
+          <div className="appointment-actions">
+            <button 
+              className="confirm-paid-btn"
+              onClick={() => handleApproveAppointment(appointment._id)}
+            >
+              ✅ Confirm Appointment
+            </button>
+            <button 
+              className="reject-btn"
+              onClick={() => handleRejectAppointment(appointment._id)}
+            >
+              Refuser
+            </button>
+          </div>
+        )}
       </div>
     );
   };
@@ -337,6 +371,7 @@ const AvocatDashboard = () => {
     }
 
     const pendingAppointments = appointments.filter(a => a.statut === 'en_attente');
+    const paidAppointments = appointments.filter(a => a.statut === 'payé');
     const confirmedAppointments = appointments.filter(a => a.statut === 'confirmé');
     const rejectedAppointments = appointments.filter(a => a.statut === 'refusé');
 
@@ -364,6 +399,13 @@ const AvocatDashboard = () => {
             </div>
           </div>
           <div className="stat-card">
+            <div className="stat-icon">Paid</div>
+            <div className="stat-content">
+              <h3>{statistics.paidAppointments}</h3>
+              <p>Paid</p>
+            </div>
+          </div>
+          <div className="stat-card">
             <div className="stat-icon">Confirmed</div>
             <div className="stat-content">
               <h3>{statistics.confirmedAppointments}</h3>
@@ -387,6 +429,18 @@ const AvocatDashboard = () => {
             </h3>
             <div className="appointments-grid">
               {pendingAppointments.map(renderAppointmentCard)}
+            </div>
+          </div>
+        )}
+
+        {/* Paid Appointments */}
+        {paidAppointments.length > 0 && (
+          <div className="appointments-section">
+            <h3 className="section-title">
+              Paid Appointments ({paidAppointments.length})
+            </h3>
+            <div className="appointments-grid">
+              {paidAppointments.map(renderAppointmentCard)}
             </div>
           </div>
         )}
@@ -912,10 +966,14 @@ const AvocatDashboard = () => {
       </div>
 
       <style jsx>{`
+        /* Design system colors */
+        /* Navy: #1B263B, Charcoal: #2D2D2D, Gold: #CFAE70, Deep Green: #1D6A5E, White: #FFFFFF, Light Gray: #F4F4F4 */
+
         .dashboard-container {
-          background: #f8fafc;
+          background: #F4F4F4;
           min-height: 100vh;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Inter', 'Merriweather', -apple-system, BlinkMacSystemFont, sans-serif;
+          color: #2D2D2D;
         }
 
         .main-layout {
@@ -923,55 +981,60 @@ const AvocatDashboard = () => {
           min-height: calc(100vh - 80px);
         }
 
+        /* Sidebar uses the navy brand color to anchor the dashboard */
         .sidebar {
-          width: 280px;
-          background: white;
-          border-right: 1px solid #e5e7eb;
+          width: 300px;
+          background: #1B263B;
+          color: #FFFFFF;
           height: calc(100vh - 80px);
           position: fixed;
           left: 0;
           top: 80px;
           overflow-y: auto;
           padding: 0;
+          box-shadow: 0 6px 30px rgba(27,38,59,0.08);
         }
 
         .sidebar-header {
-          padding: 24px;
-          border-bottom: 1px solid #e5e7eb;
+          padding: 28px 20px;
+          border-bottom: 1px solid rgba(255,255,255,0.06);
           text-align: center;
         }
 
         .sidebar-title {
           font-size: 1.5rem;
-          font-weight: 700;
-          color: #1f2937;
-          margin: 0 0 4px 0;
+          font-weight: 800;
+          color: #FFFFFF;
+          margin: 0 0 6px 0;
+          font-family: 'Merriweather', serif;
         }
 
         .sidebar-subtitle {
-          color: #6b7280;
-          font-size: 14px;
+          color: rgba(255,255,255,0.85);
+          font-size: 13px;
           margin: 0;
+          font-weight: 600;
         }
 
         .user-profile {
-          padding: 24px;
-          border-bottom: 1px solid #e5e7eb;
+          padding: 24px 20px;
+          border-bottom: 1px solid rgba(255,255,255,0.04);
           text-align: center;
         }
 
         .profile-avatar {
-          width: 80px;
-          height: 80px;
+          width: 84px;
+          height: 84px;
           border-radius: 50%;
-          background: #6366f1;
+          background: linear-gradient(135deg, #CFAE70 0%, #1B263B 100%);
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 32px;
-          font-weight: bold;
-          color: white;
+          font-weight: 800;
+          color: #FFFFFF;
           margin: 0 auto 16px;
+          border: 3px solid rgba(255,255,255,0.12);
         }
 
         .profile-details {
@@ -979,76 +1042,73 @@ const AvocatDashboard = () => {
         }
 
         .profile-name {
-          font-size: 18px;
-          font-weight: 600;
-          color: #1f2937;
+          font-size: 16px;
+          font-weight: 700;
+          color: #FFFFFF;
           margin: 0 0 4px 0;
         }
 
         .profile-specialty {
-          font-size: 14px;
-          color: #6b7280;
-          margin: 0 0 12px 0;
+          font-size: 13px;
+          color: rgba(255,255,255,0.85);
+          margin: 0 0 8px 0;
         }
 
         .profile-status {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
-        }
-
-        .status-indicator {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
+          gap: 8px;
         }
 
         .status-indicator.verified {
-          background: #10b981;
+          background: #CFAE70;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
         }
 
         .status-text {
           font-size: 12px;
-          color: #10b981;
-          font-weight: 500;
+          color: #CFAE70;
+          font-weight: 700;
         }
 
         .nav-menu {
-          padding: 20px 0;
+          padding: 18px 0;
         }
 
         .nav-item {
           width: 100%;
-          padding: 16px 24px;
+          padding: 14px 22px;
           background: transparent;
           border: none;
-          color: #6b7280;
+          color: rgba(255,255,255,0.92);
           text-align: left;
           cursor: pointer;
-          font-size: 14px;
-          font-weight: 500;
+          font-size: 15px;
+          font-weight: 600;
           display: flex;
           align-items: center;
-          gap: 16px;
-          transition: all 0.2s ease;
-          border-left: 3px solid transparent;
+          gap: 12px;
+          transition: all 0.18s ease;
+          border-left: 4px solid transparent;
         }
 
         .nav-item:hover {
-          background: #f8fafc;
-          color: #374151;
+          background: rgba(255,255,255,0.02);
+          color: #CFAE70;
         }
 
         .nav-item.active {
-          background: #f0f9ff;
-          color: #0ea5e9;
-          border-left-color: #0ea5e9;
+          background: rgba(207,174,112,0.08);
+          color: #CFAE70;
+          border-left-color: #CFAE70;
         }
 
         .nav-text {
           flex: 1;
-          font-weight: 500;
+          font-weight: 600;
         }
 
         .sidebar-footer {
@@ -1056,640 +1116,173 @@ const AvocatDashboard = () => {
           bottom: 0;
           left: 0;
           right: 0;
-          padding: 20px;
-          border-top: 1px solid #e5e7eb;
-          background: white;
+          padding: 18px 20px;
+          border-top: 1px solid rgba(255,255,255,0.04);
+          background: transparent;
         }
 
         .signout-btn {
           width: 100%;
           padding: 12px 16px;
-          background: transparent;
+          background: #1D6A5E;
           border: none;
-          color: #6b7280;
+          color: #FFFFFF;
           text-align: left;
           cursor: pointer;
           font-size: 14px;
-          font-weight: 500;
+          font-weight: 700;
           display: flex;
           align-items: center;
           gap: 12px;
           border-radius: 8px;
-          transition: all 0.2s ease;
+          transition: background 0.18s ease;
         }
 
         .signout-btn:hover {
-          background: #f3f4f6;
-          color: #374151;
+          background: #155448;
         }
 
         .signout-text {
-          font-weight: 500;
+          font-weight: 700;
         }
 
+        /* Main content area */
         .content-area {
           flex: 1;
-          margin-left: 280px;
-          padding: 32px;
+          margin-left: 300px;
+          padding: 36px;
           overflow-y: auto;
           min-height: calc(100vh - 80px);
         }
 
-        .coming-soon {
-          text-align: center;
-          padding: 80px 20px;
-          color: #6b7280;
-          background: white;
-          border-radius: 12px;
-          margin-top: 24px;
-        }
-
-        .coming-soon-icon {
-          font-size: 4rem;
-          margin-bottom: 16px;
-          opacity: 0.5;
-        }
-
-        .coming-soon h3 {
-          font-size: 1.5rem;
-          font-weight: 600;
-          margin: 0 0 8px 0;
-          color: #374151;
-        }
-
-        .coming-soon p {
-          margin: 0;
-          font-size: 1rem;
-        }
-
-        .verification-container {
-          background: #f8fafc;
-          min-height: 100vh;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
-
-        .verification-card {
-          background: white;
-          border-radius: 12px;
-          padding: 60px;
-          text-align: center;
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-          max-width: 500px;
-          margin: 0 20px;
-        }
-
-        .verification-icon {
-          font-size: 4rem;
-          margin-bottom: 20px;
-        }
-
-        .verification-title {
-          color: #1f2937;
-          font-size: 2rem;
-          margin: 0 0 20px 0;
-        }
-
-        .verification-text {
-          color: #6b7280;
-          font-size: 1.1rem;
-          line-height: 1.6;
-          margin: 0 0 30px 0;
-        }
-
-        .verification-status {
-          background: #fef3c7;
-          color: #92400e;
-          border-radius: 8px;
-          padding: 12px 20px;
-          font-size: 14px;
-          font-weight: 500;
-        }
-
-        .loading-container {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          min-height: 400px;
-          color: #6b7280;
-        }
-
-        .loading-spinner {
-          width: 40px;
-          height: 40px;
-          border: 3px solid #e5e7eb;
-          border-top: 3px solid #3b82f6;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin-bottom: 16px;
-        }
-
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-
         .view-header {
-          margin-bottom: 32px;
+          margin-bottom: 28px;
         }
 
         .view-title {
           font-size: 2rem;
-          font-weight: 700;
-          color: #1f2937;
+          font-weight: 800;
+          color: #1B263B;
           margin: 0 0 8px 0;
+          font-family: 'Merriweather', serif;
         }
 
         .view-subtitle {
-          color: #6b7280;
-          font-size: 1.1rem;
+          color: #2D2D2D;
+          font-size: 1rem;
           margin: 0;
         }
 
         .stats-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 24px;
-          margin-bottom: 32px;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 20px;
+          margin-bottom: 28px;
         }
 
         .stat-card {
-          background: white;
+          background: #FFFFFF;
           border-radius: 12px;
-          padding: 24px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
+          padding: 20px;
+          box-shadow: 0 6px 18px rgba(27,38,59,0.06);
+          border: 1px solid #F4F4F4;
           display: flex;
           align-items: center;
-          gap: 16px;
-          transition: transform 0.2s ease;
+          gap: 12px;
+          transition: transform 0.18s ease;
         }
 
-        .stat-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
+        .stat-card:hover { transform: translateY(-4px); }
 
-        .stat-card.today {
-          background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-          color: white;
-          border: none;
-        }
+        .stat-icon { font-size: 1.4rem; opacity: 0.9; }
 
-        .stat-icon {
-          font-size: 2rem;
-          opacity: 0.8;
-        }
+        .stat-content h3 { font-size: 1.6rem; margin: 0; color: #1B263B; }
 
-        .stat-content h3 {
-          font-size: 2rem;
-          font-weight: 700;
-          margin: 0 0 4px 0;
-        }
+        .stat-content p { margin: 0; color: #6b7280; }
 
-        .stat-content p {
-          margin: 0;
-          font-size: 14px;
-          opacity: 0.8;
-        }
-
-        .appointments-section {
-          margin-bottom: 40px;
-        }
-
-        .section-title {
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 20px 0;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .appointments-grid {
-          display: grid;
-          gap: 20px;
-        }
+        .appointments-grid { display: grid; gap: 18px; }
 
         .appointment-card {
-          background: white;
+          background: #FFFFFF;
           border-radius: 12px;
-          padding: 24px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
-          transition: transform 0.2s ease;
+          padding: 20px;
+          box-shadow: 0 6px 20px rgba(27,38,59,0.05);
+          border: 1px solid #F4F4F4;
+          transition: transform 0.18s ease, border-color 0.18s ease;
         }
 
-        .appointment-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        .appointment-card:hover { transform: translateY(-4px); border-color: #CFAE70; }
+
+        .appointment-client-info h4 { font-size: 1.05rem; color: #2D2D2D; margin: 0 0 4px 0; }
+
+        .client-email { color: #6b7280; margin: 0; }
+
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; color: white; text-transform: uppercase; }
+
+        /* Status colors: confirmed=deep green, pending=gold, paid=gold, refused=red */
+        .status-confirmed { background: #1D6A5E; }
+        .status-pending { background: #CFAE70; color: #1B263B; }
+        .status-paid { background: #CFAE70; color: #1B263B; }
+        .status-refused { background: #ef4444; }
+
+        .appointment-details { display: flex; gap: 18px; margin-bottom: 12px; flex-wrap: wrap; color: #6b7280; }
+
+        .appointment-message { background: #f8faf9; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+
+        .appointment-actions { display: flex; gap: 12px; margin-top: 12px; }
+
+        .approve-btn, .reject-btn, .confirm-paid-btn {
+          padding: 10px 14px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.18s ease;
         }
 
-        .appointment-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          margin-bottom: 16px;
-        }
+        .approve-btn, .confirm-paid-btn { background: #1D6A5E; color: #FFFFFF; }
+        .approve-btn:hover, .confirm-paid-btn:hover { background: #155448; }
 
-        .appointment-client-info h4 {
-          font-size: 1.125rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 4px 0;
-        }
+        .reject-btn { background: #ef4444; color: #FFFFFF; }
+        .reject-btn:hover { background: #dc2626; }
 
-        .client-name {
-          font-size: 1.125rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 4px 0;
-        }
+        .empty-state { text-align: center; padding: 60px 20px; color: #6b7280; }
 
-        .client-email {
-          color: #6b7280;
-          font-size: 14px;
-          margin: 0;
-        }
+        /* Profile and forms */
+        .profile-section { background: #FFFFFF; border-radius: 12px; padding: 26px; box-shadow: 0 6px 18px rgba(27,38,59,0.04); border: 1px solid #F4F4F4; }
 
-        .status-badge {
-          padding: 4px 12px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
-          color: white;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
+        .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
 
-        .appointment-details {
-          display: flex;
-          gap: 24px;
-          margin-bottom: 16px;
-          flex-wrap: wrap;
-        }
+        .section-title { font-size:1.125rem; font-weight:700; color:#1B263B; margin:0; }
 
-        .appointment-detail {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: #6b7280;
-          font-size: 14px;
-        }
+        .edit-btn { background: #1D6A5E; color: #FFFFFF; border: none; padding: 8px 14px; border-radius: 8px; font-weight:700; cursor:pointer; }
+        .edit-btn:hover { background: #155448; }
 
-        .detail-icon {
-          font-weight: 600;
-          color: #6b7280;
-          min-width: 60px;
-        }
+        .form-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
 
-        .appointment-message {
-          background: #f9fafb;
-          padding: 12px;
-          border-radius: 8px;
-          margin-bottom: 16px;
-        }
+        .form-group label { font-weight: 700; color: #1B263B; margin-bottom:6px; font-size:14px; }
 
-        .appointment-message p {
-          margin: 0;
-          color: #374151;
-          font-size: 14px;
-        }
+        .form-input, .form-textarea { padding:12px; border:1px solid #F4F4F4; border-radius:10px; font-size:14px; color:#2D2D2D; background:#FFFFFF; }
+        .form-input:focus, .form-textarea:focus { outline:none; border-color:#1B263B; box-shadow:0 0 0 4px rgba(27,38,59,0.06); }
 
-        .appointment-actions {
-          display: flex;
-          gap: 12px;
-          margin-top: 16px;
-        }
+        .form-actions { display:flex; gap:12px; justify-content:flex-end; margin-top:16px; }
 
-        .approve-btn,
-        .reject-btn {
-          padding: 8px 16px;
-          border: none;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
+        .cancel-btn { padding:10px 18px; background:#1D6A5E; color:#FFFFFF; border:none; border-radius:8px; font-weight:700; cursor:pointer; }
+        .cancel-btn:hover { background:#155448; }
 
-        .approve-btn {
-          background: #10b981;
-          color: white;
-        }
+        .save-btn { padding:10px 18px; background:#CFAE70; color:#1B263B; border:none; border-radius:8px; font-weight:700; cursor:pointer; }
+        .save-btn:hover { background:#B8965C; }
 
-        .approve-btn:hover {
-          background: #059669;
-        }
+        .save-btn:disabled { background:#e6d9b5; cursor:not-allowed; }
 
-        .reject-btn {
-          background: #ef4444;
-          color: white;
-        }
+        .info-item label { font-weight:700; color:#6b7280; font-size:12px; text-transform:uppercase; margin-bottom:6px; }
+        .info-item p { color:#2D2D2D; font-size:14px; margin:0; padding:8px 0; }
 
-        .reject-btn:hover {
-          background: #dc2626;
-        }
+        .overview-card { background:#FFFFFF; border-radius:12px; padding:20px; box-shadow:0 6px 18px rgba(27,38,59,0.04); border:1px solid #F4F4F4; }
 
-        .empty-state {
-          text-align: center;
-          padding: 80px 20px;
-          color: #6b7280;
-        }
-
-        .empty-icon {
-          font-size: 4rem;
-          margin-bottom: 16px;
-          opacity: 0.5;
-        }
-
-        .empty-state h3 {
-          font-size: 1.5rem;
-          font-weight: 600;
-          margin: 0 0 8px 0;
-        }
-
-        .empty-state p {
-          margin: 0;
-        }
-
-        .profile-sections {
-          display: flex;
-          flex-direction: column;
-          gap: 32px;
-        }
-
-        .profile-section {
-          background: white;
-          border-radius: 12px;
-          padding: 32px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
-        }
-
-        .section-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 24px;
-          padding-bottom: 16px;
-          border-bottom: 1px solid #e5e7eb;
-        }
-
-        .section-header .section-title {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0;
-        }
-
-        .section-icon {
-          font-size: 1.25rem;
-        }
-
-        .edit-btn {
-          background: #3b82f6;
-          color: white;
-          border: none;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: background 0.2s ease;
-        }
-
-        .edit-btn:hover {
-          background: #2563eb;
-        }
-
-        .profile-form,
-        .password-form {
-          max-width: 100%;
-        }
-
-        .form-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 20px;
-          margin-bottom: 20px;
-        }
-
-        .form-group {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .form-group.full-width {
-          grid-column: 1 / -1;
-        }
-
-        .form-group label {
-          font-weight: 500;
-          color: #374151;
-          margin-bottom: 6px;
-          font-size: 14px;
-        }
-
-        .form-input,
-        .form-textarea {
-          padding: 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 8px;
-          font-size: 14px;
-          transition: border-color 0.2s ease;
-        }
-
-        .form-input:focus,
-        .form-textarea:focus {
-          outline: none;
-          border-color: #3b82f6;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-
-        .form-textarea {
-          resize: vertical;
-          min-height: 100px;
-        }
-
-        .form-actions {
-          display: flex;
-          gap: 12px;
-          justify-content: flex-end;
-          margin-top: 24px;
-        }
-
-        .cancel-btn,
-        .save-btn {
-          padding: 10px 20px;
-          border: none;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .cancel-btn {
-          background: #f3f4f6;
-          color: #374151;
-        }
-
-        .cancel-btn:hover {
-          background: #e5e7eb;
-        }
-
-        .save-btn {
-          background: #10b981;
-          color: white;
-        }
-
-        .save-btn:hover {
-          background: #059669;
-        }
-
-        .save-btn:disabled {
-          background: #9ca3af;
-          cursor: not-allowed;
-        }
-
-        .profile-display {
-          margin-top: 20px;
-        }
-
-        .profile-info-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 20px;
-        }
-
-        .info-item {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .info-item.full-width {
-          grid-column: 1 / -1;
-        }
-
-        .info-item label {
-          font-weight: 500;
-          color: #6b7280;
-          font-size: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          margin-bottom: 6px;
-        }
-
-        .info-item p {
-          color: #1f2937;
-          font-size: 14px;
-          margin: 0;
-          padding: 8px 0;
-        }
-
-        .stats-overview {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 24px;
-        }
-
-        .overview-card {
-          background: white;
-          border-radius: 12px;
-          padding: 32px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e5e7eb;
-        }
-
-        .overview-card h3 {
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0 0 24px 0;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .overview-stats {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
-
-        .overview-stat {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-
-        .stat-value {
-          font-size: 2rem;
-          font-weight: 700;
-          color: #1f2937;
-        }
-
-        .stat-label {
-          color: #6b7280;
-          font-size: 14px;
-        }
-
-        .performance-metrics {
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-        }
-
-        .metric {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 16px;
-          background: #f9fafb;
-          border-radius: 8px;
-        }
-
-        .metric-label {
-          color: #374151;
-          font-weight: 500;
-        }
-
-        .metric-value {
-          color: #1f2937;
-          font-weight: 700;
-          font-size: 1.125rem;
-        }
+        .stat-value { font-size:1.5rem; font-weight:800; color:#1B263B; }
 
         @media (max-width: 768px) {
-          .sidebar {
-            width: 100%;
-            height: auto;
-            position: static;
-          }
-          
-          .content-area {
-            margin-left: 0;
-          }
-          
-          .main-layout {
-            flex-direction: column;
-          }
-          
-          .form-grid {
-            grid-template-columns: 1fr;
-          }
-          
-          .stats-grid {
-            grid-template-columns: 1fr;
-          }
+          .sidebar { width: 100%; height: auto; position: static; }
+          .content-area { margin-left: 0; }
+          .main-layout { flex-direction: column; }
+          .form-grid { grid-template-columns: 1fr; }
+          .stats-grid { grid-template-columns: 1fr; }
         }
       `}</style>
     </div>

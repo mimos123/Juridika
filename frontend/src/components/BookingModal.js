@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { rendezVousAPI } from '../services/api';
+import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 
 const BookingModal = ({ avocat, open, onClose }) => {
@@ -46,6 +47,7 @@ const BookingModal = ({ avocat, open, onClose }) => {
       setBookingStatus('');
       setCurrentMonth(new Date());
       setAvailableSlots([]);
+      setLoadingSlots(false);
     }
   }, [open]);
 
@@ -65,8 +67,16 @@ const BookingModal = ({ avocat, open, onClose }) => {
         selectedDate
       });
       
-      // Fetch available slots from backend
-      rendezVousAPI.getAvailableSlots(avocat._id, dayOfWeek, selectedDate)
+      // Fetch available slots from backend with cache busting
+      const timestamp = Date.now(); // Add timestamp to avoid caching
+      api.get('/api/rendezvous/slots', { 
+        params: { 
+          avocatId: avocat._id, 
+          day: dayOfWeek, 
+          date: selectedDate,
+          _t: timestamp // Cache busting parameter
+        } 
+      })
         .then(response => {
           console.log('✅ Slots response:', response.data);
           if (response.data && Array.isArray(response.data)) {
@@ -271,7 +281,7 @@ const BookingModal = ({ avocat, open, onClose }) => {
                 <div className="time-slots">
                   {availableSlots.map((slot, index) => (
                     <button
-                      key={index}
+                      key={`${selectedDate}-${slot.startTime}`} // Unique key to force re-render
                       type="button"
                       className={`time-slot ${selectedTime === slot.startTime ? 'selected' : ''}`}
                       onClick={() => handleTimeSelect(slot.startTime)}

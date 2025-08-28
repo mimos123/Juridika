@@ -388,508 +388,88 @@ const LawyerListing = () => {
   <BookingModal avocat={selectedAvocat} open={bookingOpen} onClose={() => setBookingOpen(false)} />
 
       <style jsx>{`
+        :root {
+          --navy: #1B263B;
+          --charcoal: #2D2D2D;
+          --gold: #CFAE70;
+          --deep-green: #1D6A5E;
+          --white: #FFFFFF;
+          --light-gray: #F4F4F4;
+        }
+
         .lawyer-listing {
           min-height: 100vh;
-          background: #edfffe;
-          background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          overflow-x: hidden; /* Prevent horizontal overflow */
-          scroll-behavior: smooth;
+          background: var(--light-gray);
+          font-family: 'Inter', 'Merriweather', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          overflow-x: hidden;
         }
 
-        .container {
-          max-width: 1200px;
-          margin: 0 auto;
-          width: 100%;
-          padding: 0 20px;
-        }
+        .container { max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 20px; }
 
-        .header-section {
-          padding: 20px;
-          color: white;
-        }
+        .header-section { background: var(--navy); padding: 28px 0; color: var(--white); }
+        .header-content { text-align: center; margin: 24px 0; }
+        .page-title { font-size: 2.5rem; font-weight: 800; color: var(--gold); margin: 0 0 8px; font-family: 'Merriweather', serif; }
+        .page-subtitle { color: rgba(255,255,255,0.9); margin: 0; font-weight: 600; }
 
-        .header-content {
-         text-shadow: 0px 0px 8px rgba(0, 0, 0, 0.8);
-        margin-top: 50px;
-        margin-bottom: 30px;
-          text-align: center;
-        }
-
-        .page-title {
-          font-size: 2.5rem;
-          font-weight: 700;
-          margin-bottom: 15px;
-          line-height: 1.2;
-        }
-
-        .page-subtitle {
-          font-size: 1.1rem;
-          color: rgba(255, 255, 255, 0.9);
-          margin: 0;
-        }
-
-        .main-content {
-          flex: 1;
-          padding: 0;
-          position: relative;
-          min-height: 100vh;
-        }
-
-        .container {
-          max-width: 1200px;
-          margin: 0 auto;
-          width: 100%;
-          padding: 0 20px;
-        }
-
-        .content-layout {
-          display: flex;
-          min-height: calc(100vh - 200px);
-          gap: 20px;
-          position: relative;
-          align-items: flex-start;
-        }
+        .content-layout { display:flex; gap:20px; align-items:flex-start; padding: 30px 0; }
 
         .filter-sidebar {
-          width: 320px;
-          flex-shrink: 0;
-          background: white;
-          border: 1px solid #e2e8f0;
-          padding: 30px 25px;
-          position: sticky;
-          top: 20px;
-          height: fit-content;
-          max-height: calc(100vh - 40px);
-          overflow-y: auto;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-          z-index: 100;
-          border-radius: 12px;
-          transition: all 0.3s ease;
-          align-self: flex-start;
+          width: 320px; background: var(--white); border: 1px solid var(--light-gray); padding: 28px; position: sticky; top: 20px; border-radius: 12px; box-shadow: 0 8px 30px rgba(27,38,59,0.06);
         }
 
-        .filter-sidebar::-webkit-scrollbar {
-          width: 6px;
-        }
+        .sidebar-header h3 { font-size:1.2rem; font-weight:800; color:var(--navy); margin:0 0 12px 0; }
+        .field-label { color: var(--navy); font-weight:700; margin-bottom:6px; }
 
-        .filter-sidebar::-webkit-scrollbar-track {
-          background: #f1f5f9;
-          border-radius: 3px;
-        }
+        .search-input, .search-select { width:100%; padding:14px 16px; border:1px solid var(--light-gray); border-radius:10px; background:var(--white); color:var(--charcoal); font-size:15px; }
+        .search-input:focus, .search-select:focus { outline:none; border-color:var(--navy); box-shadow:0 0 0 6px rgba(27,38,59,0.04); }
 
-        .filter-sidebar::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
-          border-radius: 3px;
-        }
+        .search-actions { display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+        .search-button { background:var(--gold); color:var(--navy); padding:12px; border-radius:10px; border:none; font-weight:800; cursor:pointer; }
+        .search-button:hover { background:#B8965C; }
+        .clear-button { background:var(--deep-green); color:var(--white); padding:12px; border-radius:10px; border:none; font-weight:800; }
+        .clear-button:hover { background:#155448; }
 
-        .filter-sidebar::-webkit-scrollbar-thumb:hover {
-          background: #94a3b8;
-        }
+        .back-button { background:var(--light-gray); color:var(--charcoal); padding:10px; border-radius:8px; border:1px solid #e8e8e8; width:100%; }
 
-        .sidebar-header {
-          margin-bottom: 25px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid #e2e8f0;
-        }
+        .results-content { flex:1; background:var(--white); padding:28px; border-radius:12px; box-shadow:0 8px 30px rgba(27,38,59,0.04); min-height: 60vh; }
 
-        .sidebar-header h3 {
-          font-size: 1.3rem;
-          font-weight: 600;
-          color: #1e40af;
-          margin: 0 0 15px 0;
-        }
+        .results-header h4 { margin:0 0 12px 0; color:var(--charcoal); font-weight:700; }
 
-        .search-form {
-          background: transparent;
-          border-radius: 0;
-          padding: 0;
-          border: none;
-        }
+        .lawyers-list { display:flex; flex-direction:column; gap:18px; }
 
-        .search-column {
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-        }
+        .lawyer-card { background:var(--white); border-radius:14px; padding:22px; border:1px solid var(--light-gray); box-shadow:0 6px 20px rgba(27,38,59,0.04); transition:transform .18s ease, box-shadow .18s ease; }
+        .lawyer-card:hover { transform:translateY(-4px); box-shadow:0 16px 40px rgba(27,38,59,0.08); border-color:var(--gold); }
 
-        .search-field {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
+        .lawyer-header { display:flex; gap:18px; align-items:flex-start; }
+        .lawyer-avatar { width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,var(--navy),var(--charcoal)); display:flex; align-items:center; justify-content:center; color:var(--white); font-weight:800; font-size:20px; border:3px solid var(--gold); }
+        .avatar-image { width:100%; height:100%; object-fit:cover; border-radius:50%; }
 
-        .field-label {
-          font-size: 14px;
-          font-weight: 600;
-          color: #374151;
-          margin: 0;
-        }
+        .lawyer-name { font-size:1.25rem; color:var(--navy); font-weight:800; margin:0; }
+        .lawyer-specialty { color:var(--gold); font-weight:700; margin:6px 0; }
+        .lawyer-location { color:var(--deep-green); font-weight:700; }
 
-        .search-input, .search-select {
-          width: 100%;
-          padding: 12px 16px;
-          border: 2px solid #e2e8f0;
-          border-radius: 8px;
-          font-size: 14px;
-          background: white;
-          color: #2d3748;
-          outline: none;
-          transition: border-color 0.3s ease;
-        }
+        .verified-badge { position:absolute; top:8px; right:8px; background:var(--deep-green); color:var(--white); width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; }
 
-        .search-input:focus, .search-select:focus {
-          border-color: #3182ce;
-          box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
-        }
+        .lawyer-details { display:flex; justify-content:space-between; gap:20px; align-items:center; margin-top:14px; flex-wrap:wrap; }
+        .contact-info { color:var(--charcoal); margin:4px 0; }
 
-        .search-input::placeholder {
-          color: #a0aec0;
-        }
+        .lawyer-actions { display:flex; gap:12px; }
+        .contact-btn { background:var(--gold); color:var(--navy); padding:10px 14px; border-radius:10px; border:none; font-weight:800; }
+        .contact-btn:hover { background:#B8965C; }
+        .profile-btn { background:transparent; color:var(--navy); border:2px solid var(--navy); padding:10px 14px; border-radius:10px; font-weight:700; }
+        .profile-btn:hover { background:var(--navy); color:var(--white); }
 
-        .search-actions {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          margin-top: 10px;
-        }
+        .error-message { background:#fff6f0; border:1px solid #ffd9c2; padding:16px; border-radius:8px; color:#9b2c00; }
 
-        .search-button, .clear-button {
-          width: 100%;
-          padding: 12px 20px;
-          border: none;
-          border-radius: 8px;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          text-align: center;
-        }
+        .loading, .no-results { text-align:center; padding:60px; color:var(--charcoal); }
 
-        .search-button {
-          background: #3182ce;
-          color: white;
-        }
-
-        .search-button:hover {
-          background: #2c5aa0;
-        }
-
-        .clear-button {
-          background: #6b7280;
-          color: white;
-        }
-
-        .clear-button:hover {
-          background: #4b5563;
-        }
-
-        .back-button {
-          background: #f3f4f6;
-          color: #374151;
-          border: 1px solid #d1d5db;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 13px;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          width: 100%;
-        }
-
-        .back-button:hover {
-          background: #e5e7eb;
-        }
-
-        .results-content {
-          flex: 1;
-          padding: 30px;
-          background: #f8fafc;
-          min-height: 100vh;
-        }
-
-        .results-header {
-          margin-bottom: 25px;
-        }
-
-        .results-header h2 {
-          color: #1e40af;
-          font-size: 1.8rem;
-          font-weight: 600;
-          margin: 0;
-        }
-
-        .lawyers-list {
-            width: 100%;
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-        }
-
-        .lawyer-card {
-          background: white;
-          border-radius: 12px;
-          padding: 25px;
-          box-shadow: 0 4px 15px rgba(49, 130, 206, 0.08);
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-          border: 1px solid rgba(49, 130, 206, 0.1);
-          width: 100%;
-        }
-
-        .lawyer-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 32px rgba(49, 130, 206, 0.15);
-        }
-
-        .lawyer-content {
-          width: 100%;
-        }
-
-        .lawyer-header {
-          display: flex;
-          align-items: flex-start;
-          gap: 20px;
-          margin-bottom: 20px;
-          position: relative;
-        }
-
-        .lawyer-avatar {
-          width: 60px;
-          height: 60px;
-          background: linear-gradient(135deg, #3182ce, #2b77cb);
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: white;
-          font-size: 24px;
-          font-weight: 600;
-          flex-shrink: 0;
-          overflow: hidden;
-        }
-
-        .avatar-image {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          border-radius: 50%;
-        }
-
-        .lawyer-info {
-          flex: 1;
-        }
-
-        .lawyer-name {
-          font-size: 1.4rem;
-          font-weight: 600;
-          color: #1e40af;
-          margin: 0 0 8px 0;
-        }
-
-        .lawyer-specialty {
-          color: #3182ce;
-          font-weight: 500;
-          margin: 0 0 5px 0;
-          font-size: 16px;
-        }
-
-        .lawyer-location {
-          color: #64748b;
-          font-size: 14px;
-          margin: 0;
-        }
-
-        .verified-badge {
-          background: #1d4ed8;
-          color: white;
-          width: 25px;
-          height: 25px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 12px;
-          font-weight: bold;
-          position: absolute;
-          top: 0;
-          right: 0;
-        }
-
-        .lawyer-details {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          gap: 20px;
-          flex-wrap: wrap;
-        }
-
-        .lawyer-contact {
-          flex: 1;
-        }
-
-        .contact-info {
-          font-size: 14px;
-          color: #475569;
-          margin: 5px 0;
-        }
-
-        .availability-info {
-          margin-top: 10px;
-        }
-
-        .available-day {
-          display: inline-block;
-          background: #e6f3ff;
-          color: #1e40af;
-          padding: 3px 8px;
-          border-radius: 4px;
-          font-size: 11px;
-          margin: 2px 6px 2px 0;
-          font-weight: 500;
-        }
-
-        .lawyer-actions {
-          display: flex;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .contact-btn, .profile-btn {
-          padding: 12px 20px;
-          border: none;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          white-space: nowrap;
-        }
-
-        .contact-btn {
-          background: #3182ce;
-          color: white;
-        }
-
-        .contact-btn:hover {
-          background: #2c5aa0;
-        }
-
-        .profile-btn {
-          background: transparent;
-          color: #3182ce;
-          border: 1px solid #3182ce;
-        }
-
-        .profile-btn:hover {
-          background: #3182ce;
-          color: white;
-        }
-
-        .error-message {
-          background: #fee2e2;
-          border: 1px solid #fca5a5;
-          border-radius: 8px;
-          padding: 20px;
-          margin: 20px 0;
-          color: #dc2626;
-        }
-
-        .error-message h3 {
-          margin: 0 0 10px 0;
-          color: #dc2626;
-        }
-
-        .error-message p {
-          margin: 10px 0;
-          line-height: 1.5;
-        }
-
-        .debug-info {
-          background: #f3f4f6;
-          padding: 10px;
-          border-radius: 4px;
-          font-size: 12px;
-          color: #374151;
-          font-family: monospace;
-        }
-
-        .retry-button {
-          background: #3182ce;
-          color: white;
-          border: none;
-          padding: 10px 20px;
-          border-radius: 6px;
-          cursor: pointer;
-          margin-top: 10px;
-        }
-
-        .retry-button:hover {
-          background: #2563eb;
-        }
-
-        .loading {
-          text-align: center;
-          padding: 60px;
-          font-size: 1.2rem;
-          color: #64748b;
-        }
-
-        .no-results {
-          text-align: center;
-          padding: 60px;
-          color: #64748b;
-        }
-
-        .no-results h3 {
-          font-size: 1.5rem;
-          margin-bottom: 10px;
-          color: #475569;
-        }
-
-        @media (max-width: 768px) {
-          .page-title {
-            font-size: 2rem;
-          }
-
-          .content-layout {
-            flex-direction: column;
-          }
-
-          .filter-sidebar {
-            width: 100%;
-            position: static;
-            min-height: auto;
-            border-right: none;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 20px;
-          }
-
-          .search-actions {
-            flex-direction: row;
-            gap: 10px;
-          }
-
-          .search-button, .clear-button {
-            flex: 1;
-          }
-
-          .results-content {
-          width: 100%;
-            padding: 20px;
-          }
-
-          .lawyer-header {
-            flex-direction: column;
-            text-align: center;
-          }
-
-          .lawyer-details {
-            flex-direction: column;
-            align-items: stretch;
-          }
-
-          .lawyer-actions {
-            justify-content: center;
-          }
+        @media (max-width:768px) {
+          .content-layout { flex-direction:column; }
+          .filter-sidebar { width:100%; position:static; }
+          .results-content { margin-top:12px; }
+          .lawyer-header { flex-direction:column; align-items:center; text-align:center; }
+          .lawyer-details { flex-direction:column; align-items:center; }
+          .lawyer-actions { justify-content:center; }
         }
       `}</style>
     </div>

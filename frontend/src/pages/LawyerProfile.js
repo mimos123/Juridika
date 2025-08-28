@@ -316,547 +316,60 @@ const LawyerProfile = () => {
             <Footer />
 
             <style jsx>{`
-                .lawyer-profile {
-                    min-height: 100vh;
-                    background: #edfffe;
-                    background: linear-gradient(106deg,rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
-                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-                }
+                :root { --navy:#1B263B; --charcoal:#2D2D2D; --gold:#CFAE70; --deep-green:#1D6A5E; --white:#FFFFFF; --light:#F4F4F4 }
 
-                .container {
-                    max-width: 1200px;
-                    margin: 0 auto;
-                    padding: 0 20px;
-                }
+                .lawyer-profile { min-height:100vh; background:var(--light); font-family:'Inter','Merriweather',sans-serif; color:var(--charcoal); }
+                .container { max-width:1200px; margin:0 auto; padding:0 20px; }
 
-                .loading-container, .error-container {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    min-height: 60vh;
-                    flex-direction: column;
-                }
+                .breadcrumb { background: rgba(255,255,255,0.95); padding:12px 0; border-bottom:2px solid var(--gold); }
+                .breadcrumb-link { color:var(--navy); font-weight:700; cursor:pointer; }
+                .breadcrumb-link:hover { color:var(--gold); }
 
-                .loading {
-                    font-size: 1.2rem;
-                    color: #64748b;
-                }
+                .profile-header { width:100%; background:var(--white); padding:36px 0; border-bottom:2px solid var(--gold); box-shadow:0 6px 30px rgba(27,38,59,0.06); }
+                .header-content { display:flex; gap:30px; align-items:center; }
+                .lawyer-main-info { display:flex; gap:28px; align-items:center; width:100%; }
 
-                .error-container h2 {
-                    color: #dc2626;
-                    margin-bottom: 15px;
-                }
+                .lawyer-avatar-large { width:120px; height:120px; border-radius:50%; background:linear-gradient(135deg,var(--navy),var(--charcoal)); display:flex; align-items:center; justify-content:center; color:var(--white); font-size:44px; font-weight:800; border:4px solid var(--gold); box-shadow:0 12px 30px rgba(27,38,59,0.12); }
+                .verified-badge-large { position:absolute; bottom:6px; right:6px; background:var(--deep-green); color:var(--white); width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; border:2px solid var(--white); }
 
-                .error-container p {
-                    margin-bottom: 15px;
-                    color: #374151;
-                }
+                .lawyer-name-large { font-size:2.25rem; font-weight:800; color:var(--navy); margin:0; font-family:'Merriweather',serif; }
+                .lawyer-specialty-large { color:var(--gold); font-weight:700; margin:6px 0; }
+                .lawyer-location-large { color:var(--charcoal); font-weight:600; }
 
-                .debug-info {
-                    background: #f3f4f6;
-                    padding: 15px;
-                    border-radius: 6px;
-                    font-size: 12px;
-                    color: #374151;
-                    font-family: monospace;
-                    margin: 15px 0;
-                    border: 1px solid #e5e7eb;
-                }
+                .main-content { padding:36px 0; }
+                .content-grid { display:grid; grid-template-columns:2fr 1fr; gap:36px; }
 
-                .error-actions {
-                    display: flex;
-                    gap: 15px;
-                    margin-top: 20px;
-                    flex-wrap: wrap;
-                }
+                .info-section { background:var(--white); padding:24px; border-radius:12px; border:1px solid var(--light); box-shadow:0 8px 30px rgba(27,38,59,0.04); }
+                .info-section h2 { font-size:1.4rem; color:var(--navy); margin:0 0 18px; padding-bottom:12px; border-bottom:2px solid var(--gold); }
 
-                .back-btn, .retry-btn {
-                    padding: 12px 24px;
-                    border: none;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    font-size: 14px;
-                    font-weight: 500;
-                    transition: all 0.3s ease;
-                }
+                .contact-item { display:flex; gap:18px; align-items:center; padding:14px; background:var(--light); border-radius:10px; border:1px solid var(--gold); }
+                .contact-icon { width:48px; height:48px; border-radius:50%; background:var(--navy); color:var(--white); display:flex; align-items:center; justify-content:center; }
+                .contact-label { font-weight:700; color:var(--charcoal); }
+                .contact-value { color:var(--navy); font-weight:800; }
+                .contact-action { background:var(--gold); color:var(--navy); padding:10px 16px; border-radius:10px; border:none; font-weight:800; }
+                .contact-action:hover { background:#B8965C; }
 
-                .back-btn {
-                    background: #3182ce;
-                    color: white;
-                }
+                .detail-item { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(207,174,112,0.12); }
+                .detail-label { font-weight:700; color:var(--navy); }
+                .detail-value { color:var(--charcoal); font-weight:600; }
 
-                .back-btn:hover {
-                    background: #2563eb;
-                }
+                .language-tag-large { background:var(--light); color:var(--navy); padding:6px 10px; border-radius:999px; border:1px solid var(--gold); font-weight:700; }
 
-                .retry-btn {
-                    background: #059669;
-                    color: white;
-                }
+                .appointment-section, .map-section { background:var(--white); padding:18px; border-radius:12px; border:1px solid var(--light); box-shadow:0 8px 24px rgba(27,38,59,0.04); }
+                .appointment-content p { color:var(--charcoal); }
+                .book-appointment-btn { width:100%; background:var(--gold); color:var(--navy); padding:14px; border-radius:12px; border:none; font-weight:800; box-shadow:0 8px 24px rgba(207,174,112,0.2); }
+                .book-appointment-btn:hover { background:#B8965C; transform:translateY(-2px); }
 
-                .retry-btn:hover {
-                    background: #047857;
-                }
+                .quick-actions button { padding:12px; border-radius:10px; font-weight:700; }
+                .back-to-search { background:var(--charcoal); color:var(--white); }
+                .contact-lawyer { background:var(--deep-green); color:var(--white); }
 
-                .breadcrumb {
-                    background: rgba(255, 255, 255, 0.9);
-                    padding: 15px 0;
-                    border-bottom: 1px solid #e2e8f0;
-                    font-size: 14px;
-                }
+                .bio-content, .availability-schedule { background:var(--light); padding:14px; border-radius:8px; border:1px solid var(--gold); }
 
-                .breadcrumb-link {
-                    color: #3182ce;
-                    cursor: pointer;
-                    text-decoration: none;
-                }
-
-                .breadcrumb-link:hover {
-                    text-decoration: underline;
-                }
-
-                .breadcrumb-separator {
-                    margin: 0 8px;
-                    color: #64748b;
-                }
-
-                .breadcrumb-current {
-                    color: #374151;
-                    font-weight: 500;
-                }
-
-                .profile-header {
-                    width: 100%;
-                    background: white;
-                    padding: 40px 0;
-                    border-bottom: 1px solid #e2e8f0;
-                }
-
-                .header-content {
-                    display: flex;
-                    align-items: center;
-                    gap: 30px;
-                }
-
-                .lawyer-main-info {
-                
-                    display: flex;
-                    align-items: center;
-                    gap: 30px;
-                    width: 70%;
-                }
-
-                .lawyer-avatar-large {
-                    width: 120px;
-                    height: 120px;
-                    background: linear-gradient(135deg, #3182ce, #2b77cb);
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    color: white;
-                    font-size: 48px;
-                    font-weight: 600;
-                    flex-shrink: 0;
-                    overflow: hidden;
-                    position: relative;
-                    box-shadow: 0 8px 25px rgba(49, 130, 206, 0.3);
-                }
-
-                .avatar-image-large {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                    border-radius: 50%;
-                }
-
-                .verified-badge-large {
-                    position: absolute;
-                    bottom: 5px;
-                    right: 5px;
-                    background: #059669;
-                    color: white;
-                    width: 30px;
-                    height: 30px;
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 14px;
-                    font-weight: bold;
-                    border: 3px solid white;
-                }
-
-                .lawyer-header-info {
-                    flex: 1;
-                }
-
-                .lawyer-name-large {
-                    font-size: 2.5rem;
-                    font-weight: 700;
-                    color: #1e40af;
-                    margin: 0 0 10px 0;
-                    display: flex;
-                    align-items: center;
-                    gap: 15px;
-                }
-
-                .verified-text {
-                    background: #059669;
-                    color: white;
-                    padding: 4px 12px;
-                    border-radius: 20px;
-                    font-size: 14px;
-                    font-weight: 500;
-                }
-
-                .lawyer-specialty-large {
-                    font-size: 1.3rem;
-                    color: #3182ce;
-                    font-weight: 600;
-                    margin: 0 0 8px 0;
-                }
-
-                .lawyer-location-large {
-                    font-size: 1.1rem;
-                    color: #64748b;
-                    margin: 0 0 15px 0;
-                }
-
-                .experience-badge-large {
-                    background: #f0f9ff;
-                    color: #1e40af;
-                    padding: 8px 16px;
-                    border-radius: 25px;
-                    font-size: 14px;
-                    font-weight: 600;
-                    border: 2px solid #e0f2fe;
-                }
-
-                .main-content {
-                    padding: 40px 0;
-                }
-
-                .content-grid {
-                    display: grid;
-                    grid-template-columns: 2fr 1fr;
-                    gap: 40px;
-                }
-
-                .info-section {
-                    background: white;
-                    border-radius: 16px;
-                    padding: 30px;
-                    margin-bottom: 30px;
-                    box-shadow: 0 4px 15px rgba(49, 130, 206, 0.08);
-                    border: 1px solid rgba(49, 130, 206, 0.1);
-                }
-
-                .info-section h2 {
-                    font-size: 1.5rem;
-                    font-weight: 600;
-                    color: #1e40af;
-                    margin: 0 0 25px 0;
-                    padding-bottom: 15px;
-                    border-bottom: 2px solid #f1f5f9;
-                }
-
-                .contact-details {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 20px;
-                }
-
-                .contact-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 20px;
-                    padding: 20px;
-                    background: #f8fafc;
-                    border-radius: 12px;
-                    border: 1px solid #e2e8f0;
-                }
-
-                .contact-icon {
-                    width: 50px;
-                    height: 50px;
-                    background: #3182ce;
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 20px;
-                    flex-shrink: 0;
-                }
-
-                .contact-content {
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 5px;
-                }
-
-                .contact-label {
-                    font-size: 14px;
-                    color: #64748b;
-                    font-weight: 500;
-                }
-
-                .contact-value {
-                    font-size: 16px;
-                    color: #1e293b;
-                    font-weight: 600;
-                }
-
-                .contact-action {
-                    padding: 10px 20px;
-                    background: #3182ce;
-                    color: white;
-                    border: none;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    font-size: 14px;
-                    font-weight: 500;
-                    transition: background 0.3s ease;
-                }
-
-                .contact-action:hover {
-                    background: #2563eb;
-                }
-
-                .professional-details {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 20px;
-                }
-
-                .detail-item {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: flex-start;
-                    padding: 15px 0;
-                    border-bottom: 1px solid #f1f5f9;
-                }
-
-                .detail-item:last-child {
-                    border-bottom: none;
-                }
-
-                .detail-label {
-                    font-weight: 600;
-                    color: #374151;
-                    min-width: 150px;
-                }
-
-                .detail-value {
-                    color: #1e293b;
-                    text-align: right;
-                    flex: 1;
-                }
-
-                .languages-container {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 8px;
-                    justify-content: flex-end;
-                }
-
-                .language-tag-large {
-                    background: #e0f2fe;
-                    color: #1e40af;
-                    padding: 6px 12px;
-                    border-radius: 20px;
-                    font-size: 13px;
-                    font-weight: 500;
-                    border: 1px solid #bae6fd;
-                }
-
-                .availability-schedule {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 12px;
-                }
-
-                .schedule-item {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    padding: 15px 20px;
-                    background: #f0f9ff;
-                    border-radius: 8px;
-                    border: 1px solid #e0f2fe;
-                }
-
-                .schedule-day {
-                    font-weight: 600;
-                    color: #1e40af;
-                }
-
-                .schedule-time {
-                    color: #374151;
-                    font-weight: 500;
-                }
-
-                .bio-content {
-                    background: #f8fafc;
-                    padding: 20px;
-                    border-radius: 8px;
-                    border: 1px solid #e2e8f0;
-                }
-
-                .bio-content p {
-                    color: #374151;
-                    line-height: 1.6;
-                    margin: 0;
-                    font-size: 15px;
-                }
-
-                .sidebar-info {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 25px;
-                }
-
-                .map-section, .appointment-section {
-                    background: white;
-                    border-radius: 16px;
-                    padding: 25px;
-                    box-shadow: 0 4px 15px rgba(49, 130, 206, 0.08);
-                    border: 1px solid rgba(49, 130, 206, 0.1);
-                }
-
-                .map-section h3, .appointment-section h3 {
-                    font-size: 1.2rem;
-                    font-weight: 600;
-                    color: #1e40af;
-                    margin: 0 0 20px 0;
-                }
-
-                .appointment-content {
-                    text-align: center;
-                }
-
-                .appointment-content p {
-                    color: #64748b;
-                    margin: 0 0 20px 0;
-                    font-size: 15px;
-                }
-
-                .book-appointment-btn {
-                    width: 100%;
-                    padding: 18px 24px;
-                    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-                    color: white;
-                    border: none;
-                    border-radius: 12px;
-                    font-size: 16px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    box-shadow: 0 4px 16px rgba(5, 150, 105, 0.3);
-                }
-
-                .book-appointment-btn:hover {
-                    background: linear-gradient(135deg, #047857 0%, #065f46 100%);
-                    transform: translateY(-2px);
-                    box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4);
-                }
-
-                .map-placeholder {
-                    width: 100%;
-                    height: 200px;
-                    background: #f1f5f9;
-                    border-radius: 8px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    border: 2px dashed #cbd5e1;
-                }
-
-                .map-content {
-                    text-align: center;
-                    color: #64748b;
-                }
-
-                .coordinates {
-                    font-size: 14px;
-                    color: #3182ce;
-                    cursor: pointer;
-                    margin-top: 8px;
-                }
-
-                .quick-actions {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 15px;
-                }
-
-                .back-to-search, .contact-lawyer {
-                    width: 100%;
-                    padding: 15px 20px;
-                    border: none;
-                    border-radius: 8px;
-                    font-size: 14px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                }
-
-                .back-to-search {
-                    background: #6b7280;
-                    color: white;
-                }
-
-                .back-to-search:hover {
-                    background: #4b5563;
-                }
-
-                .contact-lawyer {
-                    background: #059669;
-                    color: white;
-                }
-
-                .contact-lawyer:hover {
-                    background: #047857;
-                }
-
-                @media (max-width: 768px) {
-                    .content-grid {
-                        grid-template-columns: 1fr;
-                        gap: 25px;
-                    }
-
-                    .lawyer-main-info {
-                        flex-direction: column;
-                        text-align: center;
-                        gap: 20px;
-                    }
-
-                    .lawyer-name-large {
-                        font-size: 2rem;
-                        flex-direction: column;
-                        gap: 10px;
-                    }
-
-                    .contact-item {
-                        flex-direction: column;
-                        text-align: center;
-                        gap: 15px;
-                    }
-
-                    .detail-item {
-                        flex-direction: column;
-                        align-items: flex-start;
-                        gap: 8px;
-                    }
-
-                    .detail-value {
-                        text-align: left;
-                    }
-
-                    .languages-container {
-                        justify-content: flex-start;
-                    }
+                @media (max-width:768px) {
+                    .content-grid { grid-template-columns:1fr; }
+                    .header-content { flex-direction:column; text-align:center; gap:16px; }
+                    .lawyer-name-large { font-size:1.6rem; }
                 }
             `}</style>
         </div>

@@ -329,7 +329,7 @@ const Navbar = () => {
           width: 26px;
           height: 3px;
           margin: 4px 0;
-          background: #667eea;
+          background: #CFAE70;
           border-radius: 2px;
           transition: 0.3s;
         }
@@ -356,8 +356,8 @@ const Navbar = () => {
             top: 60px;
             left: 0;
             width: 100vw;
-            background: #fff;
-            box-shadow: 0 8px 24px 0 rgba(31,38,135,0.10);
+            background: #1B263B;
+            box-shadow: 0 8px 24px 0 rgba(27, 38, 59, 0.3);
             border-radius: 0 0 18px 18px;
             flex-direction: column;
             align-items: stretch;
@@ -380,6 +380,7 @@ const Navbar = () => {
             border-radius: 0;
             font-size: 1.12rem;
             text-align: center;
+            color: #FFFFFF;
           }
           .nav-actions {
             flex-direction: column;
@@ -423,17 +424,17 @@ const Navbar = () => {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          background: transparent;
+          background: #1B263B;
           backdrop-filter: blur(10px);
-          box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+          box-shadow: 0 15px 30px rgba(27, 38, 59, 0.3);
           border-radius: 3px;
-          border: 1.5px solid #e9ecef;
+          border: 1.5px solid #CFAE70;
           padding: 0 32px;
           position: sticky;
         
         }
         .nav-logo {
-          color: #667eea;
+          color: #CFAE70;
           font-size: 1.35rem;
           font-weight: 700;
           letter-spacing: 0.5px;
@@ -461,7 +462,7 @@ const Navbar = () => {
           background-color: transparent;
           border: none;
           border-radius: 16px;
-          color: #667eea;
+          color: #FFFFFF;
           font-size: 11px;
           font-weight: bold;
           padding: 10px 35px;
@@ -471,12 +472,12 @@ const Navbar = () => {
           cursor: pointer;
         }
         .nav-link:hover {
-          background: #f8f9fa;
-          color: #5a6fd8;
-          border: 1px solid #5a6fd8;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            transform: scale(1.05);
+          background: #CFAE70;
+          color: #1B263B;
+          border: 1px solid #CFAE70;
+          box-shadow: 0 2px 4px rgba(207, 174, 112, 0.3);
+          border-radius: 8px;
+          transform: scale(1.05);
         }
         .nav-actions {
           display: flex;
@@ -488,7 +489,7 @@ const Navbar = () => {
         background-color: transparent;
           border: none;
           border-radius: 16px;
-          color: #667eea;
+          color: #FFFFFF;
           font-size: 11px;
           font-weight: bold;
           padding: 10px 35px;
@@ -498,16 +499,17 @@ const Navbar = () => {
           cursor: pointer;
         }
         .ghost-button:hover {
-          background-color: white;
-          border: 1px solid #667eea;
+          background-color: #CFAE70;
+          color: #1B263B;
+          border: 1px solid #CFAE70;
           transform: scale(1.05);
         }
         
         .translate-button {
-          background: linear-gradient(135deg, #667eea, #764ba2);
+          background: #CFAE70;
           border: none;
           border-radius: 20px;
-          color: white;
+          color: #1B263B;
           font-size: 11px;
           font-weight: bold;
           padding: 8px 16px;
@@ -518,16 +520,16 @@ const Navbar = () => {
           display: flex;
           align-items: center;
           gap: 6px;
-          box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+          box-shadow: 0 2px 8px rgba(207, 174, 112, 0.3);
           min-width: 80px;
           justify-content: center;
           position: relative;
         }
         
         .translate-button:hover {
-          background: linear-gradient(135deg, #5a6fd8, #6a5acd);
+          background: #B8965C;
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+          box-shadow: 0 4px 12px rgba(207, 174, 112, 0.4);
         }
         
         .translate-icon {
@@ -553,10 +555,10 @@ const Navbar = () => {
           position: absolute;
           top: 110%;
           right: 0;
-          background: white;
-          border: 2px solid #e9ecef;
+          background: #FFFFFF;
+          border: 2px solid #CFAE70;
           border-radius: 12px;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 24px rgba(27, 38, 59, 0.2);
           min-width: 180px;
           z-index: 1000;
           overflow: hidden;
@@ -575,15 +577,16 @@ const Navbar = () => {
           transition: background-color 0.2s ease;
           font-size: 13px;
           text-align: left;
+          color: #2D2D2D;
         }
         
         .language-item:hover {
-          background-color: #f8f9fa;
+          background-color: #F4F4F4;
         }
         
         .language-item.active {
-          background-color: #667eea;
-          color: white;
+          background-color: #1B263B;
+          color: #FFFFFF;
         }
         
         .language-flag {
@@ -605,7 +608,7 @@ const Navbar = () => {
         
         .language-item.active .language-name,
         .language-item.active .language-code {
-          color: white;
+          color: #FFFFFF;
         }
         
         @keyframes rotate {
@@ -626,9 +629,10 @@ const Navbar = () => {
           position: absolute;
           top: 110%;
           right: 0;
-          border: 1.5px solid #e9ecef;
+          background: #FFFFFF;
+          border: 1.5px solid #CFAE70;
           border-radius: 12px;
-          box-shadow: 0 8px 24px 0 rgba(31,38,135,0.10);
+          box-shadow: 0 8px 24px 0 rgba(27, 38, 59, 0.2);
           min-width: 120px;
           z-index: 100;
           padding: 8px 0;
@@ -644,6 +648,11 @@ const Navbar = () => {
           padding: 10px 22px;
           margin: 0;
           border: none;
+          color: #2D2D2D;
+        }
+        .dropdown-item:hover {
+          background-color: #F4F4F4;
+          color: #1B263B;
         }
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(-8px); }
