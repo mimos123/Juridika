@@ -262,3 +262,57 @@ exports.getClientRendezVous = async (req, res) => {
     res.status(500).json({ message: 'Failed to fetch appointments', error: error.message });
   }
 };
+
+// Update an appointment (reschedule or change type). Ensures no double-booking for the avocat.
+exports.updateRendezVous = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { date, heure, type, statut } = req.body;
+
+    if (!id) return res.status(400).json({ message: 'Appointment id is required' });
+
+    const rendezvous = await RendezVous.findById(id);
+    if (!rendezvous) return res.status(404).json({ message: 'Appointment not found' });
+
+    // If date provided, validate
+    let appointmentDate = rendezvous.date;
+    if (date) {
+      appointmentDate = new Date(date);
+      if (isNaN(appointmentDate.getTime())) {
+        return res.status(400).json({ message: 'Invalid date format' });
+      }
+    }
+
+    // Build day range for the appointment date
+    const startOfDay = new Date(appointmentDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(appointmentDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    // Check for conflicts: another appointment for same avocat at same date/time (exclude current id)
+    const conflict = await RendezVous.findOne({
+      _id: { $ne: mongoose.Types.ObjectId(id) },
+      avocatId: rendezvous.avocatId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      heure: heure || rendezvous.heure,
+      statut: { $in: ['en_attente', 'confirmé'] }
+    });
+
+    if (conflict) {
+      return res.status(400).json({ message: 'Requested slot is already booked or pending' });
+    }
+
+    // Apply updates
+    if (date) rendezvous.date = appointmentDate;
+    if (heure) rendezvous.heure = heure;
+    if (type) rendezvous.type = type;
+    if (statut) rendezvous.statut = statut;
+
+    await rendezvous.save();
+
+    res.json({ message: 'Appointment updated', rendezvous });
+  } catch (error) {
+    console.error('Error updating appointment:', error);
+    res.status(500).json({ message: 'Failed to update appointment', error: error.message });
+  }
+};

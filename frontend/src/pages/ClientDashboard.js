@@ -880,7 +880,7 @@ const ClientDashboard = () => {
         .dashboard-container { background:var(--light); min-height:100vh; font-family:'Inter','Merriweather',sans-serif; color:var(--charcoal); }
         .main-layout { display:flex; min-height:calc(100vh - 80px); }
 
-        .sidebar { width:300px; background:var(--navy); color:var(--white); position:fixed; left:0; top:80px; height:calc(100vh - 80px); box-shadow:0 6px 30px rgba(27,38,59,0.06); }
+  .sidebar { width:300px; background:var(--navy); color:var(--white); position:fixed; left:0; top:0; height:100vh; box-shadow:0 6px 30px rgba(27,38,59,0.08); }
         .sidebar-header { padding:28px 20px; border-bottom:1px solid rgba(255,255,255,0.06); text-align:center; }
         .sidebar-title { color:var(--gold); font-weight:800; font-size:1.25rem; margin:0; font-family:'Merriweather',serif; }
         .sidebar-subtitle { color:rgba(255,255,255,0.9); font-weight:600; }
@@ -899,7 +899,7 @@ const ClientDashboard = () => {
         .signout-btn { width:100%; background:var(--deep-green); color:var(--white); padding:12px; border-radius:8px; border:none; font-weight:800; margin:12px; }
         .signout-btn:hover { background:#155448; }
 
-        .content-area { flex:1; margin-left:300px; padding:36px; min-height:calc(100vh - 80px); }
+  .content-area { flex:1; margin-left:300px; padding:36px; padding-top:110px; overflow-y: auto; min-height:100vh; }
 
         .view-title { font-size:1.75rem; color:var(--navy); font-weight:800; margin:0 0 8px; }
         .view-subtitle { color:var(--charcoal); }
@@ -926,7 +926,7 @@ const ClientDashboard = () => {
         .form-input, .form-textarea { padding:12px; border:1px solid var(--light); border-radius:8px; }
         .form-input:focus { outline:none; border-color:var(--navy); box-shadow:0 0 0 6px rgba(27,38,59,0.04); }
 
-        @media (max-width:768px) { .sidebar { position:static; width:100%; height:auto; } .content-area { margin-left:0; padding:20px; } }
+  @media (max-width:768px) { .sidebar { position:static; width:100%; height:auto; } .content-area { margin-left:0; padding:20px; } }
       `}</style>
     </div>
   );

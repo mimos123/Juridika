@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Logo from './Logo';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState('EN');
@@ -33,7 +34,7 @@ const Navbar = () => {
     };
   }, []);
 
-  const loadGoogleTranslate = (targetLang) => {
+  const loadGoogleTranslate = React.useCallback((targetLang) => {
     // Set up callback first
     window.googleTranslateElementInit = () => {
       try {
@@ -73,7 +74,7 @@ const Navbar = () => {
         window.googleTranslateElementInit();
       }
     }
-  };
+  }, []);
 
   const initiateTranslation = (targetLang) => {
     // Method 1: Use Google Translate URL hash
@@ -125,7 +126,7 @@ const Navbar = () => {
       console.error('Translation error:', error);
       window.location.hash = `#googtrans(en|${targetLang})`;
     }
-  }, []);
+  }, [loadGoogleTranslate]);
 
   // Load saved language preference and hide Google Translate bar
   useEffect(() => {
@@ -240,7 +241,7 @@ const Navbar = () => {
 
 
   return (
-    <nav className="nav-glass">
+  <nav className={`nav-glass ${location.pathname.startsWith('/avocat') ? 'dashboard-mode' : ''}`}>
       <div className="nav-inner">
         {/* Logo/Brand */}
       <Logo/>
@@ -293,7 +294,7 @@ const Navbar = () => {
             {user ? (
               <div className="dropdown">
                 <button className="ghost-button dropdown-toggle" onClick={() => setDropdownOpen(v => !v)}>
-                  Profile
+                  {user?.fullName || user?.name || user?.email || 'Profile'}
                 </button>
                 {dropdownOpen && (
                   <div className="dropdown-menu">
@@ -304,7 +305,7 @@ const Navbar = () => {
               </div>
             ) : (
               <>
-                <button className=" ghost-button" onClick={() => { setMobileMenuOpen(false); navigate('/signup'); }}>Sign up</button>
+                <button className=" ghost-button" onClick={() => { setMobileMenuOpen(false); navigate('/signup'); }}>Sign in</button>
               </>
             )}
           </div>
@@ -417,9 +418,36 @@ const Navbar = () => {
           position: sticky;
           z-index: 12;
         }
+
+        /* Dashboard-mode: make the navbar background full-width while aligning inner content
+           to the right of the fixed sidebar. This preserves a continuous header background and
+           keeps actionable content offset by the sidebar width. */
+        .nav-glass.dashboard-mode {
+          position: fixed;
+          left: 0; /* cover full width */
+          top: 0;
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          z-index: 110;
+        }
+
+        /* Push the inner content to the right by the sidebar width so the content area lines up */
+        .nav-glass.dashboard-mode .nav-inner {
+          /* Fill the full width, but offset inner content by the sidebar width so the
+             navbar background spans the page while actionable items sit after sidebar. */
+          margin-left: 0;
+          width: 100%;
+          box-sizing: border-box;
+          border-radius: 0; /* flush with sidebar */
+          min-height: 80px; /* align with sidebar top spacing */
+          padding: 0 32px 0 300px; /* left padding equals sidebar width */
+          background: #1B263B; /* match sidebar color to appear as one block */
+          box-shadow: 0 6px 16px rgba(27, 38, 59, 0.12); /* softened shadow */
+          border-left: none;
+        }
         .nav-inner {
-          width: 95vw;
-          max-width: 1100px;
+          width: 100vw;
           min-height: 60px;
           display: flex;
           align-items: center;
@@ -666,6 +694,9 @@ const Navbar = () => {
           .nav-inner { flex-direction: column; align-items: stretch; padding: 10px 4px; border-radius: 1.5rem; min-height: unset; }
           .nav-links { flex-wrap: wrap; gap: 10px; justify-content: center; }
           .nav-logo, .nav-actions { margin: 0 0 10px 0; justify-content: center; }
+          /* Disable dashboard-mode on small screens */
+          .nav-glass.dashboard-mode { position: static; left: 0; width: 100vw; }
+          .nav-glass.dashboard-mode .nav-inner { border-radius: 3px; min-height: 60px; margin-left: 0; width: 100%; }
         }
       `}</style>
     </nav>

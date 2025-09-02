@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { rendezVousAPI } from '../services/rendezVousApi';
+import EditAppointmentModal from './EditAppointmentModal';
 
 const LawyerAppointments = ({ onBack }) => {
   const { user } = useAuth();
@@ -73,6 +74,8 @@ const LawyerAppointments = ({ onBack }) => {
   const filteredAppointments = appointments.filter(apt => 
     filter === 'all' || apt.statut === filter
   );
+
+  const [editing, setEditing] = useState(null);
 
   if (loading) {
     return (
@@ -425,6 +428,21 @@ const LawyerAppointments = ({ onBack }) => {
 
                 {/* Actions */}
                 <div style={{ display: 'flex', gap: '12px' }}>
+                  <button
+                    onClick={() => setEditing(appointment)}
+                    style={{
+                      background: '#f3f4f6',
+                      color: '#374151',
+                      border: 'none',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                      fontSize: '14px',
+                      fontWeight: '500',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    ✏️ Edit
+                  </button>
                   {appointment.statut === 'en_attente' ? (
                     <>
                       <button 
@@ -500,6 +518,17 @@ const LawyerAppointments = ({ onBack }) => {
           </div>
         )}
       </div>
+
+      {editing && (
+        <EditAppointmentModal
+          appointment={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setAppointments(apps => apps.map(a => a._id === updated._id ? updated : a));
+            setEditing(null);
+          }}
+        />
+      )}
 
       <style>{`
         @keyframes spin {

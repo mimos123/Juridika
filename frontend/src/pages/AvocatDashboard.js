@@ -951,12 +951,7 @@ const AvocatDashboard = () => {
           </div>
 
           {/* Sign Out Section */}
-          <div className="sidebar-footer">
-            <button className="signout-btn" onClick={handleLogout}>
-              <span className="signout-icon"></span>
-              <span className="signout-text">Sign Out</span>
-            </button>
-          </div>
+       
         </div>
 
         {/* Main Content Area */}
@@ -986,10 +981,10 @@ const AvocatDashboard = () => {
           width: 300px;
           background: #1B263B;
           color: #FFFFFF;
-          height: calc(100vh - 80px);
+          height: 100vh; /* full height so it visually connects with navbar */
           position: fixed;
           left: 0;
-          top: 80px;
+          top: 0; /* align to top so navbar and sidebar form a single block */
           overflow-y: auto;
           padding: 0;
           box-shadow: 0 6px 30px rgba(27,38,59,0.08);
@@ -1151,8 +1146,9 @@ const AvocatDashboard = () => {
           flex: 1;
           margin-left: 300px;
           padding: 36px;
+          padding-top: 110px; /* ensure content sits below the fixed navbar */
           overflow-y: auto;
-          min-height: calc(100vh - 80px);
+          min-height: 100vh;
         }
 
         .view-header {

@@ -14,6 +14,9 @@ router.post('/approve/:id', rendezVousController.approveRendezVous);
 // Lawyer rejects booking
 router.post('/reject/:id', rendezVousController.rejectRendezVous);
 
+// Update an appointment (reschedule/change)
+router.patch('/update/:id', rendezVousController.updateRendezVous);
+
 // Get all rendezvous (handles both lawyer and client queries)
 router.get('/', (req, res) => {
   if (req.query.avocatId) {

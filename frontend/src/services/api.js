@@ -148,5 +148,8 @@ export const rendezVousAPI = {
       console.error('Error fetching client appointments:', err);
       return { data: [] };
     }),
+  // Update an appointment (reschedule/change type/status)
+  updateRendezVous: (id, data) =>
+    api.patch(`/api/rendezvous/update/${id}`, data),
 };
 export default api;
