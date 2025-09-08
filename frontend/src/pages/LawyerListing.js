@@ -387,7 +387,7 @@ const LawyerListing = () => {
       <Footer />
   <BookingModal avocat={selectedAvocat} open={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-      <style jsx>{`
+  <style>{`
         :root {
           --navy: #1B263B;
           --charcoal: #2D2D2D;
@@ -471,7 +471,7 @@ const LawyerListing = () => {
           .lawyer-details { flex-direction:column; align-items:center; }
           .lawyer-actions { justify-content:center; }
         }
-      `}</style>
+  `}</style>
     </div>
   );
 };

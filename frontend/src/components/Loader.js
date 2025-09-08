@@ -1,5 +1,5 @@
 import React from 'react';
-import Lottie from 'lottie-react';
+// Lottie removed - using CSS fallback loader
 
 const Loader = ({ size = 200 }) => {
     // Since we can't directly load from the URL, we'll use a fallback animation
@@ -14,7 +14,7 @@ const Loader = ({ size = 200 }) => {
                 <p>Loading...</p>
             </div>
             
-            <style jsx>{`
+            <style>{`
                 .loader-container {
                     position: fixed;
                     top: 0;

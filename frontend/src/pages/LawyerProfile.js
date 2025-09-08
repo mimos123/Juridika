@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BookingModal from '../components/BookingModal';
 
 const LawyerProfile = () => {
     const { id } = useParams();
@@ -9,6 +10,7 @@ const LawyerProfile = () => {
     const [lawyer, setLawyer] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [bookingOpen, setBookingOpen] = useState(false);
 
     useEffect(() => {
         const fetchLawyerProfile = async () => {
@@ -153,14 +155,11 @@ const LawyerProfile = () => {
                                         {lawyer.fullName.charAt(0)}
                                     </span>
                                 )}
-                                {lawyer.verified && (
-                                    <div className="verified-badge-large">✓</div>
-                                )}
+                               
                             </div>
                             <div className="lawyer-header-info">
                                 <h1 className="lawyer-name-large">
                                     {lawyer.fullName}
-                                    {lawyer.verified && <span className="verified-text">Verified</span>}
                                 </h1>
                                 <p className="lawyer-specialty-large">{lawyer.specialites}</p>
                                 <p className="lawyer-location-large">📍 {lawyer.ville}</p>
@@ -290,7 +289,12 @@ const LawyerProfile = () => {
                                 <h3>Schedule Consultation</h3>
                                 <div className="appointment-content">
                                     <p>Ready to get legal advice?</p>
-                                    <button className="book-appointment-btn">
+                                    <button
+                                        type="button"
+                                        className="book-appointment-btn"
+                                        onClick={() => setBookingOpen(true)}
+                                        aria-haspopup="dialog"
+                                    >
                                         📅 Book Appointment
                                     </button>
                                 </div>
@@ -314,8 +318,13 @@ const LawyerProfile = () => {
             </div>
 
             <Footer />
-
-            <style jsx>{`
+            {/* Booking modal shows when user clicks Book Appointment */}
+            <BookingModal
+                avocat={lawyer}
+                open={bookingOpen}
+                onClose={() => setBookingOpen(false)}
+            />
+            <style>{`
                 :root { --navy:#1B263B; --charcoal:#2D2D2D; --gold:#CFAE70; --deep-green:#1D6A5E; --white:#FFFFFF; --light:#F4F4F4 }
 
                 .lawyer-profile { min-height:100vh; background:var(--light); font-family:'Inter','Merriweather',sans-serif; color:var(--charcoal); }
@@ -329,7 +338,8 @@ const LawyerProfile = () => {
                 .header-content { display:flex; gap:30px; align-items:center; }
                 .lawyer-main-info { display:flex; gap:28px; align-items:center; width:100%; }
 
-                .lawyer-avatar-large { width:120px; height:120px; border-radius:50%; background:linear-gradient(135deg,var(--navy),var(--charcoal)); display:flex; align-items:center; justify-content:center; color:var(--white); font-size:44px; font-weight:800; border:4px solid var(--gold); box-shadow:0 12px 30px rgba(27,38,59,0.12); }
+                .lawyer-avatar-large { width:120px; height:120px; border-radius:50%; background:linear-gradient(135deg,var(--navy),var(--charcoal)); display:flex; align-items:center; justify-content:center; color:var(--white); font-size:44px; font-weight:800; border:4px solid var(--gold); box-shadow:0 12px 30px rgba(27,38,59,0.12); position:relative; overflow:hidden; }
+                .lawyer-avatar-large img, .avatar-image-large { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; max-width:120px; max-height:120px; }
                 .verified-badge-large { position:absolute; bottom:6px; right:6px; background:var(--deep-green); color:var(--white); width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; border:2px solid var(--white); }
 
                 .lawyer-name-large { font-size:2.25rem; font-weight:800; color:var(--navy); margin:0; font-family:'Merriweather',serif; }

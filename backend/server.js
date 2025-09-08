@@ -9,6 +9,8 @@ const clientRoutes = require('./Routes/clientRoutes')
 const avocatRoutes = require('./Routes/avocatRoutes')
 
 const rendezVousRoutes = require('./Routes/rendezVousRoutes')
+const caseRoutes = require('./Routes/caseRoutes')
+const uploadRoutes = require('./Routes/uploadRoutes')
 
 const app = express()
 
@@ -31,6 +33,8 @@ app.use('/api/client', clientRoutes)
 app.use('/api/avocat', avocatRoutes)
 
 app.use('/api/rendezvous', rendezVousRoutes)
+app.use('/api/cases', caseRoutes)
+app.use('/api/uploads', uploadRoutes)
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => app.listen(process.env.PORT, () => {

@@ -1,11 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
+import CasesManager from '../components/CasesManager';
+import BookingModal from '../components/BookingModal';
 import { rendezVousAPI, authAPI } from '../services/api';
+
+// Helper: parse common created timestamp fields and sort newest first
+function getCreatedTime(obj) {
+  if (!obj) return 0;
+  const possible = obj.createdAt || obj.createDate || obj.created || obj.dateCreated || obj.created_at || obj.createdOn || obj.createdAt;
+  const t = possible ? new Date(possible).getTime() : 0;
+  return Number.isFinite(t) ? t : 0;
+}
+
+function sortAppointmentsByCreated(arr) {
+  try {
+    return [...(arr || [])].sort((a, b) => getCreatedTime(b) - getCreatedTime(a));
+  } catch (e) {
+    return arr || [];
+  }
+}
 
 const AvocatDashboard = () => {
   const { user, logout, updateUser } = useAuth();
-  const [currentView, setCurrentView] = useState('appointments');
+  const [currentView] = useState('appointments');
   const [loading, setLoading] = useState(true);
   const [appointments, setAppointments] = useState([]);
   const [statistics, setStatistics] = useState({
@@ -15,6 +33,13 @@ const AvocatDashboard = () => {
     confirmedAppointments: 0,
     todayAppointments: 0
   });
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [appointmentToReschedule, setAppointmentToReschedule] = useState(null);
+
+  // Helper: parse common created timestamp fields and sort newest first
+  // ...existing code...
+
+  // cases moved to CasesManager component
 
   // Profile editing states
   const [profileData, setProfileData] = useState({
@@ -42,63 +67,8 @@ const AvocatDashboard = () => {
 
   const isVerified = user?.verified || user?.isVerified || false;
 
-  const handleLogout = () => {
-    logout();
-  };
+  // logout handled by navbar or other components when needed
 
-  // Load appointments and statistics
-  useEffect(() => {
-    if (user && isVerified) {
-      setLoading(true);
-      const today = new Date().toDateString();
-      
-      console.log('🔍 Loading appointments for user:', user);
-      console.log('🔍 User ID:', user.id || user._id);
-      
-      rendezVousAPI.getLawyerRendezVous(user.id || user._id)
-        .then(response => {
-          const appointmentData = response.data || response || [];
-          console.log('✅ Received appointments:', appointmentData);
-          setAppointments(appointmentData);
-          
-          const todayCount = appointmentData.filter(a => 
-            new Date(a.date).toDateString() === today && a.statut === 'confirmé'
-          ).length;
-          
-          setStatistics({
-            totalAppointments: appointmentData.length,
-            pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
-            paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
-            confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
-            todayAppointments: todayCount
-          });
-        })
-        .catch(err => {
-          console.error('❌ Error loading appointments:', err);
-          console.error('❌ Error response:', err.response?.data);
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [user, isVerified]);
-
-  // Initialize profile data when user loads
-  useEffect(() => {
-    if (user) {
-      setProfileData({
-        fullName: user.fullName || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        specialization: user.specialites || '',
-        experience: user.anneExperience || '',
-        barNumber: user.barNumber || '',
-        address: user.ville || '',
-        bio: user.bio || '',
-        languages: user.languages || []
-      });
-    }
-  }, [user]);
-
-  // Profile form handlers
   const handleProfileInputChange = (e) => {
     const { name, value } = e.target;
     setProfileData(prev => ({
@@ -114,6 +84,7 @@ const AvocatDashboard = () => {
       [name]: value
     }));
   };
+  
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -136,7 +107,7 @@ const AvocatDashboard = () => {
             availability: profileData.disponibilite // Translated to English
         };
 
-        console.log('🔍 Sending profile update with mapped data:', mappedData);
+  console.log('Sending profile update with mapped data:', mappedData);
 
         const response = await authAPI.updateProfile(mappedData);
 
@@ -192,16 +163,36 @@ const AvocatDashboard = () => {
     }
   };
 
+    // Load appointments and statistics
+    useEffect(() => {
+      if (user && isVerified) {
+        setLoading(true);
+        const today = new Date().toDateString();
+        rendezVousAPI.getLawyerRendezVous(user.id || user._id)
+          .then(response => {
+              const appointmentData = response.data || response || [];
+              const sorted = sortAppointmentsByCreated(appointmentData);
+              setAppointments(sorted);
+              const todayCount = sorted.filter(a => 
+                new Date(a.date).toDateString() === today && a.statut === 'confirmé'
+              ).length;
+            setStatistics({
+              totalAppointments: appointmentData.length,
+              pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
+              paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
+              confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
+              todayAppointments: todayCount
+            });
+          })
+          .catch(err => console.error('Error loading appointments:', err))
+          .finally(() => setLoading(false));
+      }
+    }, [user, isVerified]);
+
   const handleApproveAppointment = async (appointmentId) => {
     try {
       await rendezVousAPI.approveRendezVous(appointmentId);
-      setAppointments(prev => 
-        prev.map(apt => 
-          apt._id === appointmentId 
-            ? { ...apt, statut: 'confirmé' }
-            : apt
-        )
-      );
+  setAppointments(prev => sortAppointmentsByCreated(prev.map(apt => apt._id === appointmentId ? { ...apt, statut: 'confirmé' } : apt)));
       // Update statistics based on current appointment status
       const currentAppointment = appointments.find(apt => apt._id === appointmentId);
       setStatistics(prev => {
@@ -219,16 +210,55 @@ const AvocatDashboard = () => {
     }
   };
 
+  const computeStatisticsFrom = (arr) => {
+    const appointmentData = arr || [];
+    const today = new Date().toDateString();
+    const todayCount = appointmentData.filter(a => new Date(a.date).toDateString() === today && a.statut === 'confirmé').length;
+    return {
+      totalAppointments: appointmentData.length,
+      pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
+      paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
+      confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
+      todayAppointments: todayCount
+    };
+  };
+
+  const handleCancelAppointment = async (appointmentId) => {
+    if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
+
+    // Optimistic UI update
+    let previous = null;
+    setAppointments(prev => {
+      previous = prev;
+      const next = prev.map(a => a._id === appointmentId ? { ...a, statut: 'annulé' } : a);
+      const sorted = sortAppointmentsByCreated(next);
+      setStatistics(computeStatisticsFrom(sorted));
+      return sorted;
+    });
+
+    try {
+      await rendezVousAPI.updateRendezVous(appointmentId, { statut: 'annulé' });
+    } catch (err) {
+      console.error('Error cancelling appointment', err);
+      alert('Could not cancel appointment on server. Reverting change.');
+      if (previous) {
+        setAppointments(sortAppointmentsByCreated(previous));
+        setStatistics(computeStatisticsFrom(previous));
+      }
+    }
+  };
+
+  const handleRescheduleAppointment = (appointmentId) => {
+    const apt = appointments.find(a => a._id === appointmentId);
+    if (!apt) return alert('Appointment not found');
+    setAppointmentToReschedule(apt);
+    setBookingModalOpen(true);
+  };
+
   const handleRejectAppointment = async (appointmentId) => {
     try {
       await rendezVousAPI.rejectRendezVous(appointmentId);
-      setAppointments(prev => 
-        prev.map(apt => 
-          apt._id === appointmentId 
-            ? { ...apt, statut: 'refusé' }
-            : apt
-        )
-      );
+  setAppointments(prev => sortAppointmentsByCreated(prev.map(apt => apt._id === appointmentId ? { ...apt, statut: 'refusé' } : apt)));
       // Update statistics based on current appointment status
       const currentAppointment = appointments.find(apt => apt._id === appointmentId);
       setStatistics(prev => {
@@ -247,9 +277,9 @@ const AvocatDashboard = () => {
   };
 
   const renderAppointmentCard = (appointment) => {
-    console.log('🔍 Rendering appointment card for:', appointment);
-    console.log('🔍 Client ID data:', appointment.clientId);
-    console.log('🔍 Client Info data:', appointment.clientInfo);
+  console.log('Rendering appointment card for:', appointment);
+  console.log('Client ID data:', appointment.clientId);
+  console.log('Client Info data:', appointment.clientInfo);
     
     const getStatusColor = (status) => {
       switch (status) {
@@ -354,6 +384,13 @@ const AvocatDashboard = () => {
             >
               Refuser
             </button>
+          </div>
+        )}
+
+        {(appointment.statut === 'confirmé' || appointment.statut === 'en_attente' || appointment.statut === 'payé') && (
+          <div className="appointment-actions">
+            <button className="cancel-btn" onClick={() => handleCancelAppointment(appointment._id)}>Cancel</button>
+            <button className="save-btn" onClick={() => handleRescheduleAppointment(appointment._id)}>Reschedule</button>
           </div>
         )}
       </div>
@@ -772,19 +809,7 @@ const AvocatDashboard = () => {
   };
 
   const renderCasesView = () => {
-    return (
-      <div className="cases-view">
-        <div className="view-header">
-          <h2 className="view-title">Cases</h2>
-          <p className="view-subtitle">Manage your legal cases and client files</p>
-        </div>
-        <div className="coming-soon">
-          <div className="coming-soon-icon"></div>
-          <h3>Case Management Coming Soon</h3>
-          <p>A comprehensive case management system to organize your legal work is in development.</p>
-        </div>
-      </div>
-    );
+    return <CasesManager appointments={appointments} user={user} />;
   };
 
   const renderStatisticsView = () => {
@@ -886,81 +911,30 @@ const AvocatDashboard = () => {
       {/* Existing Navbar Component */}
       <Navbar />
 
-      {/* Main Layout Container */}
       <div className="main-layout">
-        {/* Sidebar */}
-        <div className="sidebar">
-          {/* Logo/Header */}
-          <div className="sidebar-header">
-            <h2 className="sidebar-title">
-              Juridika
-            </h2>
-            <p className="sidebar-subtitle">
-              Lawyer Dashboard
-            </p>
-          </div>
-
-          {/* User Profile Section */}
-          <div className="user-profile">
-            <div className="profile-avatar">
-              {user.nom?.charAt(0)?.toUpperCase() || user.fullName?.charAt(0)?.toUpperCase() || 'A'}
-            </div>
-            <div className="profile-details">
-              <h3 className="profile-name">{user.nom || user.fullName || 'Avocat'}</h3>
-              <p className="profile-specialty">{user.specialization || 'Avocat Professionnel'}</p>
-              <div className="profile-status">
-                <span className="status-indicator verified"></span>
-                <span className="status-text">Vérifié</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Menu */}
-          <div className="nav-menu">
-            <button
-              className={`nav-item ${currentView === 'appointments' ? 'active' : ''}`}
-              onClick={() => setCurrentView('appointments')}
-            >
-              <span className="nav-icon">�</span>
-              <span className="nav-text">Appointments</span>
-            </button>
-            
-            <button
-              className={`nav-item ${currentView === 'calendar' ? 'active' : ''}`}
-              onClick={() => setCurrentView('calendar')}
-            >
-              <span className="nav-icon">�</span>
-              <span className="nav-text">Calendar</span>
-            </button>
-            
-            <button
-              className={`nav-item ${currentView === 'cases' ? 'active' : ''}`}
-              onClick={() => setCurrentView('cases')}
-            >
-              <span className="nav-icon">�</span>
-              <span className="nav-text">Cases</span>
-            </button>
-            
-            <button
-              className={`nav-item ${currentView === 'profile' ? 'active' : ''}`}
-              onClick={() => setCurrentView('profile')}
-            >
-              <span className="nav-icon">⚙️</span>
-              <span className="nav-text">Profile</span>
-            </button>
-          </div>
-
-          {/* Sign Out Section */}
-       
-        </div>
-
-        {/* Main Content Area */}
         <div className="content-area">
           {renderContent()}
         </div>
       </div>
 
-      <style jsx>{`
+      <BookingModal
+        avocat={appointmentToReschedule?.avocatId || appointmentToReschedule?.lawyerInfo || { _id: appointmentToReschedule?.avocatId }}
+        open={bookingModalOpen}
+        onClose={() => { setBookingModalOpen(false); setAppointmentToReschedule(null); }}
+        mode="reschedule"
+        existingAppointment={appointmentToReschedule}
+        onRescheduled={(updated) => {
+          const updatedObj = updated._id ? updated : updated.rendezvous || updated;
+          setAppointments(prev => {
+            const next = prev.map(a => a._id === updatedObj._id ? updatedObj : a);
+            const sorted = sortAppointmentsByCreated(next);
+            setStatistics(computeStatisticsFrom(sorted));
+            return sorted;
+          });
+        }}
+      />
+
+  <style>{`
         /* Design system colors */
         /* Navy: #1B263B, Charcoal: #2D2D2D, Gold: #CFAE70, Deep Green: #1D6A5E, White: #FFFFFF, Light Gray: #F4F4F4 */
 
@@ -1280,9 +1254,14 @@ const AvocatDashboard = () => {
           .form-grid { grid-template-columns: 1fr; }
           .stats-grid { grid-template-columns: 1fr; }
         }
-      `}</style>
+  `}</style>
     </div>
   );
 };
+
+// Render BookingModal outside of return to be included in the component tree
+// (placed at the end of the file to avoid inline JSX duplication)
+
+// NOTE: we need to export default AvocatDashboard; BookingModal is rendered inside the component's return in practice.
 
 export default AvocatDashboard;

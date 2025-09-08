@@ -8,6 +8,7 @@ const LawyerAppointments = ({ onBack }) => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const canceledStatuses = ['refusé', 'annulé', 'rejeté'];
 
   useEffect(() => {
     if (user?._id) {
@@ -15,7 +16,14 @@ const LawyerAppointments = ({ onBack }) => {
       rendezVousAPI.getLawyerRendezVous(user._id)
         .then(res => {
           console.log('Lawyer appointments response:', res);
-          setAppointments(res.data || []);
+          const data = res.data || [];
+          const getTimestamp = (item) => {
+            if (item.createdAt) return new Date(item.createdAt).getTime();
+            if (item._id) return parseInt(item._id.substring(0,8), 16) * 1000;
+            return 0;
+          };
+          data.sort((a,b) => getTimestamp(b) - getTimestamp(a));
+          setAppointments(data);
         })
         .catch(err => {
           console.error('Error loading appointments:', err);
@@ -71,9 +79,11 @@ const LawyerAppointments = ({ onBack }) => {
     }
   };
 
-  const filteredAppointments = appointments.filter(apt => 
-    filter === 'all' || apt.statut === filter
-  );
+  const filteredAppointments = appointments.filter(apt => {
+    if (filter === 'all') return true;
+    if (filter === 'canceled') return canceledStatuses.includes(apt.statut);
+    return apt.statut === filter;
+  });
 
   const [editing, setEditing] = useState(null);
 
@@ -237,7 +247,7 @@ const LawyerAppointments = ({ onBack }) => {
           justifyContent: 'center',
           marginBottom: '30px'
         }}>
-          {['all', 'en_attente', 'confirmé', 'annulé'].map(status => (
+          {['all', 'en_attente', 'confirmé', 'canceled'].map(status => (
             <button
               key={status}
               onClick={() => setFilter(status)}
@@ -257,7 +267,7 @@ const LawyerAppointments = ({ onBack }) => {
                 textTransform: 'capitalize'
               }}
             >
-              {status === 'all' ? 'All Requests' : status.replace('_', ' ')}
+              {status === 'all' ? 'All Requests' : (status === 'canceled' ? 'Canceled' : status.replace('_', ' '))}
               {status !== 'all' && (
                 <span style={{
                   background: filter === status ? '#667eea' : 'rgba(255, 255, 255, 0.2)',
@@ -270,7 +280,7 @@ const LawyerAppointments = ({ onBack }) => {
                   display: 'inline-block',
                   textAlign: 'center'
                 }}>
-                  {appointments.filter(apt => apt.statut === status).length}
+                  {status === 'canceled' ? appointments.filter(apt => canceledStatuses.includes(apt.statut)).length : appointments.filter(apt => apt.statut === status).length}
                 </span>
               )}
             </button>

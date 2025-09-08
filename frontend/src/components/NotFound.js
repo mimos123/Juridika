@@ -36,7 +36,7 @@ const NotFound = () => {
         </div>
       </div>
 
-      <style jsx>{`
+  <style>{`
         .not-found-page {
           min-height: 100vh;
           background: linear-gradient(106deg, rgba(237, 255, 254, 1) 0%, rgba(153, 207, 255, 1) 50%, rgba(255, 255, 255, 1) 100%);
@@ -453,7 +453,7 @@ const NotFound = () => {
             padding: 30px 15px;
           }
         }
-      `}</style>
+  `}</style>
     </div>
   );
 };

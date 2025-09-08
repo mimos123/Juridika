@@ -129,7 +129,7 @@ exports.getAvailableSlots = async (req, res) => {
 // Book a slot
 exports.bookRendezVous = async (req, res) => {
   try {
-    const { clientId, avocatId, date, heure, type } = req.body;
+    const { clientId, avocatId, date, heure, type, services, caseFiles } = req.body;
     
     // Validate required fields
     if (!clientId || !avocatId || !date || !heure || !type) {
@@ -188,6 +188,29 @@ exports.bookRendezVous = async (req, res) => {
       return res.status(400).json({ message: 'You have already booked this slot.' });
     }
     
+    // Basic validation for services if provided
+    let validatedServices = [];
+    if (services && Array.isArray(services)) {
+      validatedServices = services.map(s => ({
+        name: s.name || 'Service',
+        description: s.description || '',
+        price: typeof s.price === 'number' ? s.price : parseFloat(s.price) || 0,
+        currency: s.currency || 'USD'
+      }));
+    }
+
+    // Basic validation for caseFiles if provided (expect array of { url, filename, contentType })
+    let validatedCaseFiles = [];
+    if (caseFiles && Array.isArray(caseFiles)) {
+      validatedCaseFiles = caseFiles.map(f => ({
+        url: f.url,
+        filename: f.filename || '',
+        contentType: f.contentType || '',
+        uploadedBy: f.uploadedBy || clientId,
+        uploadedAt: f.uploadedAt ? new Date(f.uploadedAt) : new Date()
+      })).filter(f => f.url);
+    }
+
     // Create new appointment
     const rendezvous = new RendezVous({ 
       clientId, 
@@ -195,6 +218,8 @@ exports.bookRendezVous = async (req, res) => {
       date: appointmentDate, 
       heure, 
       type, 
+      services: validatedServices,
+      caseFiles: validatedCaseFiles,
       statut: 'en_attente' 
     });
     
@@ -267,12 +292,30 @@ exports.getClientRendezVous = async (req, res) => {
 exports.updateRendezVous = async (req, res) => {
   try {
     const { id } = req.params;
-    const { date, heure, type, statut } = req.body;
+  const { date, heure, type, statut, services, caseFiles } = req.body;
 
     if (!id) return res.status(400).json({ message: 'Appointment id is required' });
 
     const rendezvous = await RendezVous.findById(id);
     if (!rendezvous) return res.status(404).json({ message: 'Appointment not found' });
+
+    // Authorization: only the client who booked or the assigned avocat can update/cancel
+    try {
+      const requestingUserId = req.user?._id || req.user?.id || (req.user && req.user._id);
+      if (requestingUserId) {
+        const reqIdStr = String(requestingUserId);
+        const clientIdStr = String(rendezvous.clientId);
+        const avocatIdStr = String(rendezvous.avocatId);
+        if (reqIdStr !== clientIdStr && reqIdStr !== avocatIdStr) {
+          return res.status(403).json({ message: 'Not authorized to update this appointment' });
+        }
+      } else {
+        return res.status(401).json({ message: 'Authentication required' });
+      }
+    } catch (authErr) {
+      console.error('Auth check error in updateRendezVous:', authErr);
+      return res.status(401).json({ message: 'Authentication required' });
+    }
 
     // If date provided, validate
     let appointmentDate = rendezvous.date;
@@ -307,6 +350,24 @@ exports.updateRendezVous = async (req, res) => {
     if (heure) rendezvous.heure = heure;
     if (type) rendezvous.type = type;
     if (statut) rendezvous.statut = statut;
+    // Update services and caseFiles when provided
+    if (services && Array.isArray(services)) {
+      rendezvous.services = services.map(s => ({
+        name: s.name || 'Service',
+        description: s.description || '',
+        price: typeof s.price === 'number' ? s.price : parseFloat(s.price) || 0,
+        currency: s.currency || 'USD'
+      }));
+    }
+    if (caseFiles && Array.isArray(caseFiles)) {
+      rendezvous.caseFiles = caseFiles.map(f => ({
+        url: f.url,
+        filename: f.filename || '',
+        contentType: f.contentType || '',
+        uploadedBy: f.uploadedBy || rendezvous.clientId,
+        uploadedAt: f.uploadedAt ? new Date(f.uploadedAt) : new Date()
+      })).filter(f => f.url);
+    }
 
     await rendezvous.save();
 

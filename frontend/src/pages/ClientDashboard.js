@@ -2,8 +2,26 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
+import CasesManager from '../components/CasesManager';
 import PaymentModal from '../components/PaymentModal';
+import BookingModal from '../components/BookingModal';
 import { rendezVousAPI, authAPI } from '../services/api';
+
+// Helper: parse common created timestamp fields and sort newest first
+function getCreatedTime(obj) {
+  if (!obj) return 0;
+  const possible = obj.createdAt || obj.createDate || obj.created || obj.dateCreated || obj.created_at || obj.createdOn || obj.createdAt;
+  const t = possible ? new Date(possible).getTime() : 0;
+  return Number.isFinite(t) ? t : 0;
+}
+
+function sortAppointmentsByCreated(arr) {
+  try {
+    return [...(arr || [])].sort((a, b) => getCreatedTime(b) - getCreatedTime(a));
+  } catch (e) {
+    return arr || [];
+  }
+}
 
 const ClientDashboard = () => {
   const { user, logout, updateUser } = useAuth();
@@ -17,6 +35,9 @@ const ClientDashboard = () => {
     confirmedAppointments: 0,
     upcomingAppointments: 0
   });
+
+  // Helper: parse common created timestamp fields and sort newest first
+  // ...existing code...
 
   // Profile editing states
   const [profileData, setProfileData] = useState({
@@ -40,6 +61,8 @@ const ClientDashboard = () => {
   // Payment modal states
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [appointmentToReschedule, setAppointmentToReschedule] = useState(null);
 
   const handleLogout = () => {
     logout();
@@ -51,31 +74,32 @@ const ClientDashboard = () => {
       setLoading(true);
       const today = new Date();
       
-      console.log('🔍 Loading appointments for client:', user);
-      console.log('🔍 Client ID:', user.id || user._id);
+  console.log('Loading appointments for client:', user);
+  console.log('Client ID:', user.id || user._id);
       
       rendezVousAPI.getClientRendezVous(user.id || user._id)
         .then(response => {
           const appointmentData = response.data || response || [];
-          console.log('✅ Received client appointments:', appointmentData);
-          setAppointments(appointmentData);
-          
-          const upcomingCount = appointmentData.filter(a => {
+          const sorted = sortAppointmentsByCreated(appointmentData);
+          console.log('Received client appointments (sorted):', sorted);
+          setAppointments(sorted);
+
+          const upcomingCount = sorted.filter(a => {
             const appointmentDate = new Date(a.date);
             return appointmentDate >= today && a.statut === 'confirmé';
           }).length;
-          
+
           setStatistics({
-            totalAppointments: appointmentData.length,
-            pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
-            paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
-            confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
+            totalAppointments: sorted.length,
+            pendingRequests: sorted.filter(a => a.statut === 'en_attente').length,
+            paidAppointments: sorted.filter(a => a.statut === 'payé').length,
+            confirmedAppointments: sorted.filter(a => a.statut === 'confirmé').length,
             upcomingAppointments: upcomingCount
           });
         })
         .catch(err => {
-          console.error('❌ Error loading client appointments:', err);
-          console.error('❌ Error response:', err.response?.data);
+          console.error('Error loading client appointments:', err);
+          console.error('Error response:', err.response?.data);
         })
         .finally(() => setLoading(false));
     }
@@ -115,7 +139,7 @@ const ClientDashboard = () => {
     setProfileLoading(true);
 
     try {
-      console.log('🔍 Sending client profile update:', profileData);
+  console.log('Sending client profile update:', profileData);
 
       const response = await authAPI.updateProfile(profileData);
 
@@ -182,14 +206,11 @@ const ClientDashboard = () => {
       // Simulate API call - in real implementation, this would call the backend
       console.log('Payment confirmed for appointment:', appointmentId);
       
-      // Update local state to 'payé' status
-      setAppointments(prev => 
-        prev.map(apt => 
-          apt._id === appointmentId 
-            ? { ...apt, statut: 'payé' }
-            : apt
-        )
-      );
+      // Update local state to 'payé' status and keep list sorted
+      setAppointments(prev => {
+        const updated = prev.map(apt => apt._id === appointmentId ? { ...apt, statut: 'payé' } : apt);
+        return sortAppointmentsByCreated(updated);
+      });
       
       // Update statistics
       setStatistics(prev => ({
@@ -204,9 +225,60 @@ const ClientDashboard = () => {
     }
   };
 
+  // Recompute statistics from current appointments array
+  const computeStatisticsFrom = (arr) => {
+    const appointmentData = arr || [];
+    const today = new Date();
+    const upcomingCount = appointmentData.filter(a => {
+      const appointmentDate = new Date(a.date);
+      return appointmentDate >= today && a.statut === 'confirmé';
+    }).length;
+    return {
+      totalAppointments: appointmentData.length,
+      pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
+      paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
+      confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
+      upcomingAppointments: upcomingCount
+    };
+  };
+
+  const handleCancelAppointment = async (appointmentId) => {
+    if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
+
+    // Optimistic UI update: mark as cancelled locally first
+    let previous = null;
+    setAppointments(prev => {
+      previous = prev;
+      const next = prev.map(a => a._id === appointmentId ? { ...a, statut: 'annulé' } : a);
+      const sorted = sortAppointmentsByCreated(next);
+      setStatistics(computeStatisticsFrom(sorted));
+      return sorted;
+    });
+
+    try {
+      await rendezVousAPI.updateRendezVous(appointmentId, { statut: 'annulé' });
+      // success - nothing more to do, UI already updated
+    } catch (err) {
+      console.error('Error cancelling appointment', err);
+      alert('Could not cancel appointment on server. Reverting change.');
+      // revert to previous state
+      if (previous) {
+        setAppointments(sortAppointmentsByCreated(previous));
+        setStatistics(computeStatisticsFrom(previous));
+      }
+    }
+  };
+
+  const handleRescheduleAppointment = (appointmentId) => {
+    const apt = appointments.find(a => a._id === appointmentId);
+    if (!apt) return alert('Appointment not found');
+    setAppointmentToReschedule(apt);
+    setBookingModalOpen(true);
+  };
+
   const renderAppointmentCard = (appointment) => {
-    console.log('🔍 Rendering client appointment card for:', appointment);
-    console.log('🔍 Avocat ID data:', appointment.avocatId);
+  console.log('Rendering client appointment card for:', appointment);
+  console.log('Avocat ID data:', appointment.avocatId);
     
     const getStatusColor = (status) => {
       switch (status) {
@@ -219,9 +291,9 @@ const ClientDashboard = () => {
 
     const getStatusText = (status) => {
       switch (status) {
-        case 'confirmé': return 'Confirmed ✅';
-        case 'en_attente': return 'Waiting for Response ⏳';
-        case 'refusé': return 'Time Not Available ❌';
+  case 'confirmé': return 'Confirmed';
+  case 'en_attente': return 'Waiting for Response';
+  case 'refusé': return 'Time Not Available';
         default: return status;
       }
     };
@@ -243,7 +315,7 @@ const ClientDashboard = () => {
         <div className="appointment-header">
           <div className="appointment-lawyer-info">
             <h4 className="lawyer-name">
-              <span className="lawyer-title">⚖️ </span>
+              <span className="lawyer-title"></span>
               {appointment.avocatId?.fullName || 
                appointment.avocatId?.nom || 
                appointment.lawyerInfo?.nom || 
@@ -251,7 +323,7 @@ const ClientDashboard = () => {
                'Legal Advisor'}
             </h4>
             <p className="lawyer-contact">
-              📧 {appointment.avocatId?.email || 
+              {appointment.avocatId?.email || 
                appointment.lawyerInfo?.email || 
                appointment.lawyerEmail || 
                'Contact via platform'}
@@ -271,7 +343,7 @@ const ClientDashboard = () => {
 
         <div className="appointment-details">
           <div className="appointment-detail">
-            <span className="detail-icon">📅</span>
+            <span className="detail-icon"></span>
             <div className="detail-content">
               <span className="detail-label">Date:</span>
               <span className="detail-value">{appointmentDate.toLocaleDateString('en-US', { 
@@ -283,14 +355,14 @@ const ClientDashboard = () => {
             </div>
           </div>
           <div className="appointment-detail">
-            <span className="detail-icon">🕐</span>
+            <span className="detail-icon"></span>
             <div className="detail-content">
               <span className="detail-label">Time:</span>
               <span className="detail-value">{appointment.heure}</span>
             </div>
           </div>
           <div className="appointment-detail">
-            <span className="detail-icon">💬</span>
+            <span className="detail-icon"></span>
             <div className="detail-content">
               <span className="detail-label">Type:</span>
               <span className="detail-value">{appointment.type === 'visio' ? 'Video Call' : appointment.type || 'Consultation'}</span>
@@ -300,24 +372,31 @@ const ClientDashboard = () => {
 
         {appointment.message && (
           <div className="appointment-message">
-            <p><strong>💬 Your Message:</strong> {appointment.message}</p>
+            <p><strong>Your Message:</strong> {appointment.message}</p>
           </div>
         )}
 
         {isUpcoming && (
           <div className="upcoming-notice">
-            <p><strong>🔔 Reminder:</strong> Your consultation is coming up! Please prepare any relevant documents.</p>
+            <p><strong>Reminder:</strong> Your consultation is coming up! Please prepare any relevant documents.</p>
           </div>
         )}
 
         {appointment.statut === 'en_attente' && (
           <div className="appointment-actions">
-            <button 
+              <button 
               className="pay-now-btn"
               onClick={() => handlePayNow(appointment)}
             >
-              � Pay Now
+              Pay Now
             </button>
+          </div>
+        )}
+
+        {(appointment.statut === 'confirmé' || appointment.statut === 'en_attente') && (
+          <div className="appointment-actions">
+            <button className="cancel-btn" onClick={() => handleCancelAppointment(appointment._id)}>Cancel</button>
+            <button className="save-btn" onClick={() => handleRescheduleAppointment(appointment._id)}>Reschedule</button>
           </div>
         )}
       </div>
@@ -334,10 +413,11 @@ const ClientDashboard = () => {
       );
     }
 
-    const pendingAppointments = appointments.filter(a => a.statut === 'en_attente');
-    const paidAppointments = appointments.filter(a => a.statut === 'payé');
-    const confirmedAppointments = appointments.filter(a => a.statut === 'confirmé');
-    const rejectedAppointments = appointments.filter(a => a.statut === 'refusé');
+  const canceledStatuses = ['refusé', 'annulé', 'rejeté'];
+  const pendingAppointments = appointments.filter(a => a.statut === 'en_attente');
+  const paidAppointments = appointments.filter(a => a.statut === 'payé');
+  const confirmedAppointments = appointments.filter(a => a.statut === 'confirmé');
+  const rejectedAppointments = appointments.filter(a => canceledStatuses.includes(a.statut));
 
     return (
       <div className="appointments-view">
@@ -348,36 +428,29 @@ const ClientDashboard = () => {
 
         {/* Statistics Cards */}
         <div className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-icon">📊</div>
-            <div className="stat-content">
-              <h3>{statistics.totalAppointments}</h3>
-              <p>Total Consultations</p>
-            </div>
-          </div>
           <div className="stat-card pending">
-            <div className="stat-icon">⏳</div>
+            <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.pendingRequests}</h3>
               <p>Awaiting Response</p>
             </div>
           </div>
           <div className="stat-card paid">
-            <div className="stat-icon">💳</div>
+            <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.paidAppointments}</h3>
               <p>Payment Completed</p>
             </div>
           </div>
           <div className="stat-card confirmed">
-            <div className="stat-icon">✅</div>
+            <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.confirmedAppointments}</h3>
               <p>Confirmed Meetings</p>
             </div>
           </div>
           <div className="stat-card today">
-            <div className="stat-icon">🗓️</div>
+            <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.upcomingAppointments}</h3>
               <p>Upcoming Meetings</p>
@@ -385,25 +458,12 @@ const ClientDashboard = () => {
           </div>
         </div>
 
-        {/* Book New Appointment Button */}
-        <div className="quick-actions">
-          <button 
-            className="book-appointment-btn"
-            onClick={() => window.location.href = '/lawyers'}
-          >
-            <span className="btn-icon">�</span>
-            <span className="btn-text">Find & Book a Lawyer</span>
-          </button>
-          <div className="help-text">
-            <p>💡 Need legal help? Browse our verified lawyers and book a consultation that fits your schedule.</p>
-          </div>
-        </div>
 
         {/* Pending Appointments */}
         {pendingAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              <span className="section-icon">⏳</span>
+              <span className="section-icon"></span>
               Waiting for Lawyer Response ({pendingAppointments.length})
             </h3>
             <div className="section-description">
@@ -419,7 +479,7 @@ const ClientDashboard = () => {
         {paidAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              <span className="section-icon">💳</span>
+              <span className="section-icon"></span>
               Payment Completed ({paidAppointments.length})
             </h3>
             <div className="section-description">
@@ -435,7 +495,7 @@ const ClientDashboard = () => {
         {confirmedAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              <span className="section-icon">✅</span>
+              <span className="section-icon"></span>
               Confirmed Consultations ({confirmedAppointments.length})
             </h3>
             <div className="section-description">
@@ -447,15 +507,15 @@ const ClientDashboard = () => {
           </div>
         )}
 
-        {/* Rejected Appointments */}
+        {/* Canceled / Unavailable Appointments */}
         {rejectedAppointments.length > 0 && (
           <div className="appointments-section">
             <h3 className="section-title">
-              <span className="section-icon">❌</span>
-              Unavailable Times ({rejectedAppointments.length})
+              <span className="section-icon"></span>
+              Canceled / Unavailable ({rejectedAppointments.length})
             </h3>
             <div className="section-description">
-              <p>These time slots weren't available. You can book a new consultation at a different time.</p>
+              <p>These appointments were canceled or the time slot became unavailable. You can book a new consultation at a different time.</p>
             </div>
             <div className="appointments-grid">
               {rejectedAppointments.map(renderAppointmentCard)}
@@ -464,8 +524,8 @@ const ClientDashboard = () => {
         )}
 
         {appointments.length === 0 && (
-          <div className="empty-state">
-            <div className="empty-icon">⚖️</div>
+            <div className="empty-state">
+            <div className="empty-icon"></div>
             <h3>Welcome to Your Legal Hub!</h3>
             <p>You haven't scheduled any consultations yet. Our qualified lawyers are here to help with your legal needs.</p>
             <div className="empty-actions">
@@ -502,9 +562,9 @@ const ClientDashboard = () => {
         <div className="profile-sections">
           {/* Personal Information Section */}
           <div className="profile-section">
-            <div className="section-header">
+                <div className="section-header">
               <h3 className="section-title">
-                <span className="section-icon">👤</span>
+                <span className="section-icon"></span>
                 Contact Information
               </h3>
               {!isEditingProfile && (
@@ -512,7 +572,7 @@ const ClientDashboard = () => {
                   className="edit-btn"
                   onClick={() => setIsEditingProfile(true)}
                 >
-                  ✏️ Update Info
+                  Update Info
                 </button>
               )}
             </div>
@@ -520,7 +580,7 @@ const ClientDashboard = () => {
             {isEditingProfile ? (
               <form onSubmit={handleUpdateProfile} className="profile-form">
                 <div className="form-intro">
-                  <p>📝 Please keep your information current so lawyers can contact you easily.</p>
+                  <p>Please keep your information current so lawyers can contact you easily.</p>
                 </div>
                 <div className="form-grid">
                   <div className="form-group">
@@ -562,7 +622,7 @@ const ClientDashboard = () => {
                       className="form-input"
                       placeholder="(555) 123-4567"
                     />
-                    <small className="field-help">📞 Lawyers may call you to confirm appointments</small>
+                    <small className="field-help">Lawyers may call you to confirm appointments</small>
                   </div>
                 </div>
                 
@@ -577,7 +637,7 @@ const ClientDashboard = () => {
                     className="form-input"
                     placeholder="123 Main St, City, State, ZIP"
                   />
-                  <small className="field-help">🏠 Helpful for in-person consultations</small>
+                  <small className="field-help">Helpful for in-person consultations</small>
                 </div>
 
                 <div className="form-actions">
@@ -593,7 +653,7 @@ const ClientDashboard = () => {
                     className="save-btn"
                     disabled={profileLoading}
                   >
-                    {profileLoading ? '💾 Saving...' : '💾 Save Changes'}
+                    {profileLoading ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>
@@ -601,22 +661,22 @@ const ClientDashboard = () => {
               <div className="profile-display">
                 <div className="profile-info-grid">
                   <div className="info-item">
-                    <label>👤 Full Name</label>
+                    <label>Full Name</label>
                     <p>{user.fullName || 'Please add your name'}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>📧 Email Address</label>
+                    <label>Email Address</label>
                     <p>{user.email || 'Please add your email'}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>📞 Phone Number</label>
+                    <label>Phone Number</label>
                     <p>{user.phone || 'Add phone for easier contact'}</p>
                   </div>
                   
                   <div className="info-item full-width">
-                    <label>🏠 Address</label>
+                    <label>Address</label>
                     <p>{user.address || 'Add address for in-person meetings'}</p>
                   </div>
                 </div>
@@ -626,9 +686,9 @@ const ClientDashboard = () => {
 
           {/* Password Change Section */}
           <div className="profile-section">
-            <div className="section-header">
+                <div className="section-header">
               <h3 className="section-title">
-                <span className="section-icon">🔒</span>
+                <span className="section-icon"></span>
                 Account Security
               </h3>
               {!isChangingPassword && (
@@ -636,13 +696,13 @@ const ClientDashboard = () => {
                   className="edit-btn"
                   onClick={() => setIsChangingPassword(true)}
                 >
-                  🔑 Change Password
+                  Change Password
                 </button>
               )}
             </div>
 
             <div className="security-info">
-              <p>🛡️ Keep your account secure by using a strong password. We recommend changing it regularly.</p>
+              <p>Keep your account secure by using a strong password. We recommend changing it regularly.</p>
             </div>
 
             {isChangingPassword && (
@@ -674,7 +734,7 @@ const ClientDashboard = () => {
                     className="form-input"
                     placeholder="Enter your new password"
                   />
-                  <small className="field-help">🔐 Must be at least 6 characters long</small>
+                  <small className="field-help">Must be at least 6 characters long</small>
                 </div>
                 
                 <div className="form-group">
@@ -705,7 +765,7 @@ const ClientDashboard = () => {
                     className="save-btn"
                     disabled={passwordLoading}
                   >
-                    {passwordLoading ? '🔄 Updating...' : '🔒 Update Password'}
+                    {passwordLoading ? 'Updating...' : 'Update Password'}
                   </button>
                 </div>
               </form>
@@ -716,64 +776,15 @@ const ClientDashboard = () => {
     );
   };
 
-  const renderLawyersView = () => {
-    return (
-      <div className="lawyers-view">
-        <div className="view-header">
-          <h2 className="view-title">Find the Right Lawyer for You</h2>
-          <p className="view-subtitle">Browse qualified lawyers by specialty and book a consultation that fits your needs</p>
-        </div>
-        <div className="redirect-card">
-          <div className="redirect-icon">🔍</div>
-          <h3>Ready to Get Legal Help?</h3>
-          <p>Browse our network of verified lawyers, read their profiles, and book a consultation at your convenience.</p>
-          <div className="features-list">
-            <div className="feature-item">
-              <span className="feature-icon">⚖️</span>
-              <span>Verified & Licensed Lawyers</span>
-            </div>
-            <div className="feature-item">
-              <span className="feature-icon">🗓️</span>
-              <span>Flexible Scheduling</span>
-            </div>
-            <div className="feature-item">
-              <span className="feature-icon">💬</span>
-              <span>Video & In-Person Options</span>
-            </div>
-            <div className="feature-item">
-              <span className="feature-icon">🛡️</span>
-              <span>Secure & Confidential</span>
-            </div>
-          </div>
-          <button 
-            className="redirect-btn"
-            onClick={() => window.location.href = '/lawyers'}
-          >
-            🔍 Browse All Lawyers
-          </button>
-          <div className="help-section">
-            <h4>Need Help Choosing?</h4>
-            <p>Our lawyers specialize in different areas of law. You can filter by:</p>
-            <ul>
-              <li>🏠 Family Law</li>
-              <li>🏢 Business Law</li>
-              <li>🚗 Personal Injury</li>
-              <li>🏛️ Criminal Defense</li>
-              <li>📄 Contract Law</li>
-              <li>And many more...</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  
+  
 
   const renderContent = () => {
     switch (currentView) {
       case 'appointments':
         return renderAppointmentsView();
-      case 'lawyers':
-        return renderLawyersView();
+      case 'cases':
+        return <CasesManager appointments={appointments} user={user} />;
       case 'profile':
         return renderProfileView();
       default:
@@ -803,31 +814,57 @@ const ClientDashboard = () => {
         appointment={selectedAppointment}
       />
 
+      <BookingModal
+        avocat={appointmentToReschedule?.avocatId || appointmentToReschedule?.lawyerInfo || { _id: appointmentToReschedule?.avocatId }}
+        open={bookingModalOpen}
+        onClose={() => { setBookingModalOpen(false); setAppointmentToReschedule(null); }}
+        mode="reschedule"
+        existingAppointment={appointmentToReschedule}
+        onRescheduled={(updated) => {
+          const updatedObj = updated._id ? updated : updated.rendezvous || updated;
+          setAppointments(prev => {
+            const next = prev.map(a => a._id === updatedObj._id ? updatedObj : a);
+            const sorted = sortAppointmentsByCreated(next);
+            setStatistics(computeStatisticsFrom(sorted));
+            return sorted;
+          });
+        }}
+      />
+
       {/* Main Layout Container */}
       <div className="main-layout">
         {/* Sidebar */}
         <div className="sidebar">
           {/* Logo/Header */}
           <div className="sidebar-header">
-            <h2 className="sidebar-title">
-              Juridika
-            </h2>
-            <p className="sidebar-subtitle">
+            <p className="sidebar-subtitle mt-5">
               Client Portal
             </p>
           </div>
 
-          {/* User Profile Section */}
+          {/* User Profile Section (compact card with edit) */}
           <div className="user-profile">
-            <div className="profile-avatar">
-              {user.fullName?.charAt(0)?.toUpperCase() || 'C'}
-            </div>
-            <div className="profile-details">
-              <h3 className="profile-name">{user.fullName || 'Client'}</h3>
-              <p className="profile-specialty">Client Account</p>
-              <div className="profile-status">
-                <span className="status-indicator active"></span>
-                <span className="status-text">Active</span>
+            <div className="profile-card">
+              <div className="profile-avatar-card">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.fullName || 'Client'} />
+                ) : (
+                  <span className="avatar-initial">{user.fullName?.charAt(0)?.toUpperCase() || 'C'}</span>
+                )}
+              </div>
+              <div className="profile-card-details">
+                <div className="profile-name-row">
+                  <h3 className="profile-name">{user.fullName || 'Client'}</h3>
+                  {/* No verified badge for clients by default, keep space for future */}
+                </div>
+                <p className="profile-role">Client Account</p>
+                <div className="profile-status">
+                  <span className="status-indicator active"></span>
+                  <span className="status-text">Active</span>
+                </div>
+              </div>
+              <div className="profile-card-actions">
+                <span className="profile-card-txt">My Information</span>
               </div>
             </div>
           </div>
@@ -838,23 +875,25 @@ const ClientDashboard = () => {
               className={`nav-item ${currentView === 'appointments' ? 'active' : ''}`}
               onClick={() => setCurrentView('appointments')}
             >
-              <span className="nav-icon">�</span>
+              <span className="nav-icon"></span>
               <span className="nav-text">My Consultations</span>
             </button>
             
+          
+            
             <button
-              className={`nav-item ${currentView === 'lawyers' ? 'active' : ''}`}
-              onClick={() => setCurrentView('lawyers')}
+              className={`nav-item ${currentView === 'cases' ? 'active' : ''}`}
+              onClick={() => setCurrentView('cases')}
             >
-              <span className="nav-icon">🔍</span>
-              <span className="nav-text">Find Lawyers</span>
+              <span className="nav-icon"></span>
+              <span className="nav-text">My Cases</span>
             </button>
             
             <button
               className={`nav-item ${currentView === 'profile' ? 'active' : ''}`}
               onClick={() => setCurrentView('profile')}
             >
-              <span className="nav-icon">👤</span>
+              <span className="nav-icon"></span>
               <span className="nav-text">My Information</span>
             </button>
           </div>
@@ -862,7 +901,7 @@ const ClientDashboard = () => {
           {/* Sign Out Section */}
           <div className="sidebar-footer">
             <button className="signout-btn" onClick={handleLogout}>
-              <span className="signout-icon">🚪</span>
+              <span className="signout-icon"></span>
               <span className="signout-text">Sign Out</span>
             </button>
           </div>
@@ -874,7 +913,7 @@ const ClientDashboard = () => {
         </div>
       </div>
 
-      <style jsx>{`
+  <style>{`
         :root { --navy:#1B263B; --charcoal:#2D2D2D; --gold:#CFAE70; --deep-green:#1D6A5E; --white:#FFFFFF; --light:#F4F4F4 }
 
         .dashboard-container { background:var(--light); min-height:100vh; font-family:'Inter','Merriweather',sans-serif; color:var(--charcoal); }
@@ -886,9 +925,15 @@ const ClientDashboard = () => {
         .sidebar-subtitle { color:rgba(255,255,255,0.9); font-weight:600; }
 
         .user-profile { padding:20px; border-bottom:1px solid rgba(255,255,255,0.04); text-align:center; }
-        .profile-avatar { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--gold),var(--deep-green)); display:flex; align-items:center; justify-content:center; color:var(--navy); font-weight:800; border:3px solid #fff; margin:0 auto 12px; }
-        .profile-name { font-weight:800; color:var(--white); margin:0 0 6px; }
-        .profile-specialty { color:var(--gold); font-weight:700; }
+  .user-profile { padding:20px; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .profile-card { display:flex; gap:12px; align-items:center; background:transparent; padding:10px; border-radius:12px; color:white; border:1px solid rgba(255,255,255,0.03) }
+  .profile-avatar-card { width:56px; height:56px; border-radius:50%; overflow:hidden; flex:0 0 56px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,var(--gold),var(--deep-green)); border:1px solid rgba(255,255,255,0.06) }
+  .profile-avatar-card img { width:100%; height:100%; object-fit:cover; display:block }
+  .avatar-initial { font-weight:800; font-size:20px; color:var(--navy) }
+  .profile-card-details { flex:1 }
+  .profile-name { font-weight:800; color:var(--white); margin:0; font-size:16px }
+  .profile-role { color:rgba(255,255,255,0.9); margin:2px 0 6px }
+  .profile-card-txt { color:rgba(255,255,255,0.9); font-weight:700; font-size:13px }
 
         .nav-menu { padding:16px 0; }
         .nav-item { width:100%; padding:12px 20px; color:rgba(255,255,255,0.9); background:transparent; border:none; text-align:left; cursor:pointer; font-weight:700; display:flex; gap:12px; align-items:center; border-left:4px solid transparent; }
@@ -927,7 +972,7 @@ const ClientDashboard = () => {
         .form-input:focus { outline:none; border-color:var(--navy); box-shadow:0 0 0 6px rgba(27,38,59,0.04); }
 
   @media (max-width:768px) { .sidebar { position:static; width:100%; height:auto; } .content-area { margin-left:0; padding:20px; } }
-      `}</style>
+  `}</style>
     </div>
   );
 };

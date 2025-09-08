@@ -8,6 +8,7 @@ const ClientAppointments = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const canceledStatuses = ['refusé', 'annulé', 'rejeté'];
 
   useEffect(() => {
     if (user?._id) {
@@ -15,7 +16,14 @@ const ClientAppointments = () => {
       rendezVousAPI.getClientRendezVous(user._id)
         .then(res => {
           console.log('Client appointments response:', res);
-          setAppointments(res.data || []);
+          const data = res.data || [];
+          const getTimestamp = (item) => {
+            if (item.createdAt) return new Date(item.createdAt).getTime();
+            if (item._id) return parseInt(item._id.substring(0,8), 16) * 1000;
+            return 0;
+          };
+          data.sort((a,b) => getTimestamp(b) - getTimestamp(a));
+          setAppointments(data);
         })
         .catch(err => {
           console.error('Error loading appointments:', err);
@@ -53,9 +61,11 @@ const ClientAppointments = () => {
     }
   };
 
-  const filteredAppointments = appointments.filter(apt => 
-    filter === 'all' || apt.statut === filter
-  );
+  const filteredAppointments = appointments.filter(apt => {
+    if (filter === 'all') return true;
+    if (filter === 'canceled') return canceledStatuses.includes(apt.statut);
+    return apt.statut === filter;
+  });
 
   const [editing, setEditing] = useState(null);
 
@@ -142,6 +152,47 @@ const ClientAppointments = () => {
             ← Back to Dashboard
           </button>
         </div>
+        {/* Summary / Stats Cards - clickable to filter the list */}
+        <div style={{ marginTop: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '12px' }}>
+          {(() => {
+            const today = new Date();
+            const pendingCount = appointments.filter(a => a.statut === 'en_attente').length;
+            const paidCount = appointments.filter(a => a.statut === 'payé').length;
+            const confirmedCount = appointments.filter(a => a.statut === 'confirmé').length;
+            const upcomingCount = appointments.filter(a => new Date(a.date) >= today && a.statut === 'confirmé').length;
+            const cards = [
+              { key: 'en_attente', label: 'Awaiting Response', count: pendingCount, bg: 'white', color: '#f59e0b' },
+              { key: 'payé', label: 'Payment Completed', count: paidCount, bg: 'white', color: '#667eea' },
+              { key: 'confirmé', label: 'Confirmed Meetings', count: confirmedCount, bg: 'white', color: '#10b981' },
+              { key: 'upcoming', label: 'Upcoming Meetings', count: upcomingCount, bg: 'linear-gradient(135deg, #CFAE70, #1D6A5E)', color: 'white' }
+            ];
+
+            return cards.map(card => (
+              <div
+                key={card.key}
+                onClick={() => setFilter(card.key === 'upcoming' ? 'confirmé' : card.key)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter') setFilter(card.key === 'upcoming' ? 'confirmé' : card.key); }}
+                style={{
+                  background: card.bg,
+                  color: card.color || (filter === card.key ? '#667eea' : '#111827'),
+                  borderRadius: '12px',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: filter === card.key ? '0 12px 40px rgba(0,0,0,0.12)' : '0 8px 24px rgba(0,0,0,0.06)',
+                  border: filter === card.key ? '2px solid rgba(255,255,255,0.6)' : '1px solid rgba(0,0,0,0.03)'
+                }}
+              >
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '6px' }}>{card.count}</div>
+                <div style={{ fontSize: '0.95rem', color: card.color === 'white' ? 'white' : 'rgba(0,0,0,0.6)' }}>{card.label}</div>
+              </div>
+            ));
+          })()}
+        </div>
       </div>
 
       {/* Content */}
@@ -181,7 +232,7 @@ const ClientAppointments = () => {
 
           {/* Filter Tabs */}
           <div style={{ display: 'flex', gap: '8px' }}>
-            {['all', 'en_attente', 'confirmé', 'rejeté'].map(status => (
+            {['all', 'en_attente', 'confirmé', 'canceled'].map(status => (
               <button
                 key={status}
                 onClick={() => setFilter(status)}
@@ -200,8 +251,8 @@ const ClientAppointments = () => {
                   transition: 'all 0.3s ease',
                   textTransform: 'capitalize'
                 }}
-              >
-                {status === 'all' ? 'All' : status.replace('_', ' ')}
+        >
+        {status === 'all' ? 'All' : (status === 'canceled' ? 'Canceled' : (status === 'confirmé' ? 'Confirmed' : status.replace('_', ' ')))}
                 {status !== 'all' && (
                   <span style={{
                     background: filter === status ? '#667eea' : 'rgba(255, 255, 255, 0.2)',
@@ -214,7 +265,7 @@ const ClientAppointments = () => {
                     display: 'inline-block',
                     textAlign: 'center'
                   }}>
-                    {appointments.filter(apt => apt.statut === status).length}
+          {status === 'canceled' ? appointments.filter(apt => canceledStatuses.includes(apt.statut)).length : appointments.filter(apt => apt.statut === status).length}
                   </span>
                 )}
               </button>

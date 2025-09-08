@@ -4,7 +4,10 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
 const Homepage = () => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSpecialty, setSelectedSpecialty] = useState('');
+  const [specialties, setSpecialties] = useState(['All Specialties']);
+  const [loadingSpecialties, setLoadingSpecialties] = useState(true);
+  const [name, setName] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [cities, setCities] = useState(['All Cities']);
   const [loadingCities, setLoadingCities] = useState(true);
@@ -55,14 +58,43 @@ const Homepage = () => {
     fetchCities();
   }, []);
 
+  // Populate specialties (hardcoded list to avoid extra API dependency)
+  useEffect(() => {
+    const fetchSpecialties = async () => {
+      setLoadingSpecialties(true);
+      const list = [
+        'All Specialties',
+        'Family Law',
+        'Criminal Law',
+        'Business & Corporate Law',
+        'Employment Law',
+        'Immigration Law',
+        'Property & Real Estate',
+        'Contract Law',
+        'Personal Injury',
+        'Administrative Law',
+        'Intellectual Property',
+        'Tax Law'
+      ];
+
+      setTimeout(() => {
+        setSpecialties(list);
+        setLoadingSpecialties(false);
+      }, 200);
+    };
+
+    fetchSpecialties();
+  }, []);
+
   const handleSearch = (e) => {
     e.preventDefault();
-    
-    // Build search parameters
+
+    // Build search parameters: specialty + city
     const params = new URLSearchParams();
-    if (searchQuery) params.set('search', searchQuery);
+    if (name) params.set('name', name);
+    if (selectedSpecialty) params.set('specialty', selectedSpecialty);
     if (selectedCity && selectedCity !== 'All Cities') params.set('city', selectedCity);
-    
+
     // Navigate to lawyer listing page
     navigate(`/lawyers?${params.toString()}`);
   };
@@ -82,12 +114,23 @@ const Homepage = () => {
             <form className="compact-search" onSubmit={handleSearch}>
               <input
                 type="text"
-                placeholder="Search lawyers by name or specialty..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Lawyer name (optional)"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 className="compact-input"
+                aria-label="lawyer-name"
               />
-              <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)} className="compact-select">
+
+              <select
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
+                className="compact-select"
+                aria-label="specialty"
+              >
+                <option value="">All Specialties</option>
+                {!loadingSpecialties && specialties.slice(1).map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)} className="compact-select" aria-label="city">
                 <option value="">All Cities</option>
                 {!loadingCities && cities.slice(1).map(c => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -101,7 +144,7 @@ const Homepage = () => {
           </div>
 
           <div className="hero-right">
-            <img src="/4573270.jpg" alt="Lawyers" />
+            <img src="/law.png" alt="Lawyers" />
           </div>
         </div>
       </header>
@@ -138,7 +181,7 @@ const Homepage = () => {
 
       <Footer />
 
-      <style jsx>{`
+  <style>{`
         :root{ --bg:#f7fafc; --navy:#0f1724; --accent:#0ea5e9; --card:#ffffff }
         .new-hero{ background: linear-gradient(180deg, #0b1220 0%, #0f1724 60%); color: white; padding:64px 20px; }
         .hero-inner{ max-width:1200px; margin:0 auto; display:flex; gap:32px; align-items:center; }
@@ -165,7 +208,7 @@ const Homepage = () => {
         .testimonial{ flex:2; background:linear-gradient(90deg,#fff,#f3f9ff); padding:20px; border-radius:12px }
 
         @media (max-width:800px){ .hero-inner{ flex-direction:column-reverse; text-align:center } .hero-right img{ max-width:300px } .compact-select{ display:none } .stats-testimonial{ flex-direction:column } }
-      `}</style>
+  `}</style>
     </div>
   );
 };

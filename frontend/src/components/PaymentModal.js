@@ -9,6 +9,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
     billingAddress: ''
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('online');
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -31,6 +32,18 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
     }, 2000);
   };
 
+  const handleInPersonConfirm = async () => {
+    if (!appointment?._id) return;
+    setIsProcessing(true);
+    // Simulate a quick acknowledgement for in-person payment
+    setTimeout(() => {
+      setIsProcessing(false);
+      onPaymentConfirm(appointment._id);
+      onClose();
+      alert('Marked as paid (in-person). Your appointment is now pending lawyer confirmation.');
+    }, 800);
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -42,6 +55,19 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
         </div>
 
         <div className="payment-modal-body">
+          {/* Payment method selector */}
+          <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', alignItems: 'center' }}>
+            <label style={{ color: '#374151', fontWeight: 700 }}>Payment Method:</label>
+            <div className="payment-methods">
+              <label className={`method ${paymentMethod === 'online' ? 'active' : ''}`}>
+                <input type="radio" name="paymentMethod" value="online" checked={paymentMethod === 'online'} onChange={() => setPaymentMethod('online')} /> Online
+              </label>
+              <label className={`method ${paymentMethod === 'inperson' ? 'active' : ''}`}>
+                <input type="radio" name="paymentMethod" value="inperson" checked={paymentMethod === 'inperson'} onChange={() => setPaymentMethod('inperson')} /> In-person
+              </label>
+            </div>
+          </div>
+
           <div className="appointment-summary">
             <h3>Appointment Details</h3>
             <div className="summary-item">
@@ -62,7 +88,8 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
             </div>
           </div>
 
-          <form onSubmit={handlePaymentSubmit} className="payment-form">
+          {paymentMethod === 'online' ? (
+            <form onSubmit={handlePaymentSubmit} className="payment-form">
             <div className="form-section">
               <h3>Payment Information</h3>
 
@@ -137,19 +164,34 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
               </div>
             </div>
 
-            <div className="payment-actions">
-              <button type="button" className="cancel-btn" onClick={onClose}>
-                Cancel
-              </button>
-              <button type="submit" className="pay-btn" disabled={isProcessing}>
-                {isProcessing ? 'Processing...' : 'Pay $150.00'}
-              </button>
+              <div className="payment-actions">
+                <button type="button" className="cancel-btn" onClick={onClose}>
+                  Cancel
+                </button>
+                <button type="submit" className="pay-btn" disabled={isProcessing}>
+                  {isProcessing ? 'Processing...' : 'Pay $150.00'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div style={{ padding: '8px 0' }}>
+              <div style={{ background: '#FEF3C7', borderRadius: '8px', padding: '12px', marginBottom: '12px', color: '#92400E' }}>
+                Choose 'In-person' if you will pay directly to the lawyer at the meeting. Marking as paid will set the appointment status to paid locally and notify the lawyer.
+              </div>
+              <div className="payment-actions">
+                <button type="button" className="cancel-btn" onClick={onClose}>
+                  Cancel
+                </button>
+                <button type="button" className="pay-btn" onClick={handleInPersonConfirm} disabled={isProcessing}>
+                  {isProcessing ? 'Processing...' : 'Mark as Paid (In-person)'}
+                </button>
+              </div>
             </div>
-          </form>
+          )}
         </div>
       </div>
 
-      <style jsx>{`
+  <style>{`
         .payment-modal-overlay {
           position: fixed;
           top: 0;
@@ -281,6 +323,11 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
           gap: 16px;
         }
 
+  .payment-methods { display:flex; gap:8px; align-items:center }
+  .payment-methods .method { background:#fff; border:1px solid #F4F4F4; padding:8px 12px; border-radius:8px; cursor:pointer; display:flex; gap:8px; align-items:center }
+  .payment-methods .method.active { border-color:#CFAE70; box-shadow:0 6px 20px rgba(207,174,112,0.12) }
+  .payment-methods input[type="radio"] { margin-right:6px }
+
         .form-row .form-group {
           flex: 1;
         }
@@ -335,7 +382,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
             flex-direction: column;
           }
         }
-      `}</style>
+  `}</style>
     </div>
   );
 };

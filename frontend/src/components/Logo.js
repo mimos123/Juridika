@@ -1,81 +1,74 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const Logo = ({ style, text = '' }) => {
+const Logo = ({ variant = 'default', text = '' , size = 50, className = '' }) => {
   const navigate = useNavigate();
   
   return (
-    <div className="nav-logo">
-      <button
-        type="button"
-        onClick={() => navigate('/')}
-        style={{
-          background: 'none',
-          border: 'none',
-          padding: 0,
-          cursor: 'pointer',
-          color: '#fffffff',
-          fontSize: '1.35rem',
-          fontWeight: '700',
-          letterSpacing: '0.5px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}
-        aria-label="Go to homepage"
-      >
-        <span className="court-logo" aria-label="court logo" style={style}>
+    <div className={`nav-logo ${className} ${variant === 'green' ? 'logo--green' : ''}`} aria-hidden={false}>
+      <button type="button" onClick={() => navigate('/')} className="logo-button" aria-label="Go to homepage">
+        <span className="court-logo" aria-hidden="true">
           <svg
-            width="50"
-            height="50"
+            width={size}
+            height={size}
             viewBox="0 0 22 22"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            style={{ verticalAlign: 'middle', ...style }}
+            className="court-svg"
+            role="img"
           >
             {/* Roof */}
-            <polygon points="11,4 4,8 18,8" fill="#ffffff" />
+            <polygon points="11,4 4,8 18,8" fill="currentColor" />
             {/* Base */}
-            <rect x="5" y="15" width="12" height="2" rx="1" fill="#ffffff" />
+            <rect x="5" y="15" width="12" height="2" rx="1" fill="currentColor" />
             {/* Columns */}
-            <rect x="6" y="9" width="1.2" height="6" rx="0.6" fill="#ffffff" />
-            <rect x="9" y="9" width="1.2" height="6" rx="0.6" fill="#ffffff" />
-            <rect x="12" y="9" width="1.2" height="6" rx="0.6" fill="#ffffff" />
-            <rect x="15" y="9" width="1.2" height="6" rx="0.6" fill="#ffffff" />
+            <rect x="6" y="9" width="1.2" height="6" rx="0.6" fill="currentColor" />
+            <rect x="9" y="9" width="1.2" height="6" rx="0.6" fill="currentColor" />
+            <rect x="12" y="9" width="1.2" height="6" rx="0.6" fill="currentColor" />
+            <rect x="15" y="9" width="1.2" height="6" rx="0.6" fill="currentColor" />
             {/* Steps */}
-            <rect x="7.5" y="17.5" width="7" height="1" rx="0.5" fill="#ffffff" />
+            <rect x="7.5" y="17.5" width="7" height="1" rx="0.5" fill="currentColor" />
           </svg>
-          {text && <span style={{ color: '#ffffff', marginLeft: '10px', fontWeight: 'bold', fontSize: '1.2rem' }}>{text}</span>}
         </span>
-        <span>Juridika</span>
+        <span className="nav-text">Juridika</span>
       </button>
-      <style jsx>{`
+  <style>{`
         .nav-logo {
-          color: #FFFFFF;
-          font-size: 1.35rem;
+          font-size: 1.1rem;
           font-weight: 700;
-          letter-spacing: 0.5px;
-          margin-right: 32px;
-          white-space: nowrap;
+          letter-spacing: 0.4px;
+          margin-right: 16px;
           display: flex;
           align-items: center;
+          max-width: 100%;
         }
-        
-        .nav-logo button {
-          color: inherit;
-          font-size: inherit;
-          font-weight: inherit;
-          letter-spacing: inherit;
+
+        .logo-button {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
+          background: none;
+          border: none;
+          padding: 0;
+          cursor: pointer;
+          color: var(--neutral-white);
+          font-weight: 700;
+          font-size: 1rem;
         }
-        
-        .court-logo {
-          display: flex;
-          align-items: center;
+
+        .court-logo { display:flex; align-items:center; flex-shrink:0 }
+        .court-svg { display:block; vertical-align:middle; color: var(--neutral-white); }
+
+        .nav-text { color: var(--neutral-white); font-weight:800; }
+
+        /* variant when logo sits on navy background and we want green icon */
+        .logo--green .court-svg { color: var(--secondary-deep-green); }
+        .logo--green .nav-text { color: var(--neutral-white); }
+
+        @media (max-width: 480px) {
+          .nav-text { display: none }
         }
-      `}</style>
+  `}</style>
     </div>
     
   );

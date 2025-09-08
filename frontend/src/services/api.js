@@ -29,8 +29,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Log the error but don't automatically clear storage for debugging
-      console.error('🔍 401 Unauthorized error:', error.response?.data);
-      console.error('🔍 Request headers:', error.config?.headers);
+      console.error('401 Unauthorized error:', error.response?.data);
+      console.error('Request headers:', error.config?.headers);
       
       // Temporarily disable automatic logout for debugging
       // localStorage.removeItem('token');
@@ -73,7 +73,7 @@ export const authAPI = {
 
   // Update user profile
   updateProfile: (profileData) => {
-    console.log('🔍 updateProfile called with data:', profileData);
+  console.log('updateProfile called with data:', profileData);
     
     // Check if profileData is FormData (for file uploads)
     if (profileData instanceof FormData) {
@@ -152,4 +152,17 @@ export const rendezVousAPI = {
   updateRendezVous: (id, data) =>
     api.patch(`/api/rendezvous/update/${id}`, data),
 };
+// Case management API
+export const caseAPI = {
+  createCase: (formData) => {
+    // formData should be FormData for files
+    return api.post('/api/cases', formData, { headers: { 'Content-Type': undefined } });
+  },
+  getCases: () => api.get('/api/cases'),
+  getCase: (id) => api.get(`/api/cases/${id}`),
+  updateCase: (id, formData) => api.put(`/api/cases/${id}`, formData, { headers: { 'Content-Type': undefined } }),
+  deleteCase: (id) => api.delete(`/api/cases/${id}`),
+  deleteFile: (id, fileUrl) => api.post(`/api/cases/${id}/delete-file`, { file: fileUrl }),
+  addFiles: (id, formData) => api.post(`/api/cases/${id}/add-files`, formData, { headers: { 'Content-Type': undefined } }),
+}
 export default api;

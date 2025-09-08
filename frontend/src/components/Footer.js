@@ -12,7 +12,7 @@ const Footer = () => {
         </nav>
       </div>
 
-      <style jsx>{`
+  <style>{`
         .app-footer {
           margin-top: 30px;
           color: #FFFFFF;
@@ -29,7 +29,8 @@ const Footer = () => {
           
 
         .footer-container {
-          max-width: 1000px;
+          width: 100%;
+          max-width: var(--max-width);
           margin: 0 auto;
           padding: 0 20px;
         }
@@ -72,7 +73,7 @@ const Footer = () => {
             font-size: 12px;
           }
         }
-      `}</style>
+  `}</style>
     </footer>
   );
 };

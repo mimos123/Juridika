@@ -32,7 +32,7 @@ const AdminDashboard = () => {
         </section>
       </div>
 
-      <style jsx>{`
+  <style>{`
         .admin-dashboard { background: #F4F4F4; min-height: 100vh; font-family: 'Inter', 'Merriweather', sans-serif; }
         .admin-container { max-width: 1100px; margin: 28px auto; padding: 24px; }
         .admin-header h1 { color: #1B263B; font-size: 2rem; margin: 0 0 6px 0; font-family: 'Merriweather', serif; }
@@ -46,7 +46,7 @@ const AdminDashboard = () => {
         .primary:hover { background: #B8965C; }
         .secondary { background: #1D6A5E; color: white; padding: 10px 16px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
         .secondary:hover { background: #155448; }
-      `}</style>
+  `}</style>
     </div>
   );
 };

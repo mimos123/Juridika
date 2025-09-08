@@ -13,6 +13,9 @@ import SignupAvocat from './pages/SignupAvocat';
 import AdminDashboard from './pages/AdminDashboard';
 import AvocatDashboard from './pages/AvocatDashboard';
 import ClientDashboard from './pages/ClientDashboard';
+import CaseList from './pages/CaseList';
+import CaseCreate from './pages/CaseCreate';
+import CaseDetails from './pages/CaseDetails';
 import NotFound from './components/NotFound';
 
 function App() {
@@ -26,6 +29,10 @@ function App() {
             
             {/* Lawyer listing page */}
             <Route path="/lawyers" element={<LawyerListing />} />
+            {/* Cases */}
+            <Route path="/cases" element={<ProtectedRoute allowedUserTypes={["Avocat","Client"]}><CaseList/></ProtectedRoute>} />
+            <Route path="/cases/new" element={<ProtectedRoute allowedUserTypes={["Avocat"]}><CaseCreate/></ProtectedRoute>} />
+            <Route path="/cases/:id" element={<ProtectedRoute allowedUserTypes={["Avocat","Client"]}><CaseDetails/></ProtectedRoute>} />
             
             {/* Lawyer profile page */}
             <Route path="/lawyer/:id" element={<LawyerProfile />} />

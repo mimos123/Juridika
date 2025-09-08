@@ -5,7 +5,7 @@ const Avocat = require('../Model/Avocat');
 const requireAuth = async (req, res, next) => {
     const { authorization } = req.headers;
 
-    console.log('🔍 Auth middleware called');
+    console.log('Auth middleware called');
     console.log('Authorization header:', authorization ? 'Present' : 'Missing');
 
     if (!authorization) {
@@ -19,23 +19,23 @@ const requireAuth = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         console.log('Token decoded:', decoded);
         
-        const { _id, role, userType } = decoded;
+    const { _id, role, userType } = decoded;
 
-        let user;
-        // Handle both 'Avocat' and 'avocat' case variations
-        const normalizedUserType = userType.toLowerCase();
+    let user;
+    // Handle both 'Avocat' and 'avocat' case variations
+    const normalizedUserType = String(userType || '').toLowerCase();
         
-        console.log('Original userType:', userType);
-        console.log('Normalized userType:', normalizedUserType);
+    console.log('Original userType:', userType);
+    console.log('Normalized userType:', normalizedUserType);
         
-        if (normalizedUserType === 'client') {
+    if (normalizedUserType === 'client') {
             console.log('Looking for client with ID:', _id);
             user = await Client.findOne({ _id }).select('_id role email fullName');
         } else if (normalizedUserType === 'avocat') {
             console.log('Looking for avocat with ID:', _id);
             user = await Avocat.findOne({ _id }).select('_id email fullName verified');
         } else {
-            console.log('❌ Unknown userType:', userType);
+            console.log('Unknown userType:', userType);
             return res.status(401).json({ error: 'Invalid user type' });
         }
 
@@ -45,7 +45,8 @@ const requireAuth = async (req, res, next) => {
             return res.status(401).json({ error: 'User not found in database' });
         }
 
-        req.user = { ...user._doc, role, userType };
+    // Store normalized userType on req.user so downstream role checks are reliable
+    req.user = { ...user._doc, role, userType: normalizedUserType };
         console.log('Auth successful for user:', req.user.email);
         next();
 
