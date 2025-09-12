@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import CasesManager from '../components/CasesManager';
 import BookingModal from '../components/BookingModal';
 import { rendezVousAPI, authAPI } from '../services/api';
+import { validatePassword, PASSWORD_POLICY_MESSAGE } from '../utils/password';
 
 // Helper: parse common created timestamp fields and sort newest first
 function getCreatedTime(obj) {
@@ -22,8 +23,8 @@ function sortAppointmentsByCreated(arr) {
 }
 
 const AvocatDashboard = () => {
-  const { user, logout, updateUser } = useAuth();
-  const [currentView] = useState('appointments');
+  const { user, updateUser } = useAuth();
+  const [currentView, setCurrentView] = useState('appointments');
   const [loading, setLoading] = useState(true);
   const [appointments, setAppointments] = useState([]);
   const [statistics, setStatistics] = useState({
@@ -49,10 +50,14 @@ const AvocatDashboard = () => {
     specialization: '',
     experience: '',
     barNumber: '',
-    address: '',
+    // align with signup fields: ville (city) and adresseCabinet
+    ville: '',
+    adresseCabinet: '',
     bio: '',
     languages: []
   });
+  const [cities, setCities] = useState([]);
+  const [loadingCities, setLoadingCities] = useState(true);
   
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -67,7 +72,12 @@ const AvocatDashboard = () => {
 
   const isVerified = user?.verified || user?.isVerified || false;
 
-  // logout handled by navbar or other components when needed
+  // logout handled here for the dashboard sidebar
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+  };
 
   const handleProfileInputChange = (e) => {
     const { name, value } = e.target;
@@ -75,6 +85,42 @@ const AvocatDashboard = () => {
       ...prev,
       [name]: value
     }));
+  };
+
+  // start editing: prefill the form with current user data
+  const startEditingProfile = () => {
+    setProfileData({
+      fullName: user.fullName || user.nom || '',
+      email: user.email || '',
+      phone: user.phone || '',
+  specialization: user.specialites || user.specialization || '',
+  experience: user.anneExperience ? String(user.anneExperience) : (user.experience ? String(user.experience) : ''),
+  barNumber: user.numeroBarreau || user.barNumber || '',
+  ville: user.ville || user.adresseCabinet || user.address || '',
+  adresseCabinet: user.adresseCabinet || user.address || '',
+      bio: user.bio || user.biographie || '',
+      languages: user.languages || user.langues || [],
+      avatarUrl: user.avatarUrl || ''
+    });
+    setIsEditingProfile(true);
+  };
+
+  // cancel editing: restore the form to the user's current saved values
+  const cancelEditingProfile = () => {
+    setProfileData({
+      fullName: user.fullName || user.nom || '',
+      email: user.email || '',
+      phone: user.phone || '',
+  specialization: user.specialites || user.specialization || '',
+  experience: user.anneExperience ? String(user.anneExperience) : (user.experience ? String(user.experience) : ''),
+  barNumber: user.numeroBarreau || user.barNumber || '',
+  ville: user.ville || user.adresseCabinet || user.address || '',
+  adresseCabinet: user.adresseCabinet || user.address || '',
+      bio: user.bio || user.biographie || '',
+      languages: user.languages || user.langues || [],
+      avatarUrl: user.avatarUrl || ''
+    });
+    setIsEditingProfile(false);
   };
 
   const handlePasswordInputChange = (e) => {
@@ -91,21 +137,21 @@ const AvocatDashboard = () => {
     setProfileLoading(true);
 
     try {
-        // Map frontend field names to backend field names
-        const mappedData = {
-            email: profileData.email,
-            fullName: profileData.fullName,
-            phone: profileData.phone,
-            city: profileData.ville, // Translated to English
-            officeAddress: profileData.address, // Translated to English
-            specialties: profileData.specialization, // Translated to English
-            diploma: profileData.diplome, // Translated to English
-            bio: profileData.bio,
-            yearsOfExperience: profileData.experience ? parseInt(profileData.experience) : null, // Translated to English
-            languages: profileData.languages || [],
-            avatarUrl: profileData.avatarUrl,
-            availability: profileData.disponibilite // Translated to English
-        };
+    // Map frontend field names to backend Avocat model field names
+    const mappedData = {
+      email: profileData.email,
+      fullName: profileData.fullName,
+      phone: profileData.phone,
+  ville: profileData.ville || '',
+  adresseCabinet: profileData.adresseCabinet || '',
+      specialites: profileData.specialization || '',
+      diplome: profileData.diplome || '',
+      bio: profileData.bio || '',
+      anneExperience: profileData.experience ? parseInt(profileData.experience) : (profileData.experience === '' ? null : null),
+      langues: Array.isArray(profileData.languages) ? profileData.languages : (profileData.languages ? [profileData.languages] : []),
+      avatarUrl: profileData.avatarUrl || '',
+      disponibilites: profileData.disponibilite || []
+    };
 
   console.log('Sending profile update with mapped data:', mappedData);
 
@@ -133,8 +179,9 @@ const AvocatDashboard = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      alert('New password must be at least 6 characters long');
+    // Use centralized validator utility
+    if (!validatePassword(passwordData.newPassword)) {
+      alert(PASSWORD_POLICY_MESSAGE);
       return;
     }
 
@@ -156,8 +203,9 @@ const AvocatDashboard = () => {
         alert('Password changed successfully!');
       }
     } catch (error) {
-      console.error('Error changing password:', error);
-      alert('Error changing password: ' + (error.response?.data?.message || error.message));
+  console.error('Error changing password:', error);
+  const msg = error.response?.data?.error || error.response?.data?.message || error.message || 'Error changing password';
+  alert('Error changing password: ' + msg);
     } finally {
       setPasswordLoading(false);
     }
@@ -188,6 +236,45 @@ const AvocatDashboard = () => {
           .finally(() => setLoading(false));
       }
     }, [user, isVerified]);
+
+    // keep profileData synced with user when not editing
+    useEffect(() => {
+      if (!user) return;
+      if (isEditingProfile) return; // don't overwrite while editing
+      setProfileData({
+        fullName: user.fullName || user.nom || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        specialization: user.specialites || user.specialization || '',
+        experience: user.anneExperience ? String(user.anneExperience) : (user.experience ? String(user.experience) : ''),
+        barNumber: user.numeroBarreau || user.barNumber || '',
+        ville: user.ville || '',
+        adresseCabinet: user.adresseCabinet || '',
+        bio: user.bio || user.biographie || '',
+        languages: user.languages || user.langues || [],
+        avatarUrl: user.avatarUrl || ''
+      });
+    }, [user, isEditingProfile]);
+
+    // Load cities (same list used on SignupAvocat)
+    useEffect(() => {
+      const loadCities = () => {
+        setLoadingCities(true);
+        setTimeout(() => {
+          const tunisianCities = [
+            'Tunis', 'Sfax', 'Sousse', 'Gabes', 'Bizerte', 'Ariana', 
+            'Gafsa', 'Monastir', 'Kairouan', 'Kasserine', 'Mahdia', 
+            'Nabeul', 'Tataouine', 'Kebili', 'Siliana', 'Kef',
+            'Jendouba', 'Zaghouan', 'Beja', 'Manouba', 'Medenine',
+            'Tozeur', 'Sidi Bouzid', 'Ben Arous'
+          ];
+          setCities(tunisianCities.sort());
+          setLoadingCities(false);
+        }, 300);
+      };
+
+      loadCities();
+    }, []);
 
   const handleApproveAppointment = async (appointmentId) => {
     try {
@@ -536,7 +623,7 @@ const AvocatDashboard = () => {
               {!isEditingProfile && (
                 <button 
                   className="edit-btn"
-                  onClick={() => setIsEditingProfile(true)}
+                  onClick={startEditingProfile}
                 >
                   Edit
                 </button>
@@ -584,14 +671,23 @@ const AvocatDashboard = () => {
                   
                   <div className="form-group">
                     <label htmlFor="specialization">Specialization</label>
-                    <input
-                      type="text"
+                    <select
                       id="specialization"
                       name="specialization"
                       value={profileData.specialization}
                       onChange={handleProfileInputChange}
                       className="form-input"
-                    />
+                    >
+                      <option value="">Select Speciality</option>
+                      <option value="Civil Law">Civil Law</option>
+                      <option value="Criminal Law">Criminal Law</option>
+                      <option value="Corporate Law">Corporate Law</option>
+                      <option value="Family Law">Family Law</option>
+                      <option value="Intellectual Property">Intellectual Property</option>
+                      <option value="Labor Law">Labor Law</option>
+                      <option value="Tax Law">Tax Law</option>
+                      <option value="Real Estate Law">Real Estate Law</option>
+                    </select>
                   </div>
                   
                   <div className="form-group">
@@ -621,14 +717,32 @@ const AvocatDashboard = () => {
                 
                 <div className="form-group full-width">
                   <label htmlFor="address">Address</label>
-                  <input
-                    type="text"
-                    id="address"
-                    name="address"
-                    value={profileData.address}
-                    onChange={handleProfileInputChange}
-                    className="form-input"
-                  />
+                  <div style={{ display: 'flex', gap: 12 }}>
+                    <select
+                      name="ville"
+                      id="ville"
+                      value={profileData.ville}
+                      onChange={handleProfileInputChange}
+                      className="form-input"
+                      style={{ minWidth: 200 }}
+                      disabled={loadingCities}
+                    >
+                      <option value="">{loadingCities ? 'Loading cities...' : 'Select City'}</option>
+                      {cities.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="text"
+                      id="adresseCabinet"
+                      name="adresseCabinet"
+                      placeholder="Office address"
+                      value={profileData.adresseCabinet}
+                      onChange={handleProfileInputChange}
+                      className="form-input"
+                    />
+                  </div>
                 </div>
                 
                 <div className="form-group full-width">
@@ -648,7 +762,7 @@ const AvocatDashboard = () => {
                   <button 
                     type="button" 
                     className="cancel-btn"
-                    onClick={() => setIsEditingProfile(false)}
+                    onClick={cancelEditingProfile}
                   >
                     Cancel
                   </button>
@@ -663,10 +777,10 @@ const AvocatDashboard = () => {
               </form>
             ) : (
               <div className="profile-display">
-                <div className="profile-info-grid">
+        <div className="profile-info-grid">
                   <div className="info-item">
                     <label>Full Name</label>
-                    <p>{user.fullName || user.nom || 'Not provided'}</p>
+          <p>{profileData.fullName || user.fullName || user.nom || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
@@ -681,27 +795,27 @@ const AvocatDashboard = () => {
                   
                   <div className="info-item">
                     <label>Specialization</label>
-                    <p>{user.specialites || 'Not provided'}</p>
+                    <p>{profileData.specialization || user.specialites || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
                     <label>Experience</label>
-                    <p>{user.anneExperience ? `${user.anneExperience} years` : 'Not provided'}</p>
+                    <p>{(profileData.experience || user.anneExperience) ? `${profileData.experience || user.anneExperience} years` : 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item">
                     <label>Bar Number</label>
-                    <p>{user.barNumber || 'Not provided'}</p>
+                    <p>{profileData.barNumber || user.barNumber || 'Not provided'}</p>
                   </div>
                   
                   <div className="info-item full-width">
                     <label>Address</label>
-                    <p>{user.ville || 'Not provided'}</p>
+                    <p>{profileData.adresseCabinet ? `${profileData.adresseCabinet}, ${profileData.ville || user.ville || ''}` : (profileData.ville || user.ville || 'Not provided')}</p>
                   </div>
                   
                   <div className="info-item full-width">
                     <label>Biography</label>
-                    <p>{user.bio || 'No biography provided'}</p>
+                    <p>{profileData.bio || user.bio || 'No biography provided'}</p>
                   </div>
                 </div>
               </div>
@@ -749,7 +863,7 @@ const AvocatDashboard = () => {
                     value={passwordData.newPassword}
                     onChange={handlePasswordInputChange}
                     required
-                    minLength="6"
+                    minLength="8"
                     className="form-input"
                   />
                 </div>
@@ -763,7 +877,7 @@ const AvocatDashboard = () => {
                     value={passwordData.confirmPassword}
                     onChange={handlePasswordInputChange}
                     required
-                    minLength="6"
+                    minLength="8"
                     className="form-input"
                   />
                 </div>
@@ -912,6 +1026,54 @@ const AvocatDashboard = () => {
       <Navbar />
 
       <div className="main-layout">
+        {/* Sidebar */}
+        <div className="sidebar">
+          <div className="sidebar-header">
+            <p className="sidebar-subtitle mt-5">Avocat Portal</p>
+          </div>
+
+          <div className="user-profile">
+            <div className="profile-card">
+              <div className="profile-avatar-card">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.fullName || 'Avocat'} />
+                ) : (
+                  <span className="avatar-initial">{user.fullName?.charAt(0)?.toUpperCase() || 'A'}</span>
+                )}
+              </div>
+              <div className="profile-card-details">
+                <div className="profile-name-row">
+                  <h3 className="profile-name">{user.fullName || 'Avocat'}</h3>
+                </div>
+                <p className="profile-role">Lawyer Account</p>
+                <div className="profile-status">
+                  <span className="status-indicator verified"></span>
+                  <span className="status-text">{isVerified ? 'Verified' : 'Pending'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="nav-menu">
+            <button className={`nav-item ${currentView === 'appointments' ? 'active' : ''}`} onClick={() => setCurrentView('appointments')}>
+              <span className="nav-text">My Consultations</span>
+            </button>
+            <button className={`nav-item ${currentView === 'cases' ? 'active' : ''}`} onClick={() => setCurrentView('cases')}>
+              <span className="nav-text">My Cases</span>
+            </button>
+            <button className={`nav-item ${currentView === 'profile' ? 'active' : ''}`} onClick={() => setCurrentView('profile')}>
+              <span className="nav-text">My Information</span>
+            </button>
+            <button className={`nav-item ${currentView === 'statistics' ? 'active' : ''}`} onClick={() => setCurrentView('statistics')}>
+              <span className="nav-text">Statistics</span>
+            </button>
+          </div>
+
+          <div className="sidebar-footer">
+            <button className="signout-btn" onClick={handleLogout}><span className="signout-text">Sign Out</span></button>
+          </div>
+        </div>
+
         <div className="content-area">
           {renderContent()}
         </div>
@@ -935,325 +1097,91 @@ const AvocatDashboard = () => {
       />
 
   <style>{`
-        /* Design system colors */
-        /* Navy: #1B263B, Charcoal: #2D2D2D, Gold: #CFAE70, Deep Green: #1D6A5E, White: #FFFFFF, Light Gray: #F4F4F4 */
+        /* Elegant design tokens */
+        :root{
+          --bg: #F7F8FA;
+          --card: #FFFFFF;
+          --muted: #6b7280;
+          --text: #1f2937;
+          --accent: #234e52; /* deeper teal */
+          --gold: #cfae70;
+          --shadow-elev: 0 10px 30px rgba(15,23,42,0.08);
+          --radius-lg: 14px;
+          --radius-md: 10px;
+        }
 
         .dashboard-container {
-          background: #F4F4F4;
+          background: var(--bg);
           min-height: 100vh;
-          font-family: 'Inter', 'Merriweather', -apple-system, BlinkMacSystemFont, sans-serif;
-          color: #2D2D2D;
+          font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+          color: var(--text);
+          -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
         }
 
-        .main-layout {
-          display: flex;
-          min-height: calc(100vh - 80px);
-        }
+        .main-layout { display:flex; min-height:calc(100vh - 80px); }
 
-        /* Sidebar uses the navy brand color to anchor the dashboard */
+        /* Sidebar */
         .sidebar {
           width: 300px;
-          background: #1B263B;
-          color: #FFFFFF;
-          height: 100vh; /* full height so it visually connects with navbar */
-          position: fixed;
-          left: 0;
-          top: 0; /* align to top so navbar and sidebar form a single block */
-          overflow-y: auto;
-          padding: 0;
-          box-shadow: 0 6px 30px rgba(27,38,59,0.08);
+          background: linear-gradient(180deg, #0f2740 0%, #102d3d 100%);
+          color: #fff;
+          position: fixed; left:0; top:0; height:100vh; overflow:auto;
+          padding-bottom: 90px; box-shadow: var(--shadow-elev);
         }
 
-        .sidebar-header {
-          padding: 28px 20px;
-          border-bottom: 1px solid rgba(255,255,255,0.06);
-          text-align: center;
-        }
+        .sidebar-header{ padding:28px 20px; text-align:center; }
+        .sidebar-subtitle{ color: rgba(255,255,255,0.85); font-weight:700; letter-spacing:0.2px; }
 
-        .sidebar-title {
-          font-size: 1.5rem;
-          font-weight: 800;
-          color: #FFFFFF;
-          margin: 0 0 6px 0;
-          font-family: 'Merriweather', serif;
-        }
+        .profile-card { display:flex; gap:14px; align-items:center; padding:14px; background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent); border-radius:12px; }
+        .profile-avatar-card{ width:64px; height:64px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:var(--gold); color:#08303a; font-weight:800; font-size:20px; }
+        .profile-card-details .profile-name{ margin:0; font-size:16px; font-weight:800; color:#fff; }
+        .profile-card-details .profile-role{ color: rgba(255,255,255,0.8); font-size:13px; margin-top:4px; }
 
-        .sidebar-subtitle {
-          color: rgba(255,255,255,0.85);
-          font-size: 13px;
-          margin: 0;
-          font-weight: 600;
-        }
+        .nav-menu { padding:20px; display:flex; flex-direction:column; gap:6px; }
+        .nav-item{ text-align:left; padding:12px 16px; border-radius:10px; background:transparent; color:rgba(255,255,255,0.95); border:none; cursor:pointer; font-weight:700; transition: all .18s ease; }
+        .nav-item:hover{ transform:translateX(6px); color:var(--gold); }
+        .nav-item.active{ background: rgba(255,255,255,0.03); color:var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
 
-        .user-profile {
-          padding: 24px 20px;
-          border-bottom: 1px solid rgba(255,255,255,0.04);
-          text-align: center;
-        }
+        .sidebar-footer{ position: absolute; bottom: 18px; left: 18px; right:18px; }
+        .signout-btn{ width:100%; padding:12px 14px; border-radius:10px; background:transparent; border:1px solid rgba(255,255,255,0.08); color:#fff; font-weight:800; }
 
-        .profile-avatar {
-          width: 84px;
-          height: 84px;
-          border-radius: 50%;
-          background: linear-gradient(135deg, #CFAE70 0%, #1B263B 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 32px;
-          font-weight: 800;
-          color: #FFFFFF;
-          margin: 0 auto 16px;
-          border: 3px solid rgba(255,255,255,0.12);
-        }
+        /* Content */
+        .content-area{ flex:1; margin-left:300px; padding:44px; padding-top:110px; min-height:100vh; }
+        .view-title{ font-family: 'Merriweather', serif; font-size:28px; color:#0b2540; margin:0 0 6px 0; }
+        .view-subtitle{ color:var(--muted); margin:0 0 18px 0; }
 
-        .profile-details {
-          text-align: center;
-        }
+        /* Cards & stats */
+        .stat-card{ background:var(--card); border-radius:var(--radius-lg); padding:18px; box-shadow:var(--shadow-elev); border:1px solid rgba(15,23,42,0.03); }
+        .stat-content h3{ color:var(--accent); }
 
-        .profile-name {
-          font-size: 16px;
-          font-weight: 700;
-          color: #FFFFFF;
-          margin: 0 0 4px 0;
-        }
+        .appointments-grid{ display:grid; gap:18px; }
+        .appointment-card{ background:var(--card); border-radius:12px; padding:18px; box-shadow:0 6px 20px rgba(15,23,42,0.04); border:1px solid rgba(15,23,42,0.03); }
 
-        .profile-specialty {
-          font-size: 13px;
-          color: rgba(255,255,255,0.85);
-          margin: 0 0 8px 0;
-        }
+        /* Profile & forms */
+        .profile-section{ background:var(--card); border-radius:var(--radius-lg); padding:26px; box-shadow:var(--shadow-elev); border:1px solid rgba(15,23,42,0.03); }
+        .section-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+        .section-title{ font-size:1.1rem; font-weight:800; color:#0b2540; }
 
-        .profile-status {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-        }
+        .edit-btn{ background:transparent; color:var(--accent); border:1px solid rgba(15,23,42,0.06); padding:8px 12px; border-radius:8px; font-weight:800; cursor:pointer; transition: all .16s ease; }
+        .edit-btn:hover{ transform:translateY(-2px); box-shadow:0 6px 18px rgba(15,23,42,0.06); }
 
-        .status-indicator.verified {
-          background: #CFAE70;
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-        }
+        .form-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px; }
+        .form-group label{ display:block; font-weight:700; color:#334155; margin-bottom:8px; font-size:13px; }
 
-        .status-text {
-          font-size: 12px;
-          color: #CFAE70;
-          font-weight: 700;
-        }
+        .form-input, .form-textarea{ width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(15,23,42,0.06); background: #fff; font-size:14px; color:var(--text); transition: box-shadow .12s ease, border-color .12s ease; }
+        .form-input:focus, .form-textarea:focus{ outline:none; box-shadow:0 8px 24px rgba(15,23,42,0.06); border-color:var(--accent); }
 
-        .nav-menu {
-          padding: 18px 0;
-        }
+        .form-actions{ display:flex; gap:12px; justify-content:flex-end; margin-top:16px; }
+        .cancel-btn{ padding:10px 18px; background:transparent; border:1px solid rgba(15,23,42,0.06); color:var(--accent); border-radius:8px; font-weight:800; }
+        .save-btn{ padding:10px 18px; background:var(--gold); color:#10202a; border:none; border-radius:8px; font-weight:800; box-shadow:0 8px 20px rgba(207,174,112,0.12); }
+        .save-btn:disabled{ opacity:0.6; cursor:not-allowed; }
 
-        .nav-item {
-          width: 100%;
-          padding: 14px 22px;
-          background: transparent;
-          border: none;
-          color: rgba(255,255,255,0.92);
-          text-align: left;
-          cursor: pointer;
-          font-size: 15px;
-          font-weight: 600;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          transition: all 0.18s ease;
-          border-left: 4px solid transparent;
-        }
+        .info-item label{ font-weight:700; color:var(--muted); font-size:12px; text-transform:uppercase; margin-bottom:6px; }
+        .info-item p{ color:var(--text); font-size:14px; margin:0; padding:8px 0; }
 
-        .nav-item:hover {
-          background: rgba(255,255,255,0.02);
-          color: #CFAE70;
-        }
-
-        .nav-item.active {
-          background: rgba(207,174,112,0.08);
-          color: #CFAE70;
-          border-left-color: #CFAE70;
-        }
-
-        .nav-text {
-          flex: 1;
-          font-weight: 600;
-        }
-
-        .sidebar-footer {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          padding: 18px 20px;
-          border-top: 1px solid rgba(255,255,255,0.04);
-          background: transparent;
-        }
-
-        .signout-btn {
-          width: 100%;
-          padding: 12px 16px;
-          background: #1D6A5E;
-          border: none;
-          color: #FFFFFF;
-          text-align: left;
-          cursor: pointer;
-          font-size: 14px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          border-radius: 8px;
-          transition: background 0.18s ease;
-        }
-
-        .signout-btn:hover {
-          background: #155448;
-        }
-
-        .signout-text {
-          font-weight: 700;
-        }
-
-        /* Main content area */
-        .content-area {
-          flex: 1;
-          margin-left: 300px;
-          padding: 36px;
-          padding-top: 110px; /* ensure content sits below the fixed navbar */
-          overflow-y: auto;
-          min-height: 100vh;
-        }
-
-        .view-header {
-          margin-bottom: 28px;
-        }
-
-        .view-title {
-          font-size: 2rem;
-          font-weight: 800;
-          color: #1B263B;
-          margin: 0 0 8px 0;
-          font-family: 'Merriweather', serif;
-        }
-
-        .view-subtitle {
-          color: #2D2D2D;
-          font-size: 1rem;
-          margin: 0;
-        }
-
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-          gap: 20px;
-          margin-bottom: 28px;
-        }
-
-        .stat-card {
-          background: #FFFFFF;
-          border-radius: 12px;
-          padding: 20px;
-          box-shadow: 0 6px 18px rgba(27,38,59,0.06);
-          border: 1px solid #F4F4F4;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          transition: transform 0.18s ease;
-        }
-
-        .stat-card:hover { transform: translateY(-4px); }
-
-        .stat-icon { font-size: 1.4rem; opacity: 0.9; }
-
-        .stat-content h3 { font-size: 1.6rem; margin: 0; color: #1B263B; }
-
-        .stat-content p { margin: 0; color: #6b7280; }
-
-        .appointments-grid { display: grid; gap: 18px; }
-
-        .appointment-card {
-          background: #FFFFFF;
-          border-radius: 12px;
-          padding: 20px;
-          box-shadow: 0 6px 20px rgba(27,38,59,0.05);
-          border: 1px solid #F4F4F4;
-          transition: transform 0.18s ease, border-color 0.18s ease;
-        }
-
-        .appointment-card:hover { transform: translateY(-4px); border-color: #CFAE70; }
-
-        .appointment-client-info h4 { font-size: 1.05rem; color: #2D2D2D; margin: 0 0 4px 0; }
-
-        .client-email { color: #6b7280; margin: 0; }
-
-        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; color: white; text-transform: uppercase; }
-
-        /* Status colors: confirmed=deep green, pending=gold, paid=gold, refused=red */
-        .status-confirmed { background: #1D6A5E; }
-        .status-pending { background: #CFAE70; color: #1B263B; }
-        .status-paid { background: #CFAE70; color: #1B263B; }
-        .status-refused { background: #ef4444; }
-
-        .appointment-details { display: flex; gap: 18px; margin-bottom: 12px; flex-wrap: wrap; color: #6b7280; }
-
-        .appointment-message { background: #f8faf9; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
-
-        .appointment-actions { display: flex; gap: 12px; margin-top: 12px; }
-
-        .approve-btn, .reject-btn, .confirm-paid-btn {
-          padding: 10px 14px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.18s ease;
-        }
-
-        .approve-btn, .confirm-paid-btn { background: #1D6A5E; color: #FFFFFF; }
-        .approve-btn:hover, .confirm-paid-btn:hover { background: #155448; }
-
-        .reject-btn { background: #ef4444; color: #FFFFFF; }
-        .reject-btn:hover { background: #dc2626; }
-
-        .empty-state { text-align: center; padding: 60px 20px; color: #6b7280; }
-
-        /* Profile and forms */
-        .profile-section { background: #FFFFFF; border-radius: 12px; padding: 26px; box-shadow: 0 6px 18px rgba(27,38,59,0.04); border: 1px solid #F4F4F4; }
-
-        .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
-
-        .section-title { font-size:1.125rem; font-weight:700; color:#1B263B; margin:0; }
-
-        .edit-btn { background: #1D6A5E; color: #FFFFFF; border: none; padding: 8px 14px; border-radius: 8px; font-weight:700; cursor:pointer; }
-        .edit-btn:hover { background: #155448; }
-
-        .form-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
-
-        .form-group label { font-weight: 700; color: #1B263B; margin-bottom:6px; font-size:14px; }
-
-        .form-input, .form-textarea { padding:12px; border:1px solid #F4F4F4; border-radius:10px; font-size:14px; color:#2D2D2D; background:#FFFFFF; }
-        .form-input:focus, .form-textarea:focus { outline:none; border-color:#1B263B; box-shadow:0 0 0 4px rgba(27,38,59,0.06); }
-
-        .form-actions { display:flex; gap:12px; justify-content:flex-end; margin-top:16px; }
-
-        .cancel-btn { padding:10px 18px; background:#1D6A5E; color:#FFFFFF; border:none; border-radius:8px; font-weight:700; cursor:pointer; }
-        .cancel-btn:hover { background:#155448; }
-
-        .save-btn { padding:10px 18px; background:#CFAE70; color:#1B263B; border:none; border-radius:8px; font-weight:700; cursor:pointer; }
-        .save-btn:hover { background:#B8965C; }
-
-        .save-btn:disabled { background:#e6d9b5; cursor:not-allowed; }
-
-        .info-item label { font-weight:700; color:#6b7280; font-size:12px; text-transform:uppercase; margin-bottom:6px; }
-        .info-item p { color:#2D2D2D; font-size:14px; margin:0; padding:8px 0; }
-
-        .overview-card { background:#FFFFFF; border-radius:12px; padding:20px; box-shadow:0 6px 18px rgba(27,38,59,0.04); border:1px solid #F4F4F4; }
-
-        .stat-value { font-size:1.5rem; font-weight:800; color:#1B263B; }
-
-        @media (max-width: 768px) {
-          .sidebar { width: 100%; height: auto; position: static; }
-          .content-area { margin-left: 0; }
-          .main-layout { flex-direction: column; }
-          .form-grid { grid-template-columns: 1fr; }
-          .stats-grid { grid-template-columns: 1fr; }
-        }
+        /* small responsive tweaks */
+        @media (max-width: 900px){ .sidebar{ position:static; width:100%; height:auto; } .content-area{ margin-left:0; padding:20px; } }
+        @media (max-width: 520px){ .form-grid{ grid-template-columns: 1fr; } }
   `}</style>
     </div>
   );

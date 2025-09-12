@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { validatePassword as validatePwdUtil, PASSWORD_POLICY_MESSAGE } from '../utils/password';
 
 // Validation functions
 const validateEmail = (email) => {
@@ -6,9 +7,7 @@ const validateEmail = (email) => {
   return emailRegex.test(email);
 };
 
-const validatePassword = (password) => {
-  return password && password.length >= 6;
-};
+const validatePassword = (password) => validatePwdUtil(password);
 
 const validateRequired = (value) => {
   return value && value.toString().trim().length > 0;
@@ -24,7 +23,7 @@ const validatePhoneNumber = (phone) => {
 const VALIDATION_MESSAGES = {
   required: (field) => `${field} is required`,
   email: 'Please enter a valid email address',
-  password: 'Password must be at least 6 characters',
+  password: PASSWORD_POLICY_MESSAGE,
   passwordMatch: 'Passwords do not match',
   phone: 'Please enter a valid Tunisian phone number (+216 followed by 8 digits)',
   fileType: 'Only PDF, JPG, JPEG, and PNG files are allowed',

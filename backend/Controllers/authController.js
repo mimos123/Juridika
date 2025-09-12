@@ -303,12 +303,13 @@ const signupAvocat = async (req, res) => {
 // Get user profile controller
 const getUserProfile = async (req, res) => {
     try {
-        const { userType, _id } = req.user;
+    const { userType, _id } = req.user;
+    const normalizedUserType = String(userType || '').toLowerCase();
         let user;
 
-        if (userType === 'Client') {
+        if (normalizedUserType === 'client') {
             user = await Client.findById(_id).select('-password');
-        } else if (userType === 'Avocat') {
+        } else if (normalizedUserType === 'avocat') {
             user = await Avocat.findById(_id).select('-password');
         }
         if (!user) {
@@ -316,8 +317,8 @@ const getUserProfile = async (req, res) => {
         }
         res.status(200).json({
             user: user,
-            userType: userType,
-            role: userType === 'Client' ? user.role : 'avocat'
+            userType: normalizedUserType,
+            role: normalizedUserType === 'client' ? user.role : 'avocat'
         });
     } catch (error) {
         console.error('❌ Signup error:', error);
@@ -332,7 +333,8 @@ const getUserProfile = async (req, res) => {
 // Update user profile controller
 const updateProfile = async (req, res) => {
     try {
-        const { userType, _id } = req.user;
+    const { userType, _id } = req.user;
+    const normalizedUserType = String(userType || '').toLowerCase();
         const updateData = req.body;
         
         console.log('🔍 Update profile request received');
@@ -349,9 +351,9 @@ const updateProfile = async (req, res) => {
         let user;
         let Model;
 
-        if (userType === 'Client') {
+        if (normalizedUserType === 'client') {
             Model = Client;
-        } else if (userType === 'Avocat') {
+        } else if (normalizedUserType === 'avocat') {
             Model = Avocat;
             // Map frontend field names to backend field names for Avocat
             if (updateData.specialization) {
@@ -374,8 +376,8 @@ const updateProfile = async (req, res) => {
             return res.status(400).json({ error: 'Invalid user type' });
         }
 
-        // If disponibilites provided in updateData, normalize to workingHours
-        if (userType === 'Avocat' && updateData.disponibilites) {
+    // If disponibilites provided in updateData, normalize to workingHours
+    if (normalizedUserType === 'avocat' && updateData.disponibilites) {
             try {
                 const parsed = typeof updateData.disponibilites === 'string' ? JSON.parse(updateData.disponibilites) : updateData.disponibilites;
                 const dayMap = {
@@ -404,7 +406,7 @@ const updateProfile = async (req, res) => {
             }
         }
 
-        // Update the user
+    // Update the user
         user = await Model.findByIdAndUpdate(
             _id, 
             updateData, 
@@ -433,9 +435,17 @@ const updateProfile = async (req, res) => {
 
 // Change password controller
 const changePassword = async (req, res) => {
+    console.log('🔐 changePassword called');
+    console.log('req.user:', req.user);
+    console.log('req.body keys:', Object.keys(req.body));
     try {
-        const { userType, _id } = req.user;
-        const { currentPassword, newPassword } = req.body;
+    const { userType, _id } = req.user;
+    const { currentPassword, newPassword } = req.body;
+
+    // Ensure we have a normalized, lowercase userType for comparisons
+    const normalizedUserType = String(userType || '').toLowerCase();
+    console.log('Normalized userType will be used for checks:', normalizedUserType);
+        console.log('changePassword received body (masked):', { currentPassword: !!currentPassword, newPasswordLength: newPassword ? newPassword.length : 0 });
 
         if (!currentPassword || !newPassword) {
             return res.status(400).json({ 
@@ -443,18 +453,22 @@ const changePassword = async (req, res) => {
             });
         }
 
-        if (newPassword.length < 6) {
+        // Enforce stronger password policy: minimum 8 chars and at least one digit
+        const pwdPolicy = /^(?=.*\d).{8,}$/;
+        if (!pwdPolicy.test(newPassword)) {
+            console.log('Password policy validation failed for user:', _id);
+            console.log('changePassword request body:', { currentPassword: !!currentPassword, newPasswordLength: newPassword ? newPassword.length : 0 });
             return res.status(400).json({ 
-                error: 'New password must be at least 6 characters long' 
+                error: 'New password must be at least 8 characters and include at least one number' 
             });
         }
 
         let user;
         let Model;
 
-        if (userType === 'Client') {
+        if (normalizedUserType === 'client') {
             Model = Client;
-        } else if (userType === 'Avocat') {
+        } else if (normalizedUserType === 'avocat') {
             Model = Avocat;
         } else {
             return res.status(400).json({ error: 'Invalid user type' });

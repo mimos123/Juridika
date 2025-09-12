@@ -47,6 +47,7 @@ const requireAuth = async (req, res, next) => {
 
     // Store normalized userType on req.user so downstream role checks are reliable
     req.user = { ...user._doc, role, userType: normalizedUserType };
+    console.log('req.user prepared by auth middleware:', req.user);
         console.log('Auth successful for user:', req.user.email);
         next();
 

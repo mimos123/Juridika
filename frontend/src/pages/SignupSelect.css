@@ -1,13 +1,13 @@
 .container-auth {
   background-color: var(--neutral-white);
-  border-radius: 24px;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.08), 0 8px 16px rgba(0,0,0,0.04);
+  border-radius: 18px;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.06), 0 6px 12px rgba(0,0,0,0.03);
   position: relative;
-  /* allow vertical expansion for embedded avocat form on large screens */
-  overflow: visible;
+  /* avoid internal vertical scrollbars inside the auth card */
+  overflow: hidden;
   width: 100%;
-  max-width: var(--max-width, 1200px);
-  min-height: 720px;
+  max-width: 980px;
+  min-height: 620px;
   margin: auto;
 }
 
@@ -21,8 +21,8 @@
 .nav-button.active { background: rgba(255,255,255,0.08); box-shadow: inset 0 1px 0 rgba(255,255,255,0.02); }
 .nav-footer { margin-top: auto; font-size: 0.85rem; color: rgba(255,255,255,0.7); }
 
-.form-column { flex:1; padding: 20px 20px; display:flex; align-items:flex-start; justify-content:center; min-height: 640px; }
-.form-column .auth-form { width: 100%; max-width: 820px; }
+.form-column { flex:1; padding: 14px 16px; display:flex; align-items:flex-start; justify-content:center; min-height: 580px; }
+.form-column .auth-form { width: 100%; max-width: 760px; }
 
 /* two columns: left forms (50%), right overlay (50%) */
 .form-container {
@@ -31,11 +31,11 @@
   height: 100%;
   width: 50%;
   box-sizing: border-box;
-  padding: 40px 32px;
+  padding: 26px 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.6s ease-in-out, opacity 0.6s ease-in-out;
+  transition: transform 0.45s ease-in-out, opacity 0.45s ease-in-out;
   overflow: hidden;
 }
 
@@ -77,7 +77,7 @@
   transform: translateX(0);
 }
 
-.form-container .auth-form { width: 100%; max-width: 420px; }
+.form-container .auth-form { width: 100%; max-width: 760px; }
 
 /* overlay on right */
 .overlay-container { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; z-index: 3; }
@@ -427,6 +427,32 @@ input.error {
   .form-buttons { flex-direction: column; }
 }
 
+/* Progress bar and step panel transitions for multi-step forms */
+.progress-bar { margin: 8px 0 18px 0; }
+.progress-track { height:8px; background:#eef2f6; border-radius:8px; position:relative; overflow:hidden; }
+.progress-fill { height:100%; background: linear-gradient(90deg,#d4aa5b,#b88e3a); width:0%; transition: width 280ms ease; }
+.progress-labels { display:flex; justify-content:space-between; margin-top:8px; gap:8px; }
+.progress-label { font-size:0.86rem; color:#64748b; font-weight:700; }
+.progress-label.active { color:var(--primary-navy); }
+
+.step-panel { transition: opacity 220ms ease, transform 220ms ease; }
+.step-panel { opacity:1; transform: translateY(0); }
+/* step-specific modifiers intentionally left out; animation and transitions use .step-panel only */
+
+/* Enter animations for forward/backward navigation */
+.enter-forward { animation: slideFadeInForward 320ms ease both; }
+.enter-backward { animation: slideFadeInBackward 320ms ease both; }
+
+@keyframes slideFadeInForward {
+  from { opacity: 0; transform: translateX(18px) scale(0.995); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes slideFadeInBackward {
+  from { opacity: 0; transform: translateX(-18px) scale(0.995); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
 /* Phone input with country prefix */
 .phone-input-container {
   display: flex;
@@ -465,3 +491,155 @@ input.error {
 .file-upload-subtext { font-size:12px; color:#64748b; }
 .drag-drop-area.drag-over .file-upload-label { border-color:#3b82f6; background:#f8fbff; }
 .file-upload-container.error .file-upload-label { border-color:#fda4af; background:#fff1f2; }
+
+/* Compact overrides: make auth forms friendlier for normal users */
+.container-auth { max-width: 920px; }
+.form-column .auth-form, .form-container .auth-form { max-width: 540px; padding: 18px; }
+.auth-form { padding: 16px; border-radius: 12px; box-shadow: 0 12px 30px rgba(16,24,40,0.06); }
+.auth-title { font-size: 20px; }
+.auth-subtitle { font-size: 12px; margin-bottom: 10px; }
+.form-buttons { gap: 8px; }
+.auth-button.primary { padding: 10px 12px; font-size: 0.92rem; }
+.auth-button.secondary { padding: 8px 10px; font-size: 0.92rem; }
+.input-label { font-size: 0.88rem; }
+.input-group input, .auth-form input { padding: 10px 12px; font-size: 13px; }
+.step { width: 28px; height: 28px; font-size: 0.86rem; }
+.step.active { transform: none; box-shadow: 0 6px 18px rgba(16,24,40,0.06); }
+
+/* Prevent vertical scrollbar inside the card; let page scroll instead */
+.container-auth { overflow: visible; }
+.form-container { overflow-y: auto; max-height: 620px; padding-right: 8px; }
+.form-container::-webkit-scrollbar { height: 8px; width: 8px; }
+.form-container::-webkit-scrollbar-thumb { background: rgba(16,24,40,0.06); border-radius: 8px; }
+
+@media (max-width: 900px) {
+  .container-auth { max-width: 760px; }
+  .form-column .auth-form, .form-container .auth-form { max-width: 100%; padding: 14px; }
+}
+
+@media (max-width: 640px) {
+  .auth-form { padding: 14px; }
+  .form-buttons { flex-direction: column; }
+}
+
+/* Tuned overrides: balanced widths for desktop to avoid overly stretched forms */
+@media (min-width: 900px) {
+  /* allow the outer card to expand but keep the form card visually constrained */
+  .container-auth { max-width: 1100px; }
+  .form-column .auth-form, .form-container .auth-form, .auth-form {
+    max-width: 720px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (min-width: 1200px) {
+  .container-auth { max-width: 1200px; }
+  .form-column .auth-form, .form-container .auth-form, .auth-form {
+    max-width: 820px;
+  }
+}
+
+/* Increase form column width in split layout so the pale/gray panel doesn't
+   visually limit the form. This applies on large screens. */
+@media (min-width: 1000px) {
+  .container-auth.split {
+    max-width: 1400px;
+  }
+  .container-auth.split .overlay-container {
+    width: 30%; /* shrink the decorative overlay */
+  }
+  .container-auth.split .form-container {
+    width: 70%; /* give the form more room */
+    padding: 20px 28px; /* reduce internal gutters */
+  }
+  /* let the form card expand to use available space */
+  .container-auth.split .form-column .auth-form {
+    max-width: 100%;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}
+
+/* Make the avocat (lawyer) embedded form larger so its multi-step UI has room */
+.auth-form.lawyer-embedded {
+  max-width: 1100px; /* allow more room specifically for the lawyer form */
+  width: 100%;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+
+@media (min-width: 1400px) {
+  .auth-form.lawyer-embedded {
+    max-width: 1280px;
+  }
+}
+
+/* Fix: the earlier `.container-auth.split` limited width to 820px and prevented
+   the lawyer form from expanding. Provide overrides for desktop so the split
+   layout can grow when showing the larger avocat form. */
+@media (min-width: 900px) {
+  .container-auth.split { max-width: 1100px; }
+  .container-auth.split .form-column .auth-form,
+  .container-auth.split .form-container .auth-form {
+    max-width: 1000px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .container-auth.split { max-width: 1300px; }
+  .container-auth.split .form-column .auth-form,
+  .container-auth.split .form-container .auth-form {
+    max-width: 1200px;
+  }
+}
+
+/* Target the inner form when the outer wrapper is the lawyer embed so the
+   actual <form class="auth-form"> isn't constrained by the general rule */
+.auth-form.lawyer-embedded .auth-form {
+  max-width: 1000px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
+/* High-specificity override: force the avocat form and split layout to expand
+   on large screens. This helps when earlier rules or unexpected DOM structure
+   keep the form visually narrow inside the pale/gray panel. Uses !important
+   sparingly to ensure it takes effect where needed. */
+@media (min-width: 1000px) {
+  .container-auth.split {
+    max-width: 1600px !important;
+  }
+
+  /* Shrink decorative overlay and give the form column more room */
+  .container-auth.split .overlay-container {
+    width: 24% !important; /* smaller decorative column */
+  }
+  .container-auth.split .form-container {
+    width: 76% !important; /* larger form column */
+    padding: 24px 40px !important;
+  }
+
+  /* Allow the embedded avocat form (outer wrapper) and the actual inner
+     form to use the available horizontal space. Target several selector
+     combinations to match different possible DOM structures. */
+  .container-auth.split .form-column .auth-form,
+  .container-auth.split .form-container .auth-form,
+  .auth-form.lawyer-embedded,
+  .auth-form.lawyer-embedded .auth-form {
+    max-width: 1100px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding-left: 36px !important;
+    padding-right: 36px !important;
+  }
+
+  /* Ensure base .auth-form won't be constrained by other rules */
+  .auth-form {
+    max-width: none !important;
+  }
+}

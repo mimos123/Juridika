@@ -6,6 +6,7 @@ import CasesManager from '../components/CasesManager';
 import PaymentModal from '../components/PaymentModal';
 import BookingModal from '../components/BookingModal';
 import { rendezVousAPI, authAPI } from '../services/api';
+import { validatePassword, PASSWORD_POLICY_MESSAGE } from '../utils/password';
 
 // Helper: parse common created timestamp fields and sort newest first
 function getCreatedTime(obj) {
@@ -165,8 +166,9 @@ const ClientDashboard = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      alert('New password must be at least 6 characters long');
+    // Use centralized validator utility
+    if (!validatePassword(passwordData.newPassword)) {
+      alert(PASSWORD_POLICY_MESSAGE);
       return;
     }
 
@@ -188,8 +190,9 @@ const ClientDashboard = () => {
         alert('Password changed successfully!');
       }
     } catch (error) {
-      console.error('Error changing password:', error);
-      alert('Error changing password: ' + (error.response?.data?.message || error.message));
+  console.error('Error changing password:', error);
+  const msg = error.response?.data?.error || error.response?.data?.message || error.message || 'Error changing password';
+  alert('Error changing password: ' + msg);
     } finally {
       setPasswordLoading(false);
     }
@@ -730,11 +733,11 @@ const ClientDashboard = () => {
                     value={passwordData.newPassword}
                     onChange={handlePasswordInputChange}
                     required
-                    minLength="6"
+                    minLength="8"
                     className="form-input"
                     placeholder="Enter your new password"
                   />
-                  <small className="field-help">Must be at least 6 characters long</small>
+                  <small className="field-help">Must be at least 8 characters and include a number</small>
                 </div>
                 
                 <div className="form-group">
@@ -746,7 +749,7 @@ const ClientDashboard = () => {
                     value={passwordData.confirmPassword}
                     onChange={handlePasswordInputChange}
                     required
-                    minLength="6"
+                    minLength="8"
                     className="form-input"
                     placeholder="Re-enter your new password"
                   />

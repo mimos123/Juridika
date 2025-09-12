@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
+import { PASSWORD_POLICY_MESSAGE } from '../utils/password';
 import Loader from '../components/Loader';
 
 const SignupAvocat = () => {
@@ -31,6 +32,42 @@ const SignupAvocat = () => {
     const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
 
     const totalSteps = 3;
+
+    // lightweight client-side step validity (non-invasive, no error flood)
+    const [isStepValid, setIsStepValid] = useState(false);
+
+    // Track direction for slide animation between steps
+    const prevStepRef = useRef(currentStep);
+    const [direction, setDirection] = useState('');
+
+    useEffect(() => {
+        if (prevStepRef.current !== currentStep) {
+            setDirection(currentStep > prevStepRef.current ? 'forward' : 'backward');
+            prevStepRef.current = currentStep;
+            const t = setTimeout(() => setDirection(''), 360); // clear after animation
+            return () => clearTimeout(t);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentStep]);
+
+    const isCurrentStepValidSimple = () => {
+        if (currentStep === 1) {
+            // basic presence checks
+            return !!formData.fullName && !!formData.email && !!formData.ville;
+        }
+        if (currentStep === 2) {
+            return !!formData.specialites && !!formData.diplome && !!formData.documentsVerif;
+        }
+        if (currentStep === 3) {
+            return formData.password && formData.password.length >= 8 && (formData.password === formData.confirmPassword);
+        }
+        return true;
+    };
+
+    useEffect(() => {
+        setIsStepValid(isCurrentStepValidSimple());
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [formData, currentStep]);
 
     // Fetch cities from API
     useEffect(() => {
@@ -396,7 +433,9 @@ const SignupAvocat = () => {
                             value={formData.password}
                             onChange={handleChange}
                             className={errors.password ? 'error' : ''}
+                            minLength="8"
                         />
+                        <small className="field-help">{PASSWORD_POLICY_MESSAGE}</small>
                         
                         <div className="field-error">{errors.confirmPassword || ''}</div>
                         <input
@@ -406,6 +445,7 @@ const SignupAvocat = () => {
                             value={formData.confirmPassword}
                             onChange={handleChange}
                             className={errors.confirmPassword ? 'error' : ''}
+                            minLength="8"
                         />
                     </>
                 );
@@ -501,16 +541,16 @@ const SignupAvocat = () => {
                             <h1 className="auth-title">Juridika</h1>
                             <p className="auth-subtitle">{getStepTitle()}</p>
                             
-                            {/* Step Progress Indicator */}
-                            <div className="step-indicator">
-                                {[1, 2, 3].map(step => (
-                                    <div 
-                                        key={step} 
-                                        className={`step ${currentStep >= step ? 'active' : ''}`}
-                                    >
-                                        {step}
-                                    </div>
-                                ))}
+                            {/* Step Progress Indicator (horizontal) */}
+                            <div className="progress-bar" role="progressbar" aria-valuemin={1} aria-valuemax={totalSteps} aria-valuenow={currentStep}>
+                                <div className="progress-track">
+                                    <div className="progress-fill" style={{ width: `${((currentStep-1)/(totalSteps-1))*100}%` }} />
+                                </div>
+                                <div className="progress-labels">
+                                    <span className={`progress-label ${currentStep === 1 ? 'active' : ''}`}>Personal</span>
+                                    <span className={`progress-label ${currentStep === 2 ? 'active' : ''}`}>Professional</span>
+                                    <span className={`progress-label ${currentStep === 3 ? 'active' : ''}`}>Security</span>
+                                </div>
                             </div>
                             
                             {error && (
@@ -518,7 +558,9 @@ const SignupAvocat = () => {
                             )}
 
                             <div className="form-fields">
-                                {renderStep()}
+                                <div className={`step-panel step-${currentStep} ${direction === 'forward' ? 'enter-forward' : ''} ${direction === 'backward' ? 'enter-backward' : ''}`} key={`step-${currentStep}`}>
+                                    {renderStep()}
+                                </div>
                             </div>
 
                             <div className="form-buttons">
@@ -534,7 +576,7 @@ const SignupAvocat = () => {
                                 
                               
                                 
-                                <button type="submit" className="auth-button primary mt-4" disabled={loading}>
+                                <button type="submit" className="auth-button primary mt-4" disabled={loading || !isStepValid} title={!isStepValid ? 'Please complete required fields for this step' : undefined}>
                                     {loading 
                                         ? 'Processing...' 
                                         : currentStep === totalSteps 

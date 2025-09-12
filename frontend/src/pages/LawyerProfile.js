@@ -121,6 +121,40 @@ const LawyerProfile = () => {
             }));
     };
 
+    // compute preferred map address: prefer adresseCabinet, otherwise fall back to ville
+    const mapAddress = lawyer.adresseCabinet && lawyer.adresseCabinet.trim()
+        ? `${lawyer.adresseCabinet}${lawyer.ville ? ', ' + lawyer.ville : ''}, Tunisia`
+        : (lawyer.ville && lawyer.ville.trim() ? `${lawyer.ville}, Tunisia` : null);
+
+    const mapsEmbedUrl = mapAddress
+        ? `https://www.google.com/maps?q=${encodeURIComponent(mapAddress)}&z=15&output=embed`
+        : null;
+
+    const mapsOpenUrl = mapAddress
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapAddress)}`
+        : null;
+
+    // WhatsApp link: normalize phone and build wa.me URL
+    const formatWhatsAppPhone = (raw) => {
+        if (!raw) return null;
+        let n = String(raw || '').trim();
+        // remove non-digits
+        n = n.replace(/[^0-9]/g, '');
+        if (!n) return null;
+        // remove leading international 00
+        if (n.startsWith('00')) n = n.slice(2);
+        // if starts with 0 and length 9 (e.g., 0XXXXXXXX), remove leading 0 and prefix 216 (Tunisia)
+        if (n.length === 9 && n.startsWith('0')) n = '216' + n.slice(1);
+        // if length is 8 (local without leading zero), prefix Tunisia code
+        if (n.length === 8) n = '216' + n;
+        // if already includes country code (>= 11 digits), leave as-is
+        return n;
+    };
+
+    const whatsappPhone = formatWhatsAppPhone(lawyer.phone);
+    const whatsappText = `Bonjour ${lawyer.fullName || ''}, je souhaite prendre rendez-vous pour une consultation.`;
+    const whatsappUrl = whatsappPhone ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(whatsappText)}` : null;
+
     return (
         <div className="lawyer-profile">
             <Navbar />
@@ -189,26 +223,25 @@ const LawyerProfile = () => {
                                     <div className="contact-item">
                                         <div className="contact-icon">📧</div>
                                         <div className="contact-content">
-                                            <span className="contact-label">Email</span>
+                                            <span className="contact-label">Email : </span>
                                             <span className="contact-value">{lawyer.email}</span>
                                         </div>
                                     </div>
                                     <div className="contact-item">
                                         <div className="contact-icon">📞</div>
                                         <div className="contact-content">
-                                            <span className="contact-label">Phone</span>
+                                            <span className="contact-label">Phone : </span>
                                             <span className="contact-value">{lawyer.phone}</span>
                                         </div>
                                     </div>
                                     <div className="contact-item">
                                         <div className="contact-icon">📍</div>
                                         <div className="contact-content">
-                                            <span className="contact-label">Address</span>
+                                            <span className="contact-label">Address : </span>
                                             <span className="contact-value">
                                                 {lawyer.adresseCabinet 
-                                                    ? `${lawyer.adresseCabinet}, ${lawyer.ville}, Tunisia`
-                                                    : `${lawyer.ville}, Tunisia`
-                                                }
+                                                    ? `${lawyer.adresseCabinet}, ${lawyer.ville}`
+                                                    : (lawyer.ville || 'Not specified')}
                                             </span>
                                         </div>
                                     </div>
@@ -284,6 +317,32 @@ const LawyerProfile = () => {
 
                         {/* Right Column - Map and Actions */}
                         <div className="sidebar-info">
+                            {/* Map Section: shows office address on an embedded map */}
+                            <div className="map-section">
+                                <h3>Office Location</h3>
+                                                                { mapsEmbedUrl ? (
+                                                                        <>
+                                                                            <div className="map-frame" style={{ marginTop: 12, height: 220, borderRadius: 10, overflow: 'hidden' }}>
+                                                                                <iframe
+                                                                                        title="office-map"
+                                                                                        width="100%"
+                                                                                        height="100%"
+                                                                                        frameBorder="0"
+                                                                                        style={{ border: 0 }}
+                                                                                        loading="lazy"
+                                                                                        src={mapsEmbedUrl}
+                                                                                        aria-label="Office location map"
+                                                                                />
+                                                                            </div>
+                                                                            <div style={{ marginTop: 8, display:'flex', gap:8 }}>
+                                                                                <a href={mapsOpenUrl} target="_blank" rel="noreferrer" className="contact-action">Open in Google Maps</a>
+                                                                            </div>
+                                                                        </>
+                                                                ) : (
+                                                                        <p style={{ color: '#6b7280', marginTop: 8 }}>No office address available to show on the map.</p>
+                                                                )}
+                            </div>
+
                             {/* Book Appointment Section */}
                             <div className="appointment-section">
                                 <h3>Schedule Consultation</h3>
@@ -308,9 +367,15 @@ const LawyerProfile = () => {
                                 >
                                     ← Back to Search
                                 </button>
-                                <button className="contact-lawyer">
-                                    📧 Contact Lawyer
-                                </button>
+                                { whatsappUrl ? (
+                                    <a href={whatsappUrl} target="_blank" rel="noreferrer" className="contact-lawyer" style={{ display:'inline-block', textDecoration:'none', textAlign:'center' }}>
+                                        � Chat on WhatsApp
+                                    </a>
+                                ) : (
+                                    <button className="contact-lawyer" onClick={() => alert('No phone number available to contact this lawyer via WhatsApp') }>
+                                        💬 Chat on WhatsApp
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -355,7 +420,7 @@ const LawyerProfile = () => {
                 .contact-item { display:flex; gap:18px; align-items:center; padding:14px; background:var(--light); border-radius:10px; border:1px solid var(--gold); }
                 .contact-icon { width:48px; height:48px; border-radius:50%; background:var(--navy); color:var(--white); display:flex; align-items:center; justify-content:center; }
                 .contact-label { font-weight:700; color:var(--charcoal); }
-                .contact-value { color:var(--navy); font-weight:800; }
+                .contact-value { color:var(--navy); }
                 .contact-action { background:var(--gold); color:var(--navy); padding:10px 16px; border-radius:10px; border:none; font-weight:800; }
                 .contact-action:hover { background:#B8965C; }
 
@@ -370,9 +435,26 @@ const LawyerProfile = () => {
                 .book-appointment-btn { width:100%; background:var(--gold); color:var(--navy); padding:14px; border-radius:12px; border:none; font-weight:800; box-shadow:0 8px 24px rgba(207,174,112,0.2); }
                 .book-appointment-btn:hover { background:#B8965C; transform:translateY(-2px); }
 
-                .quick-actions button { padding:12px; border-radius:10px; font-weight:700; }
-                .back-to-search { background:var(--charcoal); color:var(--white); }
-                .contact-lawyer { background:var(--deep-green); color:var(--white); }
+                /* Quick actions layout: keep Back and Contact buttons identical and inline */
+                .quick-actions { display:flex; gap:12px; align-items:center; margin-top:12px; }
+                .quick-actions .back-to-search, .quick-actions .contact-lawyer {
+                    width:180px;
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:flex-start;
+                    padding:10px 14px;
+                    border-radius:12px;
+                    font-weight:700;
+                    color:var(--white);
+                    text-decoration:none;
+                    border:none;
+                }
+                .quick-actions .back-to-search { background:var(--charcoal); }
+                .quick-actions .contact-lawyer { background:#25D366; box-shadow: 0 8px 20px rgba(37,211,102,0.12); }
+                @media (max-width:768px) {
+                    .quick-actions { flex-direction:column; align-items:stretch; }
+                    .quick-actions .back-to-search, .quick-actions .contact-lawyer { width:100%; justify-content:flex-start; }
+                }
 
                 .bio-content, .availability-schedule { background:var(--light); padding:14px; border-radius:8px; border:1px solid var(--gold); }
 
