@@ -18,6 +18,28 @@ import CaseCreate from './pages/CaseCreate';
 import CaseDetails from './pages/CaseDetails';
 import NotFound from './components/NotFound';
 
+// Diagnostic: log import types to detect any invalid (object) imports
+try {
+  // eslint-disable-next-line no-console
+  console.log('App imports types:', {
+    Homepage: typeof Homepage,
+    LawyerListing: typeof LawyerListing,
+    LawyerProfile: typeof LawyerProfile,
+    SignupSelect: typeof SignupSelect,
+    SignupAvocat: typeof SignupAvocat,
+    AdminDashboard: typeof AdminDashboard,
+    AvocatDashboard: typeof AvocatDashboard,
+    ClientDashboard: typeof ClientDashboard,
+    CaseList: typeof CaseList,
+    CaseCreate: typeof CaseCreate,
+    CaseDetails: typeof CaseDetails,
+    NotFound: typeof NotFound,
+  });
+} catch (err) {
+  // eslint-disable-next-line no-console
+  console.error('App import diagnostic error', err);
+}
+
 function App() {
   return (
     <AuthProvider>

@@ -91,6 +91,18 @@ export const authAPI = {
   // Change password
   changePassword: (passwordData) => api.put('/api/auth/change-password', passwordData),
 
+  // Update lawyer working hours
+  updateLawyerWorkingHours: (lawyerId, workingHours) => api.put(`/api/auth/working-hours/${lawyerId}`, { workingHours }),
+
+  // Upload avatar
+  uploadAvatar: (formData) => {
+    return api.post('/api/auth/upload-avatar', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+
   // Logout (client-side only for now)
   logout: () => {
     localStorage.removeItem('token');
@@ -151,6 +163,10 @@ export const rendezVousAPI = {
   // Update an appointment (reschedule/change type/status)
   updateRendezVous: (id, data) =>
     api.patch(`/api/rendezvous/update/${id}`, data),
+
+  // Mark appointment as paid
+  markAsPaid: (id, paymentData) =>
+    api.patch(`/api/rendezvous/mark-paid/${id}`, paymentData),
 };
 // Case management API
 export const caseAPI = {

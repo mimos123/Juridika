@@ -1,14 +1,17 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 const Footer = () => {
+  const { t } = useTranslation();
+
   return (
     <footer className="app-footer">
       <div className="footer-container">
-        <p className="footer-text">&copy; {new Date().getFullYear()} Juridika. All rights reserved.</p>
+        <p className="footer-text">&copy; {new Date().getFullYear()} Juridika. {t('footer.allRightsReserved')}</p>
         <nav className="footer-nav">
-          <a href="/about" className="footer-link">About Us</a>
-          <a href="/contact" className="footer-link">Contact</a>
-          <a href="/privacy" className="footer-link">Privacy Policy</a>
+          <a href="/about" className="footer-link">{t('footer.aboutUs')}</a>
+          <a href="/contact" className="footer-link">{t('footer.contact')}</a>
+          <a href="/privacy" className="footer-link">{t('footer.privacyPolicy')}</a>
         </nav>
       </div>
 

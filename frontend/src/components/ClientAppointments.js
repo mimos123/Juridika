@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { IoCalendarSharp, IoPerson, IoDocumentText } from 'react-icons/io5';
+import { AiOutlineEdit, AiOutlineClockCircle, AiOutlineCheck, AiOutlineClose } from 'react-icons/ai';
 import { useAuth } from '../contexts/AuthContext';
 import { rendezVousAPI } from '../services/api';
 import EditAppointmentModal from './EditAppointmentModal';
@@ -51,13 +53,13 @@ const ClientAppointments = () => {
   const getStatusIcon = (status) => {
     switch (status) {
       case 'confirmé':
-        return '✅';
+        return <AiOutlineCheck />;
       case 'en_attente':
-        return '⏳';
+        return <AiOutlineClockCircle />;
       case 'rejeté':
-        return '❌';
+        return <AiOutlineClose />;
       default:
-        return '📋';
+        return <IoDocumentText />;
     }
   };
 
@@ -284,7 +286,7 @@ const ClientAppointments = () => {
             margin: '0 auto',
             boxShadow: '0 20px 60px rgba(0, 0, 0, 0.1)'
           }}>
-            <div style={{ fontSize: '4rem', marginBottom: '20px' }}>📅</div>
+            <div style={{ fontSize: '4rem', marginBottom: '20px' }}><IoCalendarSharp /></div>
             <h3 style={{ color: '#6b7280', fontSize: '1.5rem', margin: '0 0 12px 0' }}>
               No appointments found
             </h3>
@@ -396,7 +398,7 @@ const ClientAppointments = () => {
                         justifyContent: 'center',
                         fontSize: '16px'
                       }}>
-                        📅
+                        <IoCalendarSharp color="white" />
                       </div>
                       <div>
                         <div style={{ color: '#374151', fontWeight: '500' }}>
@@ -424,7 +426,7 @@ const ClientAppointments = () => {
                         justifyContent: 'center',
                         fontSize: '16px'
                       }}>
-                        👨‍💼
+                        <IoPerson color="white" />
                       </div>
                       <div>
                         <div style={{ color: '#374151', fontWeight: '500' }}>
@@ -453,7 +455,7 @@ const ClientAppointments = () => {
                       cursor: 'pointer'
                     }}
                   >
-                    ✏️ Edit
+                    <AiOutlineEdit style={{ verticalAlign: 'middle', marginRight: 6 }} /> Edit
                   </button>
                   {appointment.statut === 'en_attente' && (
                     <button style={{

@@ -7,6 +7,7 @@ import PaymentModal from '../components/PaymentModal';
 import BookingModal from '../components/BookingModal';
 import { rendezVousAPI, authAPI } from '../services/api';
 import { validatePassword, PASSWORD_POLICY_MESSAGE } from '../utils/password';
+import { useTranslation } from 'react-i18next';
 
 // Helper: parse common created timestamp fields and sort newest first
 function getCreatedTime(obj) {
@@ -26,6 +27,7 @@ function sortAppointmentsByCreated(arr) {
 
 const ClientDashboard = () => {
   const { user, logout, updateUser } = useAuth();
+  const { t } = useTranslation();
   const [currentView, setCurrentView] = useState('appointments');
   const [loading, setLoading] = useState(true);
   const [appointments, setAppointments] = useState([]);
@@ -147,12 +149,12 @@ const ClientDashboard = () => {
       if (response && response.data) {
         updateUser(response.data.user);
         setIsEditingProfile(false);
-        alert('Profile updated successfully!');
+        alert(t('clientDashboard.profileUpdated'));
       }
     } catch (error) {
       console.error('❌ Error updating profile:', error);
-      const errorMessage = error.response?.data?.error || error.message || 'Error updating profile';
-      alert('Error: ' + errorMessage);
+  const errorMessage = error.response?.data?.error || error.message || t('clientDashboard.errorUpdatingProfile');
+  alert(`${t('common.errorPrefix')} ${errorMessage}`);
     } finally {
       setProfileLoading(false);
     }
@@ -162,7 +164,7 @@ const ClientDashboard = () => {
     e.preventDefault();
     
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      alert('New password and confirmation do not match');
+      alert(t('clientDashboard.passwordMismatch'));
       return;
     }
 
@@ -187,12 +189,12 @@ const ClientDashboard = () => {
           confirmPassword: ''
         });
         setIsChangingPassword(false);
-        alert('Password changed successfully!');
+        alert(t('clientDashboard.passwordChanged'));
       }
     } catch (error) {
   console.error('Error changing password:', error);
-  const msg = error.response?.data?.error || error.response?.data?.message || error.message || 'Error changing password';
-  alert('Error changing password: ' + msg);
+  const msg = error.response?.data?.error || error.response?.data?.message || error.message || t('clientDashboard.errorChangingPassword');
+  alert(`${t('common.errorPrefix')} ${msg}`);
     } finally {
       setPasswordLoading(false);
     }
@@ -224,7 +226,7 @@ const ClientDashboard = () => {
       
     } catch (error) {
       console.error('Error updating payment status:', error);
-      alert('Error processing payment. Please try again.');
+      alert(t('clientDashboard.paymentError'));
     }
   };
 
@@ -246,7 +248,7 @@ const ClientDashboard = () => {
   };
 
   const handleCancelAppointment = async (appointmentId) => {
-    if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
+    if (!window.confirm(t('clientDashboard.confirmCancel'))) return;
 
     // Optimistic UI update: mark as cancelled locally first
     let previous = null;
@@ -263,7 +265,7 @@ const ClientDashboard = () => {
       // success - nothing more to do, UI already updated
     } catch (err) {
       console.error('Error cancelling appointment', err);
-      alert('Could not cancel appointment on server. Reverting change.');
+      alert(t('clientDashboard.cancelError'));
       // revert to previous state
       if (previous) {
         setAppointments(sortAppointmentsByCreated(previous));
@@ -274,7 +276,7 @@ const ClientDashboard = () => {
 
   const handleRescheduleAppointment = (appointmentId) => {
     const apt = appointments.find(a => a._id === appointmentId);
-    if (!apt) return alert('Appointment not found');
+    if (!apt) return alert(t('clientDashboard.appointmentNotFound'));
     setAppointmentToReschedule(apt);
     setBookingModalOpen(true);
   };
@@ -294,18 +296,18 @@ const ClientDashboard = () => {
 
     const getStatusText = (status) => {
       switch (status) {
-  case 'confirmé': return 'Confirmed';
-  case 'en_attente': return 'Waiting for Response';
-  case 'refusé': return 'Time Not Available';
+  case 'confirmé': return t('clientDashboard.statusConfirmed');
+  case 'en_attente': return t('clientDashboard.statusWaiting');
+  case 'refusé': return t('clientDashboard.statusUnavailable');
         default: return status;
       }
     };
 
     const getStatusDescription = (status) => {
       switch (status) {
-        case 'confirmé': return 'Your consultation is confirmed! Please be on time.';
-        case 'en_attente': return 'The lawyer will respond to your request soon.';
-        case 'refusé': return 'This time slot was not available. You can book another time.';
+        case 'confirmé': return t('clientDashboard.statusConfirmedDesc');
+        case 'en_attente': return t('clientDashboard.statusWaitingDesc');
+        case 'refusé': return t('clientDashboard.statusUnavailableDesc');
         default: return '';
       }
     };
@@ -348,7 +350,7 @@ const ClientDashboard = () => {
           <div className="appointment-detail">
             <span className="detail-icon"></span>
             <div className="detail-content">
-              <span className="detail-label">Date:</span>
+              <span className="detail-label">{t('clientDashboard.date')}:</span>
               <span className="detail-value">{appointmentDate.toLocaleDateString('en-US', { 
                 weekday: 'long', 
                 year: 'numeric', 
@@ -360,28 +362,28 @@ const ClientDashboard = () => {
           <div className="appointment-detail">
             <span className="detail-icon"></span>
             <div className="detail-content">
-              <span className="detail-label">Time:</span>
+              <span className="detail-label">{t('clientDashboard.time')}:</span>
               <span className="detail-value">{appointment.heure}</span>
             </div>
           </div>
           <div className="appointment-detail">
             <span className="detail-icon"></span>
             <div className="detail-content">
-              <span className="detail-label">Type:</span>
-              <span className="detail-value">{appointment.type === 'visio' ? 'Video Call' : appointment.type || 'Consultation'}</span>
+              <span className="detail-label">{t('clientDashboard.type')}:</span>
+              <span className="detail-value">{appointment.type === 'visio' ? t('clientDashboard.videoCall') : appointment.type || t('clientDashboard.consultation')}</span>
             </div>
           </div>
         </div>
 
         {appointment.message && (
           <div className="appointment-message">
-            <p><strong>Your Message:</strong> {appointment.message}</p>
+            <p><strong>{t('clientDashboard.yourMessage')}:</strong> {appointment.message}</p>
           </div>
         )}
 
         {isUpcoming && (
           <div className="upcoming-notice">
-            <p><strong>Reminder:</strong> Your consultation is coming up! Please prepare any relevant documents.</p>
+            <p><strong>{t('clientDashboard.reminder')}:</strong> {t('clientDashboard.consultationComingUp')}</p>
           </div>
         )}
 
@@ -391,15 +393,15 @@ const ClientDashboard = () => {
               className="pay-now-btn"
               onClick={() => handlePayNow(appointment)}
             >
-              Pay Now
+              {t('clientDashboard.payNow')}
             </button>
           </div>
         )}
 
         {(appointment.statut === 'confirmé' || appointment.statut === 'en_attente') && (
           <div className="appointment-actions">
-            <button className="cancel-btn" onClick={() => handleCancelAppointment(appointment._id)}>Cancel</button>
-            <button className="save-btn" onClick={() => handleRescheduleAppointment(appointment._id)}>Reschedule</button>
+            <button className="cancel-btn" onClick={() => handleCancelAppointment(appointment._id)}>{t('clientDashboard.cancel')}</button>
+            <button className="save-btn" onClick={() => handleRescheduleAppointment(appointment._id)}>{t('clientDashboard.reschedule')}</button>
           </div>
         )}
       </div>
@@ -411,7 +413,7 @@ const ClientDashboard = () => {
       return (
         <div className="loading-container">
           <div className="loading-spinner"></div>
-          <p>Loading your appointments...</p>
+          <p>{t('clientDashboard.loadingAppointments')}</p>
         </div>
       );
     }
@@ -425,8 +427,8 @@ const ClientDashboard = () => {
     return (
       <div className="appointments-view">
         <div className="view-header">
-          <h2 className="view-title">My Legal Consultations</h2>
-          <p className="view-subtitle">Track your appointments and consultations with lawyers</p>
+          <h2 className="view-title">{t('clientDashboard.myConsultations')}</h2>
+          <p className="view-subtitle">{t('clientDashboard.trackAppointments')}</p>
         </div>
 
         {/* Statistics Cards */}
@@ -435,28 +437,28 @@ const ClientDashboard = () => {
             <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.pendingRequests}</h3>
-              <p>Awaiting Response</p>
+              <p>{t('clientDashboard.awaitingResponse')}</p>
             </div>
           </div>
           <div className="stat-card paid">
             <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.paidAppointments}</h3>
-              <p>Payment Completed</p>
+              <p>{t('clientDashboard.paymentCompleted')}</p>
             </div>
           </div>
           <div className="stat-card confirmed">
             <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.confirmedAppointments}</h3>
-              <p>Confirmed Meetings</p>
+              <p>{t('clientDashboard.confirmedMeetings')}</p>
             </div>
           </div>
           <div className="stat-card today">
             <div className="stat-icon"></div>
             <div className="stat-content">
               <h3>{statistics.upcomingAppointments}</h3>
-              <p>Upcoming Meetings</p>
+              <p>{t('clientDashboard.upcomingMeetings')}</p>
             </div>
           </div>
         </div>
@@ -467,10 +469,10 @@ const ClientDashboard = () => {
           <div className="appointments-section">
             <h3 className="section-title">
               <span className="section-icon"></span>
-              Waiting for Lawyer Response ({pendingAppointments.length})
+              {t('clientDashboard.waitingResponse')} ({pendingAppointments.length})
             </h3>
             <div className="section-description">
-              <p>These consultation requests are waiting for the lawyer to confirm. You'll receive an update soon!</p>
+              <p>{t('clientDashboard.waitingResponseDesc')}</p>
             </div>
             <div className="appointments-grid">
               {pendingAppointments.map(renderAppointmentCard)}
@@ -483,10 +485,10 @@ const ClientDashboard = () => {
           <div className="appointments-section">
             <h3 className="section-title">
               <span className="section-icon"></span>
-              Payment Completed ({paidAppointments.length})
+              {t('clientDashboard.paymentCompleted')} ({paidAppointments.length})
             </h3>
             <div className="section-description">
-              <p>Your payment has been processed. Waiting for lawyer confirmation.</p>
+              <p>{t('clientDashboard.paymentCompletedDesc')}</p>
             </div>
             <div className="appointments-grid">
               {paidAppointments.map(renderAppointmentCard)}
@@ -499,10 +501,10 @@ const ClientDashboard = () => {
           <div className="appointments-section">
             <h3 className="section-title">
               <span className="section-icon"></span>
-              Confirmed Consultations ({confirmedAppointments.length})
+              {t('clientDashboard.confirmedConsultations')} ({confirmedAppointments.length})
             </h3>
             <div className="section-description">
-              <p>These appointments are confirmed. Make sure to prepare any relevant documents beforehand.</p>
+              <p>{t('clientDashboard.confirmedConsultationsDesc')}</p>
             </div>
             <div className="appointments-grid">
               {confirmedAppointments.map(renderAppointmentCard)}
@@ -515,10 +517,10 @@ const ClientDashboard = () => {
           <div className="appointments-section">
             <h3 className="section-title">
               <span className="section-icon"></span>
-              Canceled / Unavailable ({rejectedAppointments.length})
+              {t('clientDashboard.canceledUnavailable')} ({rejectedAppointments.length})
             </h3>
             <div className="section-description">
-              <p>These appointments were canceled or the time slot became unavailable. You can book a new consultation at a different time.</p>
+              <p>{t('clientDashboard.canceledUnavailableDesc')}</p>
             </div>
             <div className="appointments-grid">
               {rejectedAppointments.map(renderAppointmentCard)}
@@ -529,22 +531,22 @@ const ClientDashboard = () => {
         {appointments.length === 0 && (
             <div className="empty-state">
             <div className="empty-icon"></div>
-            <h3>Welcome to Your Legal Hub!</h3>
-            <p>You haven't scheduled any consultations yet. Our qualified lawyers are here to help with your legal needs.</p>
+            <h3>{t('clientDashboard.welcomeLegalHub')}</h3>
+            <p>{t('clientDashboard.noConsultationsYet')}</p>
             <div className="empty-actions">
               <button 
                 className="find-lawyers-btn primary"
                 onClick={() => window.location.href = '/lawyers'}
               >
-                Browse Lawyers
+                {t('clientDashboard.browseLawyers')}
               </button>
               <div className="help-info">
-                <p><strong>How it works:</strong></p>
+                <p><strong>{t('clientDashboard.howItWorks')}:</strong></p>
                 <ol>
-                  <li>Browse our verified lawyers by specialty</li>
-                  <li>Choose a convenient time slot</li>
-                  <li>Get confirmation and meeting details</li>
-                  <li>Meet with your lawyer online or in-person</li>
+                  <li>{t('clientDashboard.step1')}</li>
+                  <li>{t('clientDashboard.step2')}</li>
+                  <li>{t('clientDashboard.step3')}</li>
+                  <li>{t('clientDashboard.step4')}</li>
                 </ol>
               </div>
             </div>
@@ -558,8 +560,8 @@ const ClientDashboard = () => {
     return (
       <div className="profile-view">
         <div className="view-header">
-          <h2 className="view-title">My Personal Information</h2>
-          <p className="view-subtitle">Keep your contact details up to date for smooth communication with lawyers</p>
+          <h2 className="view-title">{t('clientDashboard.personalInformation')}</h2>
+          <p className="view-subtitle">{t('clientDashboard.keepContactUpdated')}</p>
         </div>
 
         <div className="profile-sections">
@@ -568,14 +570,14 @@ const ClientDashboard = () => {
                 <div className="section-header">
               <h3 className="section-title">
                 <span className="section-icon"></span>
-                Contact Information
+                {t('clientDashboard.contactInformation')}
               </h3>
               {!isEditingProfile && (
                 <button 
                   className="edit-btn"
                   onClick={() => setIsEditingProfile(true)}
                 >
-                  Update Info
+                  {t('clientDashboard.updateInfo')}
                 </button>
               )}
             </div>
@@ -583,11 +585,11 @@ const ClientDashboard = () => {
             {isEditingProfile ? (
               <form onSubmit={handleUpdateProfile} className="profile-form">
                 <div className="form-intro">
-                  <p>Please keep your information current so lawyers can contact you easily.</p>
+                  <p>{t('clientDashboard.keepInfoCurrent')}</p>
                 </div>
                 <div className="form-grid">
                   <div className="form-group">
-                    <label htmlFor="fullName">Full Name *</label>
+                    <label htmlFor="fullName">{t('clientDashboard.fullName')} *</label>
                     <input
                       type="text"
                       id="fullName"
@@ -595,13 +597,13 @@ const ClientDashboard = () => {
                       value={profileData.fullName}
                       onChange={handleProfileInputChange}
                       className="form-input"
-                      placeholder="Enter your full name"
+                      placeholder={t('clientDashboard.enterFullName')}
                       required
                     />
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="email">Email Address *</label>
+                    <label htmlFor="email">{t('clientDashboard.emailAddress')} *</label>
                     <input
                       type="email"
                       id="email"
@@ -615,7 +617,7 @@ const ClientDashboard = () => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="phone">Phone Number</label>
+                    <label htmlFor="phone">{t('clientDashboard.phoneNumber')}</label>
                     <input
                       type="tel"
                       id="phone"
@@ -625,12 +627,12 @@ const ClientDashboard = () => {
                       className="form-input"
                       placeholder="(555) 123-4567"
                     />
-                    <small className="field-help">Lawyers may call you to confirm appointments</small>
+                    <small className="field-help">{t('clientDashboard.phoneHelp')}</small>
                   </div>
                 </div>
                 
                 <div className="form-group full-width">
-                  <label htmlFor="address">Address</label>
+                  <label htmlFor="address">{t('clientDashboard.address')}</label>
                   <input
                     type="text"
                     id="address"
@@ -638,9 +640,9 @@ const ClientDashboard = () => {
                     value={profileData.address}
                     onChange={handleProfileInputChange}
                     className="form-input"
-                    placeholder="123 Main St, City, State, ZIP"
+                    placeholder={t('clientDashboard.addressPlaceholder')}
                   />
-                  <small className="field-help">Helpful for in-person consultations</small>
+                  <small className="field-help">{t('clientDashboard.addressHelp')}</small>
                 </div>
 
                 <div className="form-actions">
@@ -649,14 +651,14 @@ const ClientDashboard = () => {
                     className="cancel-btn"
                     onClick={() => setIsEditingProfile(false)}
                   >
-                    Cancel
+                    {t('clientDashboard.cancel')}
                   </button>
                   <button 
                     type="submit" 
                     className="save-btn"
                     disabled={profileLoading}
                   >
-                    {profileLoading ? 'Saving...' : 'Save Changes'}
+                    {profileLoading ? t('clientDashboard.saving') : t('clientDashboard.saveChanges')}
                   </button>
                 </div>
               </form>
@@ -664,23 +666,23 @@ const ClientDashboard = () => {
               <div className="profile-display">
                 <div className="profile-info-grid">
                   <div className="info-item">
-                    <label>Full Name</label>
-                    <p>{user.fullName || 'Please add your name'}</p>
+                    <label>{t('clientDashboard.fullName')}</label>
+                    <p>{user.fullName || t('clientDashboard.addName')}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>Email Address</label>
-                    <p>{user.email || 'Please add your email'}</p>
+                    <label>{t('clientDashboard.emailAddress')}</label>
+                    <p>{user.email || t('clientDashboard.addEmail')}</p>
                   </div>
                   
                   <div className="info-item">
-                    <label>Phone Number</label>
-                    <p>{user.phone || 'Add phone for easier contact'}</p>
+                    <label>{t('clientDashboard.phoneNumber')}</label>
+                    <p>{user.phone || t('clientDashboard.addPhone')}</p>
                   </div>
                   
                   <div className="info-item full-width">
-                    <label>Address</label>
-                    <p>{user.address || 'Add address for in-person meetings'}</p>
+                    <label>{t('clientDashboard.address')}</label>
+                    <p>{user.address || t('clientDashboard.addAddress')}</p>
                   </div>
                 </div>
               </div>
@@ -692,26 +694,26 @@ const ClientDashboard = () => {
                 <div className="section-header">
               <h3 className="section-title">
                 <span className="section-icon"></span>
-                Account Security
+                {t('clientDashboard.accountSecurity')}
               </h3>
               {!isChangingPassword && (
                 <button 
                   className="edit-btn"
                   onClick={() => setIsChangingPassword(true)}
                 >
-                  Change Password
+                  {t('clientDashboard.changePassword')}
                 </button>
               )}
             </div>
 
             <div className="security-info">
-              <p>Keep your account secure by using a strong password. We recommend changing it regularly.</p>
+              <p>{t('clientDashboard.securityInfo')}</p>
             </div>
 
             {isChangingPassword && (
               <form onSubmit={handleChangePassword} className="password-form">
                 <div className="form-group">
-                  <label htmlFor="currentPassword">Current Password</label>
+                  <label htmlFor="currentPassword">{t('clientDashboard.currentPassword')}</label>
                   <input
                     type="password"
                     id="currentPassword"
@@ -720,12 +722,12 @@ const ClientDashboard = () => {
                     onChange={handlePasswordInputChange}
                     required
                     className="form-input"
-                    placeholder="Enter your current password"
+                    placeholder={t('clientDashboard.enterCurrentPassword')}
                   />
                 </div>
                 
                 <div className="form-group">
-                  <label htmlFor="newPassword">New Password</label>
+                  <label htmlFor="newPassword">{t('clientDashboard.newPassword')}</label>
                   <input
                     type="password"
                     id="newPassword"
@@ -735,13 +737,13 @@ const ClientDashboard = () => {
                     required
                     minLength="8"
                     className="form-input"
-                    placeholder="Enter your new password"
+                    placeholder={t('clientDashboard.enterNewPassword')}
                   />
-                  <small className="field-help">Must be at least 8 characters and include a number</small>
+                  <small className="field-help">{t('clientDashboard.passwordRequirements')}</small>
                 </div>
                 
                 <div className="form-group">
-                  <label htmlFor="confirmPassword">Confirm New Password</label>
+                  <label htmlFor="confirmPassword">{t('clientDashboard.confirmNewPassword')}</label>
                   <input
                     type="password"
                     id="confirmPassword"
@@ -751,7 +753,7 @@ const ClientDashboard = () => {
                     required
                     minLength="8"
                     className="form-input"
-                    placeholder="Re-enter your new password"
+                    placeholder={t('clientDashboard.reenterNewPassword')}
                   />
                 </div>
 
@@ -761,14 +763,14 @@ const ClientDashboard = () => {
                     className="cancel-btn"
                     onClick={() => setIsChangingPassword(false)}
                   >
-                    Cancel
+                    {t('clientDashboard.cancel')}
                   </button>
                   <button 
                     type="submit" 
                     className="save-btn"
                     disabled={passwordLoading}
                   >
-                    {passwordLoading ? 'Updating...' : 'Update Password'}
+                    {passwordLoading ? t('clientDashboard.updating') : t('clientDashboard.updatePassword')}
                   </button>
                 </div>
               </form>
@@ -799,7 +801,7 @@ const ClientDashboard = () => {
     return (
       <div className="loading-container">
         <div className="loading-spinner"></div>
-        <p>Chargement...</p>
+        <p>{t('clientDashboard.loading')}</p>
       </div>
     );
   }
@@ -841,7 +843,7 @@ const ClientDashboard = () => {
           {/* Logo/Header */}
           <div className="sidebar-header">
             <p className="sidebar-subtitle mt-5">
-              Client Portal
+              {t('clientDashboard.clientPortal')}
             </p>
           </div>
 
@@ -860,14 +862,14 @@ const ClientDashboard = () => {
                   <h3 className="profile-name">{user.fullName || 'Client'}</h3>
                   {/* No verified badge for clients by default, keep space for future */}
                 </div>
-                <p className="profile-role">Client Account</p>
+                <p className="profile-role">{t('clientDashboard.clientAccount')}</p>
                 <div className="profile-status">
                   <span className="status-indicator active"></span>
-                  <span className="status-text">Active</span>
+                  <span className="status-text">{t('clientDashboard.active')}</span>
                 </div>
               </div>
               <div className="profile-card-actions">
-                <span className="profile-card-txt">My Information</span>
+                <span className="profile-card-txt">{t('clientDashboard.myInformation')}</span>
               </div>
             </div>
           </div>
@@ -879,7 +881,7 @@ const ClientDashboard = () => {
               onClick={() => setCurrentView('appointments')}
             >
               <span className="nav-icon"></span>
-              <span className="nav-text">My Consultations</span>
+              <span className="nav-text">{t('clientDashboard.myConsultations')}</span>
             </button>
             
           
@@ -889,7 +891,7 @@ const ClientDashboard = () => {
               onClick={() => setCurrentView('cases')}
             >
               <span className="nav-icon"></span>
-              <span className="nav-text">My Cases</span>
+              <span className="nav-text">{t('clientDashboard.myCases')}</span>
             </button>
             
             <button
@@ -897,7 +899,7 @@ const ClientDashboard = () => {
               onClick={() => setCurrentView('profile')}
             >
               <span className="nav-icon"></span>
-              <span className="nav-text">My Information</span>
+              <span className="nav-text">{t('clientDashboard.myInformation')}</span>
             </button>
           </div>
 
@@ -905,7 +907,7 @@ const ClientDashboard = () => {
           <div className="sidebar-footer">
             <button className="signout-btn" onClick={handleLogout}>
               <span className="signout-icon"></span>
-              <span className="signout-text">Sign Out</span>
+              <span className="signout-text">{t('clientDashboard.signOut')}</span>
             </button>
           </div>
         </div>

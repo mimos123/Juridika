@@ -1,32 +1,34 @@
 import React from 'react';
 import Navbar from '../components/Navbar';
+import { useTranslation } from 'react-i18next';
 
 const AdminDashboard = () => {
+  const { t } = useTranslation();
   return (
     <div className="admin-dashboard">
       <Navbar />
       <div className="admin-container">
         <header className="admin-header">
-          <h1>Admin Console</h1>
-          <p>Manage users, verifications and platform settings</p>
+          <h1>{t('adminDashboard.adminConsole')}</h1>
+          <p>{t('adminDashboard.manageUsers')}</p>
         </header>
 
         <section className="admin-actions">
           <div className="card">
-            <h3>Pending Verifications</h3>
-            <p>Review and approve lawyer verification requests.</p>
+            <h3>{t('adminDashboard.pendingVerifications')}</h3>
+            <p>{t('adminDashboard.pendingVerificationsDesc')}</p>
             <div className="card-actions">
-              <button className="primary">View Requests</button>
-              <button className="secondary">Export</button>
+              <button className="primary">{t('adminDashboard.viewRequests')}</button>
+              <button className="secondary">{t('adminDashboard.export')}</button>
             </div>
           </div>
 
           <div className="card">
-            <h3>Platform Settings</h3>
-            <p>Update business rules, availability policies and email templates.</p>
+            <h3>{t('adminDashboard.platformSettings')}</h3>
+            <p>{t('adminDashboard.platformSettingsDesc')}</p>
             <div className="card-actions">
-              <button className="primary">Open Settings</button>
-              <button className="secondary">Backup</button>
+              <button className="primary">{t('adminDashboard.openSettings')}</button>
+              <button className="secondary">{t('adminDashboard.backup')}</button>
             </div>
           </div>
         </section>

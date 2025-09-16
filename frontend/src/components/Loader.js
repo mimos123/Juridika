@@ -1,7 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 // Lottie removed - using CSS fallback loader
 
 const Loader = ({ size = 200 }) => {
+    const { t } = useTranslation();
     // Since we can't directly load from the URL, we'll use a fallback animation
     // or create a simple CSS loader
     return (
@@ -11,7 +13,7 @@ const Loader = ({ size = 200 }) => {
                     <div className="hammer"></div>
                     <div className="base"></div>
                 </div>
-                <p>Loading...</p>
+                <p>{t('loader.loading')}</p>
             </div>
             
             <style>{`

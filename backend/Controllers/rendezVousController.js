@@ -377,3 +377,38 @@ exports.updateRendezVous = async (req, res) => {
     res.status(500).json({ message: 'Failed to update appointment', error: error.message });
   }
 };
+
+// Mark appointment as paid (only lawyer can do this)
+exports.markAsPaid = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { paymentStatus, paymentMethod, paymentConfirmedBy, paymentConfirmedAt } = req.body;
+    
+    // Find the appointment
+    const rendezvous = await RendezVous.findById(id);
+    if (!rendezvous) {
+      return res.status(404).json({ message: 'Appointment not found' });
+    }
+    
+    // Verify the user is the assigned lawyer for this appointment
+    if (rendezvous.avocatId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Only the assigned lawyer can mark payment' });
+    }
+    
+    // Update payment information
+    rendezvous.paymentStatus = paymentStatus || 'paid_in_person';
+    rendezvous.paymentMethod = paymentMethod || 'in_person';
+    rendezvous.paymentConfirmedBy = paymentConfirmedBy || req.user._id;
+    rendezvous.paymentConfirmedAt = paymentConfirmedAt || new Date();
+    
+    await rendezvous.save();
+    
+    res.json({ 
+      message: 'Payment status updated successfully', 
+      rendezvous 
+    });
+  } catch (error) {
+    console.error('Error marking appointment as paid:', error);
+    res.status(500).json({ message: 'Failed to update payment status', error: error.message });
+  }
+};

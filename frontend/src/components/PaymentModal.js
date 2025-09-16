@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
+  const { t } = useTranslation();
   const [paymentData, setPaymentData] = useState({
     cardNumber: '',
     expiryDate: '',
@@ -28,7 +30,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
       setIsProcessing(false);
       onPaymentConfirm(appointment._id);
       onClose();
-      alert('Payment successful! Your appointment is now pending lawyer confirmation.');
+      alert(t('paymentModal.paymentSuccessful'));
     }, 2000);
   };
 
@@ -40,7 +42,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
       setIsProcessing(false);
       onPaymentConfirm(appointment._id);
       onClose();
-      alert('Marked as paid (in-person). Your appointment is now pending lawyer confirmation.');
+      alert(t('paymentModal.markedAsPaid'));
     }, 800);
   };
 
@@ -50,40 +52,40 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
     <div className="payment-modal-overlay">
       <div className="payment-modal">
         <div className="payment-modal-header">
-          <h2>Complete Payment</h2>
+          <h2>{t('paymentModal.completePayment')}</h2>
           <button className="close-btn" onClick={onClose}>×</button>
         </div>
 
         <div className="payment-modal-body">
           {/* Payment method selector */}
           <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', alignItems: 'center' }}>
-            <label style={{ color: '#374151', fontWeight: 700 }}>Payment Method:</label>
+            <label style={{ color: '#374151', fontWeight: 700 }}>{t('paymentModal.paymentMethod')}</label>
             <div className="payment-methods">
               <label className={`method ${paymentMethod === 'online' ? 'active' : ''}`}>
-                <input type="radio" name="paymentMethod" value="online" checked={paymentMethod === 'online'} onChange={() => setPaymentMethod('online')} /> Online
+                <input type="radio" name="paymentMethod" value="online" checked={paymentMethod === 'online'} onChange={() => setPaymentMethod('online')} /> {t('paymentModal.online')}
               </label>
               <label className={`method ${paymentMethod === 'inperson' ? 'active' : ''}`}>
-                <input type="radio" name="paymentMethod" value="inperson" checked={paymentMethod === 'inperson'} onChange={() => setPaymentMethod('inperson')} /> In-person
+                <input type="radio" name="paymentMethod" value="inperson" checked={paymentMethod === 'inperson'} onChange={() => setPaymentMethod('inperson')} /> {t('paymentModal.inPerson')}
               </label>
             </div>
           </div>
 
           <div className="appointment-summary">
-            <h3>Appointment Details</h3>
+            <h3>{t('paymentModal.appointmentDetails')}</h3>
             <div className="summary-item">
-              <span>Lawyer:</span>
+              <span>{t('paymentModal.lawyer')}</span>
               <span>{appointment.avocatId?.fullName || appointment.avocatId?.nom || 'Legal Advisor'}</span>
             </div>
             <div className="summary-item">
-              <span>Date:</span>
+              <span>{t('paymentModal.date')}</span>
               <span>{new Date(appointment.date).toLocaleDateString()}</span>
             </div>
             <div className="summary-item">
-              <span>Time:</span>
+              <span>{t('paymentModal.time')}</span>
               <span>{appointment.heure}</span>
             </div>
             <div className="summary-item total">
-              <span>Total Amount:</span>
+              <span>{t('paymentModal.totalAmount')}</span>
               <span>$150.00</span>
             </div>
           </div>
@@ -91,10 +93,10 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
           {paymentMethod === 'online' ? (
             <form onSubmit={handlePaymentSubmit} className="payment-form">
             <div className="form-section">
-              <h3>Payment Information</h3>
+              <h3>{t('paymentModal.paymentInformation')}</h3>
 
               <div className="form-group">
-                <label htmlFor="cardholderName">Cardholder Name</label>
+                <label htmlFor="cardholderName">{t('paymentModal.cardholderName')}</label>
                 <input
                   type="text"
                   id="cardholderName"
@@ -107,7 +109,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="cardNumber">Card Number</label>
+                <label htmlFor="cardNumber">{t('paymentModal.cardNumber')}</label>
                 <input
                   type="text"
                   id="cardNumber"
@@ -122,7 +124,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="expiryDate">Expiry Date</label>
+                  <label htmlFor="expiryDate">{t('paymentModal.expiryDate')}</label>
                   <input
                     type="text"
                     id="expiryDate"
@@ -136,7 +138,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="cvv">CVV</label>
+                  <label htmlFor="cvv">{t('paymentModal.cvv')}</label>
                   <input
                     type="text"
                     id="cvv"
@@ -151,7 +153,7 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="billingAddress">Billing Address</label>
+                <label htmlFor="billingAddress">{t('paymentModal.billingAddress')}</label>
                 <input
                   type="text"
                   id="billingAddress"
@@ -166,24 +168,24 @@ const PaymentModal = ({ isOpen, onClose, onPaymentConfirm, appointment }) => {
 
               <div className="payment-actions">
                 <button type="button" className="cancel-btn" onClick={onClose}>
-                  Cancel
+                  {t('paymentModal.cancel')}
                 </button>
                 <button type="submit" className="pay-btn" disabled={isProcessing}>
-                  {isProcessing ? 'Processing...' : 'Pay $150.00'}
+                  {isProcessing ? t('paymentModal.processing') : t('paymentModal.pay')}
                 </button>
               </div>
             </form>
           ) : (
             <div style={{ padding: '8px 0' }}>
               <div style={{ background: '#FEF3C7', borderRadius: '8px', padding: '12px', marginBottom: '12px', color: '#92400E' }}>
-                Choose 'In-person' if you will pay directly to the lawyer at the meeting. Marking as paid will set the appointment status to paid locally and notify the lawyer.
+                {t('paymentModal.inPersonNote')}
               </div>
               <div className="payment-actions">
                 <button type="button" className="cancel-btn" onClick={onClose}>
-                  Cancel
+                  {t('paymentModal.cancel')}
                 </button>
                 <button type="button" className="pay-btn" onClick={handleInPersonConfirm} disabled={isProcessing}>
-                  {isProcessing ? 'Processing...' : 'Mark as Paid (In-person)'}
+                  {isProcessing ? t('paymentModal.processing') : t('paymentModal.markAsPaid')}
                 </button>
               </div>
             </div>

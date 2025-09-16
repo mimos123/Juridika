@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { caseAPI } from '../services/api';
 
 // Helper: get a created timestamp from common fields (fall back to appointment date)
@@ -23,6 +24,7 @@ export default function CasesManager({ appointments = [], user }){
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
+  const { t } = useTranslation();
 
   // Create form
   const [title, setTitle] = useState('');
@@ -105,7 +107,7 @@ export default function CasesManager({ appointments = [], user }){
 
   const handleCreate = async (e) =>{
     e.preventDefault();
-    if(!selectedAppointmentId){ alert('Please select an appointment'); return; }
+    if(!selectedAppointmentId){ alert(t('casesManager.pleaseSelectAppointment')); return; }
     try{
       const fd = new FormData();
       fd.append('title', title);
@@ -120,7 +122,7 @@ export default function CasesManager({ appointments = [], user }){
       setCases(prev => [res.data, ...prev]);
       setShowCreate(false);
       setTitle(''); setDescription(''); setSelectedAppointmentId(''); setFiles([]);
-    }catch(err){ console.error(err); alert('Error creating case'); }
+  }catch(err){ console.error(err); alert(t('casesManager.errorCreatingCase')); }
   };
 
   // Drag & drop handlers for create files
@@ -161,17 +163,17 @@ export default function CasesManager({ appointments = [], user }){
       const res = await caseAPI.updateCase(activeCase._id, fd);
       setCases(prev => prev.map(p => p._id === res.data._id ? res.data : p));
       setActiveCase(res.data);
-      alert('Case updated');
-    }catch(err){ console.error(err); alert('Error updating case'); }
+      alert(t('casesManager.caseUpdated'));
+  }catch(err){ console.error(err); alert(t('casesManager.errorUpdatingCase')); }
   };
 
   const handleDeleteFile = async (caseId, fileUrl) => {
-    if (!window.confirm('Delete this file from the case?')) return;
+    if (!window.confirm(t('casesManager.deleteFileConfirm'))) return;
     try{
       const res = await caseAPI.deleteFile(caseId, fileUrl);
       setCases(prev => prev.map(p => p._id === res.data._id ? res.data : p));
       if (activeCase && activeCase._id === res.data._id) setActiveCase(res.data);
-    }catch(err){ console.error(err); alert('Error deleting file'); }
+  }catch(err){ console.error(err); alert(t('casesManager.errorDeletingFile')); }
   };
 
   return (
@@ -179,21 +181,21 @@ export default function CasesManager({ appointments = [], user }){
       <style>{`.appointment-select option:disabled { color: #9ca3af; } .appointment-select { color: #111827; }`}</style>
       <div className="view-header" style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
         <div>
-          <h2 className="view-title">Cases</h2>
-          <p className="view-subtitle">Manage your legal cases and client files</p>
+          <h2 className="view-title">{t('casesManager.title')}</h2>
+          <p className="view-subtitle">{t('casesManager.subtitle')}</p>
         </div>
         <div>
           {isLawyer(user) && (
-            <button className="edit-btn" onClick={() => setShowCreate(true)}>Create Case</button>
+            <button className="edit-btn" onClick={() => setShowCreate(true)}>{t('casesManager.createCase')}</button>
           )}
         </div>
       </div>
 
       {loading ? (
-        <div className="loading-container">Loading cases...</div>
+        <div className="loading-container">{t('casesManager.loadingCases')}</div>
       ) : (
         <div>
-          {cases.length === 0 && <div className="empty-state"><h3>No cases</h3><p>You have no cases yet.</p></div>}
+          {cases.length === 0 && <div className="empty-state"><h3>{t('casesManager.noCases')}</h3><p>{t('casesManager.noCasesDesc')}</p></div>}
           <div style={{display:'grid', gap:12}}>
             {cases.map(cs => (
               <div key={cs._id} className="appointment-card" style={{cursor:'pointer'}} onClick={() => openDetails(cs)}>
@@ -208,9 +210,9 @@ export default function CasesManager({ appointments = [], user }){
                     <ul>
                       {cs.files.map((f,i)=> (
                         <li key={i} style={{display:'flex', alignItems:'center', gap:8}}>
-                          <a href={f} target="_blank" rel="noreferrer">{getFilename(f)}</a>
+              <a href={f} target="_blank" rel="noreferrer">{getFilename(f)}</a>
                           {isLawyer(user) && (
-                            <button className="cancel-btn" style={{padding:'6px 8px'}} onClick={(ev)=>{ ev.stopPropagation(); handleDeleteFile(cs._id, f); }}>Delete</button>
+                <button className="cancel-btn" style={{padding:'6px 8px'}} onClick={(ev)=>{ ev.stopPropagation(); handleDeleteFile(cs._id, f); }}>{t('casesManager.delete')}</button>
                           )}
                         </li>
                       ))}
@@ -226,34 +228,34 @@ export default function CasesManager({ appointments = [], user }){
       {showCreate && (
         <div style={{position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', display:'flex', alignItems:'center', justifyContent:'center'}}>
           <div style={{background:'#fff', padding:20, width:720, borderRadius:10}}>
-            <h3>Create Case</h3>
+            <h3>{t('casesManager.createCase')}</h3>
             <form onSubmit={handleCreate}>
               <div style={{display:'grid', gap:8}}>
-                <label>Appointment (select client)</label>
+                <label>{t('casesManager.appointmentLabel')}</label>
                 <select className="appointment-select" value={selectedAppointmentId} onChange={e=>{
                   const id = e.target.value;
                   const ap = appointments.find(a => a._id === id);
-                  if (!isAppointmentSelectable(ap)) { alert('This appointment is unavailable'); return; }
+                  if (!isAppointmentSelectable(ap)) { alert(t('casesManager.appointmentUnavailable')); return; }
                   setSelectedAppointmentId(id);
                 }}>
-                  <option value="">-- select client --</option>
+                  <option value="">{t('casesManager.selectAppointmentPlaceholder')}</option>
                   {uniqueAppointmentsByClient().map(a=> (
                     <option key={a._id} value={a._id} disabled={!isAppointmentSelectable(a)}>
-                      {a.clientId?.fullName || a.clientInfo?.nom || a.clientNom || 'Client'}{!isAppointmentSelectable(a) ? ' (Unavailable)' : ''}
+                      {a.clientId?.fullName || a.clientInfo?.nom || a.clientNom || t('casesManager.clientFallback')}{!isAppointmentSelectable(a) ? ` (${t('casesManager.unavailable')})` : ''}
                     </option>
                   ))}
                 </select>
 
-                <label>Title</label>
+                <label>{t('casesManager.titleLabel')}</label>
                 <input value={title} onChange={e=>setTitle(e.target.value)} />
 
-                <label>Description</label>
+                <label>{t('casesManager.descriptionLabel')}</label>
                 <textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} />
 
-                <label>Files</label>
+                <label>{t('casesManager.filesLabel')}</label>
                 <div onDragOver={onCreateDragOver} onDrop={onCreateDrop} style={{border:'2px dashed #e5e7eb', padding:12, borderRadius:8, background:'#fafafa'}}>
                   <input type="file" multiple onChange={e=> setFiles(Array.from(e.target.files))} />
-                  <p style={{margin:6, color:'#6b7280'}}>Drag & drop files here, or click to select</p>
+                  <p style={{margin:6, color:'#6b7280'}}>{t('casesManager.dragDropOrClick')}</p>
                   {files && files.length>0 && (
                     <ul style={{margin:0}}>
                       {files.map((f,i)=>(<li key={i}>{f.name}</li>))}
@@ -262,8 +264,8 @@ export default function CasesManager({ appointments = [], user }){
                 </div>
 
                 <div style={{display:'flex', gap:8, justifyContent:'flex-end', marginTop:8}}>
-                  <button type="button" className="cancel-btn" onClick={()=> setShowCreate(false)}>Cancel</button>
-                  <button type="submit" className="save-btn">Create</button>
+                  <button type="button" className="cancel-btn" onClick={()=> setShowCreate(false)}>{t('casesManager.cancel')}</button>
+                  <button type="submit" className="save-btn">{t('casesManager.create')}</button>
                 </div>
               </div>
             </form>
@@ -334,7 +336,7 @@ export default function CasesManager({ appointments = [], user }){
                   setCases(prev => prev.map(p => p._id === res.data._id ? res.data : p));
                   setActiveCase(res.data);
                   setDetailFiles([]);
-                  alert('Files uploaded');
+                  alert(t('casesManager.filesUploaded'));
                 }catch(err){ console.error(err); alert('Error uploading files'); }
               }} style={{marginTop:20}}>
                 <div>

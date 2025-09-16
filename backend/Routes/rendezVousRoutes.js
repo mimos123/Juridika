@@ -18,6 +18,9 @@ router.post('/reject/:id', requireAuth, rendezVousController.rejectRendezVous);
 // Update an appointment (reschedule/change) - requires auth so controller can check owner
 router.patch('/update/:id', requireAuth, rendezVousController.updateRendezVous);
 
+// Mark appointment as paid (requires auth - only lawyer can mark as paid)
+router.patch('/mark-paid/:id', requireAuth, rendezVousController.markAsPaid);
+
 // Get all rendezvous (handles both lawyer and client queries)
 router.get('/', (req, res) => {
   if (req.query.avocatId) {

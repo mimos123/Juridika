@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
 import Logo from './Logo';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const location = useLocation();
+  const { t, i18n } = useTranslation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState('EN');
@@ -14,9 +16,8 @@ const Navbar = () => {
   const dropdownRef = useRef();
 
   const languages = [
-    { code: 'EN', name: 'English', flag: '🇺🇸' },
-    { code: 'FR', name: 'Français', flag: '🇫🇷' },
-    { code: 'AR', name: 'العربية', flag: '🇹🇳' }
+    { code: 'EN', name: 'English',  },
+    { code: 'AR', name: 'العربية',  }
   ];
 
   // Close dropdowns when clicking outside
@@ -34,185 +35,6 @@ const Navbar = () => {
     };
   }, []);
 
-  const loadGoogleTranslate = React.useCallback((targetLang) => {
-    // Set up callback first
-    window.googleTranslateElementInit = () => {
-      try {
-        new window.google.translate.TranslateElement({
-          pageLanguage: 'en',
-          includedLanguages: 'fr,ar',
-          layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
-          autoDisplay: false,
-          multilanguagePage: true
-        }, 'google_translate_element');
-        
-        // Trigger translation after initialization
-        setTimeout(() => {
-          initiateTranslation(targetLang);
-        }, 1000);
-      } catch (error) {
-        console.error('Error initializing Google Translate:', error);
-        // Fallback: try direct URL method without reload
-        window.location.hash = `#googtrans(en|${targetLang})`;
-      }
-    };
-    
-    // Only load script if not already loaded
-    if (!document.getElementById('google-translate-script')) {
-      const script = document.createElement('script');
-      script.id = 'google-translate-script';
-      script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-      script.onerror = () => {
-        console.error('Failed to load Google Translate script');
-        // Fallback method without reload
-        window.location.hash = `#googtrans(en|${targetLang})`;
-      };
-      document.head.appendChild(script);
-    } else {
-      // Script already loaded, just initialize
-      if (window.googleTranslateElementInit) {
-        window.googleTranslateElementInit();
-      }
-    }
-  }, []);
-
-  const initiateTranslation = (targetLang) => {
-    // Method 1: Use Google Translate URL hash
-    window.location.hash = `#googtrans(en|${targetLang})`;
-    
-    // Method 2: Try to find and trigger Google Translate select
-    setTimeout(() => {
-      const selectElement = document.querySelector('.goog-te-combo');
-      if (selectElement) {
-        selectElement.value = targetLang;
-        selectElement.dispatchEvent(new Event('change'));
-      }
-    }, 500);
-    
-    // Method 3: Check if translation is working, only reload as last resort
-    setTimeout(() => {
-      const selectElement = document.querySelector('.goog-te-combo');
-      if (!selectElement && !window.location.hash.includes('googtrans')) {
-        // Only reload if absolutely necessary and not already translated
-        console.log('Translation failed, trying page reload as last resort');
-        window.location.href = window.location.href.split('#')[0] + `#googtrans(en|${targetLang})`;
-        window.location.reload();
-      }
-    }, 3000);
-  };
-
-  const translateToLanguage = React.useCallback((targetLang) => {
-    console.log(`Translating to ${targetLang}...`);
-    try {
-      if (targetLang === 'en') {
-        localStorage.setItem('selectedLanguage', 'EN');
-        const currentHash = window.location.hash;
-        if (currentHash.includes('googtrans')) {
-          window.location.hash = '';
-          if (document.querySelector('.goog-te-combo')) {
-            window.location.reload();
-          }
-        }
-        return;
-      }
-      localStorage.setItem('selectedLanguage', targetLang.toUpperCase());
-      window.location.hash = `#googtrans(en|${targetLang})`;
-      if (!window.google || !window.google.translate) {
-        loadGoogleTranslate(targetLang);
-      } else {
-        initiateTranslation(targetLang);
-      }
-    } catch (error) {
-      console.error('Translation error:', error);
-      window.location.hash = `#googtrans(en|${targetLang})`;
-    }
-  }, [loadGoogleTranslate]);
-
-  // Load saved language preference and hide Google Translate bar
-  useEffect(() => {
-    const savedLanguage = localStorage.getItem('selectedLanguage') || 'EN';
-    setCurrentLanguage(savedLanguage);
-    
-    // Only apply saved translation if not English and not already translated
-    if (savedLanguage !== 'EN' && !window.location.hash.includes('googtrans')) {
-      setTimeout(() => {
-        translateToLanguage(savedLanguage.toLowerCase());
-      }, 1000);
-    }
-
-    // Hide Google Translate bar and elements
-    const hideGoogleTranslateBar = () => {
-      const style = document.createElement('style');
-      style.innerHTML = `
-        .goog-te-banner-frame,
-        .goog-te-banner-frame.skiptranslate,
-        .goog-te-gadget-icon,
-        .goog-te-menu-value span:first-child,
-        #google_translate_element .goog-te-gadget-simple .goog-te-menu-value span:first-child {
-          display: none !important;
-        }
-        
-        body {
-          top: 0 !important;
-          position: static !important;
-        }
-        
-        .goog-te-banner-frame.skiptranslate {
-          display: none !important;
-        }
-        
-        body.goog-te-hl {
-          top: 0 !important;
-        }
-        
-        .goog-te-gadget-simple {
-          background-color: transparent !important;
-          border: none !important;
-          font-size: 0 !important;
-        }
-        
-        .goog-te-gadget-simple .goog-te-menu-value {
-          color: transparent !important;
-        }
-        
-        .goog-te-gadget .goog-te-combo {
-          margin: 0 !important;
-          padding: 0 !important;
-          background: transparent !important;
-          border: none !important;
-          font-size: 0 !important;
-          width: 0 !important;
-          height: 0 !important;
-          position: absolute !important;
-          left: -9999px !important;
-        }
-      `;
-      style.id = 'hide-google-translate-bar';
-      
-      if (!document.getElementById('hide-google-translate-bar')) {
-        document.head.appendChild(style);
-      }
-    };
-
-    hideGoogleTranslateBar();
-    
-    // Check for Google Translate bar periodically and hide it
-    const intervalId = setInterval(() => {
-      const banner = document.querySelector('.goog-te-banner-frame');
-      if (banner) {
-        banner.style.display = 'none';
-      }
-      
-      const body = document.body;
-      if (body.style.top && body.style.top !== '0px') {
-        body.style.top = '0px';
-        body.style.position = 'static';
-      }
-    }, 1000); // Reduced frequency
-
-    return () => clearInterval(intervalId);
-  }, [translateToLanguage]);
-
   const handleLogout = async () => {
     try {
       await logout();
@@ -222,6 +44,19 @@ const Navbar = () => {
     }
   };
 
+  // Load saved language preference
+  useEffect(() => {
+    const savedLanguage = localStorage.getItem('selectedLanguage') || 'EN';
+    setCurrentLanguage(savedLanguage);
+    
+    // Set i18next language
+    if (savedLanguage === 'EN') {
+      i18n.changeLanguage('en');
+    } else if (savedLanguage === 'AR') {
+      i18n.changeLanguage('ar');
+    }
+  }, [i18n]);
+
   const selectLanguage = (langCode) => {
     setCurrentLanguage(langCode);
     setLanguageDropdownOpen(false);
@@ -229,13 +64,11 @@ const Navbar = () => {
     // Save language preference
     localStorage.setItem('selectedLanguage', langCode);
     
-    // Trigger translation
+    // Change i18next language
     if (langCode === 'EN') {
-      translateToLanguage('en');
-    } else if (langCode === 'FR') {
-      translateToLanguage('fr');
+      i18n.changeLanguage('en');
     } else if (langCode === 'AR') {
-      translateToLanguage('ar');
+      i18n.changeLanguage('ar');
     }
   };
 
@@ -254,10 +87,10 @@ const Navbar = () => {
         {/* Desktop nav links and actions */}
         <div className={`nav-desktop${mobileMenuOpen ? ' nav-mobile-open' : ''}`}>
           <ul className="nav-links">
-            <li><a href="/about" className="nav-link">About us</a></li>
-            <li><a href="/avocats" className="nav-link">Avocat</a></li>
-            <li><a href="/Q&A" className="nav-link">FAQ</a></li>
-            <li><a href="/contact" className="nav-link">Contact</a></li>
+            <li><a href="/about" className="nav-link">{t('nav.about')}</a></li>
+            <li><a href="/avocats" className="nav-link">{t('nav.avocat')}</a></li>
+            <li><a href="/Q&A" className="nav-link">{t('nav.faq')}</a></li>
+            <li><a href="/contact" className="nav-link">{t('nav.contact')}</a></li>
           </ul>
           <div className="nav-actions" ref={dropdownRef}>
             {/* Translation Button with Dropdown */}
@@ -288,9 +121,6 @@ const Navbar = () => {
               )}
             </div>
             
-            {/* Hidden Google Translate Element */}
-            <div id="google_translate_element" style={{ display: 'none' }}></div>
-            
             {user ? (
               <div className="dropdown">
                 <button className="ghost-button dropdown-toggle" onClick={() => setDropdownOpen(v => !v)}>
@@ -298,14 +128,14 @@ const Navbar = () => {
                 </button>
                 {dropdownOpen && (
                   <div className="dropdown-menu">
-                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); navigate(user.userType === 'Avocat' ? '/avocat/dashboard' : user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard'); }}>Dashboard</button>
-                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); handleLogout(); }}>Sign out</button>
+                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); navigate(user.userType === 'Avocat' ? '/avocat/dashboard' : user.role === 'admin' ? '/admin/dashboard' : '/client/dashboard'); }}>{t('dashboard')}</button>
+                    <button className="ghost-button dropdown-item" onClick={() => { setDropdownOpen(false); setMobileMenuOpen(false); handleLogout(); }}>{t('nav.logout')}</button>
                   </div>
                 )}
               </div>
             ) : (
-              <>
-                <button className=" ghost-button" onClick={() => { setMobileMenuOpen(false); navigate('/signup'); }}>Sign in</button>
+                <>
+                <button className=" ghost-button" onClick={() => { setMobileMenuOpen(false); navigate('/signup'); }}>{t('nav.login')}</button>
               </>
             )}
           </div>
@@ -347,67 +177,140 @@ const Navbar = () => {
           display: flex;
           align-items: center;
         }
-        @media (max-width: 702px) {
+        @media (max-width: 768px) {
           .hamburger {
             display: flex;
           }
           .nav-desktop {
             display: none;
-            position: absolute;
-            top: 60px;
+            position: fixed;
+            top: 0;
             left: 0;
             width: 100vw;
-            background: #1B263B;
-            box-shadow: 0 8px 24px 0 rgba(27, 38, 59, 0.3);
-            border-radius: 0 0 18px 18px;
+            height: 100vh;
+            background: rgba(27, 38, 59, 0.98);
+            backdrop-filter: blur(10px);
             flex-direction: column;
-            align-items: stretch;
-            padding: 18px 0 18px 0;
-            z-index: 110;
-            animation: fadeIn 0.18s;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
           }
           .nav-desktop.nav-mobile-open {
-            
-            width: -webkit-fill-available;
             display: flex;
           }
           .nav-links {
             flex-direction: column;
             gap: 0;
-            margin-bottom: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 300px;
           }
           .nav-link {
-            padding: 12px 0;
+            padding: 16px 0;
             border-radius: 0;
-            font-size: 1.12rem;
+            font-size: 1.1rem;
             text-align: center;
             color: #FFFFFF;
+            width: 100%;
+            border-bottom: 1px solid rgba(207, 174, 112, 0.2);
+          }
+          .nav-link:hover {
+            background: rgba(207, 174, 112, 0.1);
+            transform: none;
+            border-radius: 0;
           }
           .nav-actions {
             flex-direction: column;
-            gap: 8px;
+            gap: 12px;
             margin: 0;
-            align-items: stretch;
+            align-items: center;
+            width: 100%;
+            max-width: 300px;
           }
           
           .language-dropdown {
             order: -1;
-            margin-bottom: 10px;
-            align-self: center;
+            margin-bottom: 15px;
+            width: 100%;
           }
           
           .translate-button {
             border-radius: 12px;
             padding: 12px 20px;
             font-size: 12px;
-            min-width: 120px;
+            width: 100%;
+            max-width: 200px;
+            justify-content: center;
           }
           
           .language-menu {
-            right: auto;
-            left: 50%;
-            transform: translateX(-50%);
-            min-width: 200px;
+            position: static;
+            transform: none;
+            width: 100%;
+            max-width: 250px;
+            margin-top: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+          }
+
+          .ghost-button {
+            width: 100%;
+            max-width: 200px;
+            padding: 12px 20px;
+            font-size: 14px;
+            text-align: center;
+            margin: 4px 0;
+          }
+
+          .dropdown-menu {
+            position: static;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 200px;
+            margin-top: 8px;
+            border: 1px solid rgba(207, 174, 112, 0.3);
+          }
+
+          /* Dashboard mode adjustments for mobile */
+          .nav-glass.dashboard-mode {
+            position: static;
+            width: 100%;
+          }
+          .nav-glass.dashboard-mode .nav-inner {
+            padding: 0 16px;
+            margin-left: 0;
+            width: 100%;
+            min-height: 60px;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .nav-inner {
+            padding: 0 12px;
+            min-height: 50px;
+          }
+          .nav-logo {
+            font-size: 1.2rem;
+            margin-right: 16px;
+          }
+          .hamburger {
+            width: 24px;
+            height: 32px;
+          }
+          .hamburger span {
+            width: 22px;
+            height: 2px;
+            margin: 3px 0;
+          }
+          .nav-link {
+            font-size: 1rem;
+            padding: 14px 0;
+          }
+          .translate-button, .ghost-button {
+            padding: 10px 16px;
+            font-size: 13px;
           }
         }
         .nav-glass {
@@ -684,6 +587,11 @@ const Navbar = () => {
         }
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(-8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateY(-20px); }
           to { opacity: 1; transform: translateY(0); }
         }
         @media (max-width: 900px) {

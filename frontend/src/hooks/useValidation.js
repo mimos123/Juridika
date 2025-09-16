@@ -30,7 +30,7 @@ const VALIDATION_MESSAGES = {
   fileSize: (maxSize) => `File size must be less than ${maxSize}MB`
 };
 
-export const useValidation = () => {
+export const useValidation = (overrides = {}) => {
   const [errors, setErrors] = useState({});
 
   // Clear specific error
@@ -61,7 +61,8 @@ export const useValidation = () => {
     
     // Required validation
     if (required && !validateRequired(value)) {
-      const message = VALIDATION_MESSAGES.required(fieldName);
+      const requiredMsg = overrides.required || VALIDATION_MESSAGES.required;
+      const message = typeof requiredMsg === 'function' ? requiredMsg(fieldName) : requiredMsg;
       setError(fieldName, message);
       return false;
     }
@@ -76,21 +77,24 @@ export const useValidation = () => {
     switch (type) {
       case 'email':
         if (!validateEmail(value)) {
-          setError(fieldName, VALIDATION_MESSAGES.email);
+          const msg = overrides.email || VALIDATION_MESSAGES.email;
+          setError(fieldName, msg);
           return false;
         }
         break;
       
       case 'password':
         if (!validatePassword(value)) {
-          setError(fieldName, VALIDATION_MESSAGES.password);
+          const msg = overrides.password || VALIDATION_MESSAGES.password;
+          setError(fieldName, msg);
           return false;
         }
         break;
       
       case 'phone':
         if (!validatePhoneNumber(value)) {
-          setError(fieldName, VALIDATION_MESSAGES.phone);
+          const msg = overrides.phone || VALIDATION_MESSAGES.phone;
+          setError(fieldName, msg);
           return false;
         }
         break;
@@ -101,12 +105,16 @@ export const useValidation = () => {
 
     // Length validations
     if (minLength && value.length < minLength) {
-      setError(fieldName, `${fieldName} must be at least ${minLength} characters`);
+      const tpl = overrides.minLength || ((f, n) => `${f} must be at least ${n} characters`);
+      const message = typeof tpl === 'function' ? tpl(fieldName, minLength) : tpl;
+      setError(fieldName, message);
       return false;
     }
 
     if (maxLength && value.length > maxLength) {
-      setError(fieldName, `${fieldName} must be less than ${maxLength} characters`);
+      const tpl = overrides.maxLength || ((f, n) => `${f} must be less than ${n} characters`);
+      const message = typeof tpl === 'function' ? tpl(fieldName, maxLength) : tpl;
+      setError(fieldName, message);
       return false;
     }
 
@@ -122,7 +130,7 @@ export const useValidation = () => {
     // Clear error if validation passed
     clearError(fieldName);
     return true;
-  }, [setError, clearError]);
+  }, [setError, clearError, overrides]);
 
   // Validate multiple fields
   const validateFields = useCallback((formData, validationRules) => {
@@ -143,39 +151,47 @@ export const useValidation = () => {
   // Special validation for password confirmation
   const validatePasswordMatch = useCallback((password, confirmPassword) => {
     if (!validateRequired(confirmPassword)) {
-      setError('confirmPassword', VALIDATION_MESSAGES.required('Password confirmation'));
+      const requiredMsg = overrides.required || VALIDATION_MESSAGES.required;
+      // Use the field key 'confirmPassword' so component-provided overrides can format a localized label
+      const message = typeof requiredMsg === 'function' ? requiredMsg('confirmPassword') : requiredMsg;
+      setError('confirmPassword', message);
       return false;
     }
     
     if (password !== confirmPassword) {
-      setError('confirmPassword', VALIDATION_MESSAGES.passwordMatch);
+      const msg = overrides.passwordMatch || VALIDATION_MESSAGES.passwordMatch;
+      setError('confirmPassword', msg);
       return false;
     }
     
     clearError('confirmPassword');
     return true;
-  }, [setError, clearError]);
+  }, [setError, clearError, overrides]);
 
   // File validation
   const validateFile = useCallback((file, options = {}) => {
     const { maxSize = 10, allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'] } = options;
     
     if (!file) {
-      return { isValid: false, error: 'File is required' };
+      const msg = overrides.fileRequired || 'File is required';
+      return { isValid: false, error: msg };
     }
 
     // Check file type
     if (!allowedTypes.includes(file.type)) {
-      return { isValid: false, error: VALIDATION_MESSAGES.fileType };
+  const msg = overrides.fileType || VALIDATION_MESSAGES.fileType;
+  return { isValid: false, error: msg };
     }
 
     // Check file size
     if (file.size > maxSize * 1024 * 1024) {
-      return { isValid: false, error: VALIDATION_MESSAGES.fileSize(maxSize) };
+  const tpl = overrides.fileSize || VALIDATION_MESSAGES.fileSize;
+  const message = typeof tpl === 'function' ? tpl(maxSize) : tpl;
+  return { isValid: false, error: message };
     }
 
     return { isValid: true, error: null };
-  }, []);
+  }, [overrides]);
 
   return {
     errors,

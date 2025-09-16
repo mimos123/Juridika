@@ -2,10 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
-import { PASSWORD_POLICY_MESSAGE } from '../utils/password';
 import Loader from '../components/Loader';
+import PasswordStrength from '../components/PasswordStrength';
+import { useTranslation } from 'react-i18next';
+import mapToKey from '../utils/i18nMapping';
+import AnimatedErrorBanner from '../components/AnimatedErrorBanner';
 
 const SignupAvocat = () => {
+    const { t } = useTranslation();
+    // Debug: render counter for this component
+    const renderCountRef = useRef(0);
+    renderCountRef.current += 1;
     const [currentStep, setCurrentStep] = useState(1);
     const [formData, setFormData] = useState({
         email: '',
@@ -29,7 +36,20 @@ const SignupAvocat = () => {
     const [cities, setCities] = useState([]);
     const [loadingCities, setLoadingCities] = useState(true);
     
-    const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation();
+    const validationMessages = {
+        required: (field) => t('validation.required', { field }),
+        email: t('validation.email'),
+        password: t('validation.password'),
+        passwordMatch: t('validation.passwordMatch'),
+        phone: t('validation.phone'),
+        fileType: t('validation.fileType'),
+        fileSize: (max) => t('validation.fileSize', { max }),
+        fileRequired: t('validation.fileRequired'),
+        minLength: (field, min) => t('validation.minLength', { field, min }),
+        maxLength: (field, max) => t('validation.maxLength', { field, max })
+    };
+
+    const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation(validationMessages);
 
     const totalSteps = 3;
 
@@ -83,7 +103,8 @@ const SignupAvocat = () => {
                     'Jendouba', 'Zaghouan', 'Beja', 'Manouba', 'Medenine',
                     'Tozeur', 'Sidi Bouzid', 'Ben Arous'
                 ];
-                setCities(tunisianCities.sort());
+                // store canonical keys as values so backend receives standard values
+                setCities(tunisianCities.sort().map(c => ({ key: mapToKey(c, 'city'), label: c })));
                 setLoadingCities(false);
             }, 500); // Half second delay to simulate API call
         };
@@ -299,16 +320,27 @@ const SignupAvocat = () => {
         }
     };
 
+    // Small wrapper component to detect mount/unmount of step content
+    const StepContent = ({ children, step }) => {
+        useEffect(() => {
+            console.log(`[SignupAvocat] Step ${step} mounted (render #${renderCountRef.current})`);
+            return () => console.log(`[SignupAvocat] Step ${step} unmounted (render #${renderCountRef.current})`);
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [step]);
+
+        return <>{children}</>;
+    };
+
     const renderStep = () => {
         switch (currentStep) {
             case 1:
                 return (
-                    <>
+                    <StepContent step={1}>
                         <div className="field-error">{errors.fullName || ''}</div>
                         <input
                             type="text"
                             name="fullName"
-                            placeholder="Full Name *"
+                            placeholder={t('signupSelect.fullNamePlaceholder')}
                             value={formData.fullName}
                             onChange={handleChange}
                             className={errors.fullName ? 'error' : ''}
@@ -318,7 +350,7 @@ const SignupAvocat = () => {
                         <input
                             type="email"
                             name="email"
-                            placeholder="Email Address *"
+                            placeholder={t('signupSelect.emailPlaceholder') || 'Email Address *'}
                             value={formData.email}
                             onChange={handleChange}
                             className={errors.email ? 'error' : ''}
@@ -347,19 +379,19 @@ const SignupAvocat = () => {
                             disabled={loadingCities}
                         >
                             <option value="">
-                                {loadingCities ? 'Loading cities...' : 'Select City *'}
+                                {loadingCities ? t('signupSelect.loadingCities') : t('signupSelect.selectCity')}
                             </option>
                             {cities.map(city => (
-                                <option key={city} value={city}>
-                                    {city}
+                                <option key={city.key || city} value={city.key || city}>
+                                    {t(`signupSelect.cities.${city.key || city}`, { defaultValue: city.label || city })}
                                 </option>
                             ))}
                         </select>
-                    </>
+                    </StepContent>
                 );
             case 2:
                 return (
-                    <>
+                    <StepContent step={2}>
                         <div className="field-error">{errors.specialites || ''}</div>
                         <select
                             name="specialites"
@@ -367,22 +399,22 @@ const SignupAvocat = () => {
                             onChange={handleChange}
                             className={errors.specialites ? 'error' : ''}
                         >
-                            <option value="">Select Speciality *</option>
-                            <option value="Civil Law">Civil Law</option>
-                            <option value="Criminal Law">Criminal Law</option>
-                            <option value="Corporate Law">Corporate Law</option>
-                            <option value="Family Law">Family Law</option>
-                            <option value="Intellectual Property">Intellectual Property</option>
-                            <option value="Labor Law">Labor Law</option>
-                            <option value="Tax Law">Tax Law</option>
-                            <option value="Real Estate Law">Real Estate Law</option>
+                            <option value="">{t('signupSelect.selectSpeciality')}</option>
+                            <option value="civilLaw">{t('signupSelect.civilLaw')}</option>
+                            <option value="criminalLaw">{t('signupSelect.criminalLaw')}</option>
+                            <option value="corporateLaw">{t('signupSelect.corporateLaw')}</option>
+                            <option value="familyLaw">{t('signupSelect.familyLaw')}</option>
+                            <option value="intellectualProperty">{t('signupSelect.intellectualProperty')}</option>
+                            <option value="laborLaw">{t('signupSelect.laborLaw')}</option>
+                            <option value="taxLaw">{t('signupSelect.taxLaw')}</option>
+                            <option value="realEstateLaw">{t('signupSelect.realEstateLaw')}</option>
                         </select>
                         
                         <div className="field-error">{errors.diplome || ''}</div>
                         <input
                             type="text"
                             name="diplome"
-                            placeholder="Diploma *"
+                            placeholder={t('signupSelect.diplomaPlaceholder')}
                             value={formData.diplome}
                             onChange={handleChange}
                             className={errors.diplome ? 'error' : ''}
@@ -409,45 +441,45 @@ const SignupAvocat = () => {
                                     {formData.documentsVerif ? (
                                         <div className="file-upload-name-block">
                                             <div className="file-upload-name">✓ {formData.documentsVerif.name}</div>
-                                            <div className="file-upload-subtext">Click to change</div>
+                                            <div className="file-upload-subtext">{t('signupSelect.clickToChange')}</div>
                                         </div>
                                     ) : (
                                         <div className="file-upload-empty">
                                             <div className="file-upload-name">{isDragOver ? 'Documents for Verification' : ''}</div>
-                                            <div className="file-upload-subtext">or click to browse • PDF, JPG, PNG</div>
+                                            <div className="file-upload-subtext">{t('signupSelect.orClickToBrowse')}</div>
                                         </div>
                                     )}
                                 </div>
                             </label>
                         </div>
-                    </>
+                    </StepContent>
                 );
             case 3:
                 return (
-                    <>
+                    <StepContent step={3}>
                         <div className="field-error">{errors.password || ''}</div>
                         <input
                             type="password"
                             name="password"
-                            placeholder="Password *"
+                            placeholder={t('signupSelect.passwordPlaceholder') || 'Password *'}
                             value={formData.password}
                             onChange={handleChange}
                             className={errors.password ? 'error' : ''}
                             minLength="8"
                         />
-                        <small className="field-help">{PASSWORD_POLICY_MESSAGE}</small>
+                        <PasswordStrength value={formData.password} />
                         
                         <div className="field-error">{errors.confirmPassword || ''}</div>
                         <input
                             type="password"
                             name="confirmPassword"
-                            placeholder="Confirm Password"
+                            placeholder={t('signupSelect.confirmPasswordPlaceholder') || 'Confirm Password'}
                             value={formData.confirmPassword}
                             onChange={handleChange}
                             className={errors.confirmPassword ? 'error' : ''}
                             minLength="8"
                         />
-                    </>
+                    </StepContent>
                 );
             default:
                 return (
@@ -461,13 +493,13 @@ const SignupAvocat = () => {
     const getStepTitle = () => {
         switch (currentStep) {
             case 1:
-                return "Personal Information";
+                return t('signupSelect.personalInformation');
             case 2:
-                return "Professional Details";
+                return t('signupSelect.professionalDetails');
             case 3:
-                return "Security Settings";
+                return t('signupSelect.securitySettings');
             default:
-                return "Create Account";
+                return t('signupSelect.createAccount');
         }
     };
 
@@ -538,7 +570,7 @@ const SignupAvocat = () => {
                     {/* Compact Multi-step Form (only form, image removed) */}
                     <div className="auth-form-wrapper full-width">
                         <form className="auth-form" onSubmit={handleSubmit} noValidate>
-                            <h1 className="auth-title">Juridika</h1>
+                                <h1 id="signup-heading" className="auth-title">{t('signupSelect.createAccountavocat')}</h1>
                             <p className="auth-subtitle">{getStepTitle()}</p>
                             
                             {/* Step Progress Indicator (horizontal) */}
@@ -547,17 +579,19 @@ const SignupAvocat = () => {
                                     <div className="progress-fill" style={{ width: `${((currentStep-1)/(totalSteps-1))*100}%` }} />
                                 </div>
                                 <div className="progress-labels">
-                                    <span className={`progress-label ${currentStep === 1 ? 'active' : ''}`}>Personal</span>
-                                    <span className={`progress-label ${currentStep === 2 ? 'active' : ''}`}>Professional</span>
-                                    <span className={`progress-label ${currentStep === 3 ? 'active' : ''}`}>Security</span>
+                                    <span className={`progress-label ${currentStep === 1 ? 'active' : ''}`}>{t('signupSelect.personal')}</span>
+                                    <span className={`progress-label ${currentStep === 2 ? 'active' : ''}`}>{t('signupSelect.professional')}</span>
+                                    <span className={`progress-label ${currentStep === 3 ? 'active' : ''}`}>{t('signupSelect.security')}</span>
                                 </div>
                             </div>
                             
-                            {error && (
-                                <div className="error-message">{error}</div>
-                            )}
+                            <AnimatedErrorBanner message={error ? t(error, { defaultValue: error }) : ''} visible={Boolean(error)} />
 
-                            <div className="form-fields">
+                            <div
+                                className="form-fields"
+                                onFocusCapture={(e) => console.log('[SignupAvocat] onFocusCapture:', e.target.name || e.target.tagName, 'active:', document.activeElement && (document.activeElement.name || document.activeElement.tagName))}
+                                onBlurCapture={(e) => console.log('[SignupAvocat] onBlurCapture:', e.target.name || e.target.tagName, 'active:', document.activeElement && (document.activeElement.name || document.activeElement.tagName))}
+                            >
                                 <div className={`step-panel step-${currentStep} ${direction === 'forward' ? 'enter-forward' : ''} ${direction === 'backward' ? 'enter-backward' : ''}`} key={`step-${currentStep}`}>
                                     {renderStep()}
                                 </div>
@@ -570,30 +604,30 @@ const SignupAvocat = () => {
                                         onClick={prevStep}
                                         className="auth-button secondary mt-4"
                                     >
-                                        Back
+                                        {t('signupSelect.back')}
                                     </button>
                                 )}
                                 
                               
                                 
-                                <button type="submit" className="auth-button primary mt-4" disabled={loading || !isStepValid} title={!isStepValid ? 'Please complete required fields for this step' : undefined}>
+                                <button type="submit" className="auth-button primary mt-4" disabled={loading || !isStepValid} title={!isStepValid ? t('signupSelect.completeRequiredFields') : undefined}>
                                     {loading 
-                                        ? 'Processing...' 
+                                        ? t('signupSelect.processing') 
                                         : currentStep === totalSteps 
-                                            ? 'CREATE ACCOUNT' 
-                                            : 'Next'
+                                            ? t('signupSelect.createAccount') 
+                                            : t('signupSelect.next')
                                     }
                                 </button>
                             </div>
 
                             <div className="auth-links">
                                 <Link to="/" className="auth-link">
-                                    ← Back to Home
+                                    {t('signupSelect.backToHome')}
                                 </Link>
                             </div>
                             
                             <div className="terms">
-                                <span>Terms of use. Privacy policy</span>
+                                <span>{t('signupSelect.termsAndPrivacy')}</span>
                             </div>
                         </form>
 

@@ -1,90 +1,59 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
 const Homepage = () => {
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
-  const [specialties, setSpecialties] = useState(['All Specialties']);
-  const [loadingSpecialties, setLoadingSpecialties] = useState(true);
   const [name, setName] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
-  const [cities, setCities] = useState(['All Cities']);
-  const [loadingCities, setLoadingCities] = useState(true);
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
+  // Create translated arrays using useMemo for performance
+  const specialties = useMemo(() => [
+    { key: '', label: t('homepage.allSpecialties') },
+    { key: 'Family Law', label: t('homepage.specialties.familyLaw') },
+    { key: 'Criminal Law', label: t('homepage.specialties.criminalLaw') },
+    { key: 'Business & Corporate Law', label: t('homepage.specialties.businessCorporateLaw') },
+    { key: 'Employment Law', label: t('homepage.specialties.employmentLaw') },
+    { key: 'Immigration Law', label: t('homepage.specialties.immigrationLaw') },
+    { key: 'Property & Real Estate', label: t('homepage.specialties.propertyRealEstate') },
+    { key: 'Contract Law', label: t('homepage.specialties.contractLaw') },
+    { key: 'Personal Injury', label: t('homepage.specialties.personalInjury') },
+    { key: 'Administrative Law', label: t('homepage.specialties.administrativeLaw') },
+    { key: 'Intellectual Property', label: t('homepage.specialties.intellectualProperty') },
+    { key: 'Tax Law', label: t('homepage.specialties.taxLaw') }
+  ], [t]);
 
-  // Fetch Tunisian municipalities/governorates
-  useEffect(() => {
-    const fetchCities = async () => {
-      setLoadingCities(true);
-      
-      // Use hardcoded list of all Tunisian governorates since API has CORS issues
-      const tunisianGovernorates = [
-        'All Cities',
-        'Ariana',
-        'Béja',
-        'Ben Arous',
-        'Bizerte',
-        'Gabès',
-        'Gafsa',
-        'Jendouba',
-        'Kairouan',
-        'Kasserine',
-        'Kebili',
-        'Kef',
-        'Mahdia',
-        'Manouba',
-        'Médenine',
-        'Monastir',
-        'Nabeul',
-        'Sfax',
-        'Sidi Bouzid',
-        'Siliana',
-        'Sousse',
-        'Tataouine',
-        'Tozeur',
-        'Tunis',
-        'Zaghouan'
-      ];
-      
-      // Simulate a brief loading time
-      setTimeout(() => {
-        setCities(tunisianGovernorates);
-        setLoadingCities(false);
-      }, 500);
-    };
-
-    fetchCities();
-  }, []);
-
-  // Populate specialties (hardcoded list to avoid extra API dependency)
-  useEffect(() => {
-    const fetchSpecialties = async () => {
-      setLoadingSpecialties(true);
-      const list = [
-        'All Specialties',
-        'Family Law',
-        'Criminal Law',
-        'Business & Corporate Law',
-        'Employment Law',
-        'Immigration Law',
-        'Property & Real Estate',
-        'Contract Law',
-        'Personal Injury',
-        'Administrative Law',
-        'Intellectual Property',
-        'Tax Law'
-      ];
-
-      setTimeout(() => {
-        setSpecialties(list);
-        setLoadingSpecialties(false);
-      }, 200);
-    };
-
-    fetchSpecialties();
-  }, []);
+  const cities = useMemo(() => [
+    { key: '', label: t('homepage.allCities') },
+    { key: 'Ariana', label: t('homepage.cities.ariana') },
+    { key: 'Béja', label: t('homepage.cities.beja') },
+    { key: 'Ben Arous', label: t('homepage.cities.benArous') },
+    { key: 'Bizerte', label: t('homepage.cities.bizerte') },
+    { key: 'Gabès', label: t('homepage.cities.gabes') },
+    { key: 'Gafsa', label: t('homepage.cities.gafsa') },
+    { key: 'Jendouba', label: t('homepage.cities.jendouba') },
+    { key: 'Kairouan', label: t('homepage.cities.kairouan') },
+    { key: 'Kasserine', label: t('homepage.cities.kasserine') },
+    { key: 'Kebili', label: t('homepage.cities.kebili') },
+    { key: 'Kef', label: t('homepage.cities.kef') },
+    { key: 'Mahdia', label: t('homepage.cities.mahdia') },
+    { key: 'Manouba', label: t('homepage.cities.manouba') },
+    { key: 'Médenine', label: t('homepage.cities.medenine') },
+    { key: 'Monastir', label: t('homepage.cities.monastir') },
+    { key: 'Nabeul', label: t('homepage.cities.nabeul') },
+    { key: 'Sfax', label: t('homepage.cities.sfax') },
+    { key: 'Sidi Bouzid', label: t('homepage.cities.sidiBouzid') },
+    { key: 'Siliana', label: t('homepage.cities.siliana') },
+    { key: 'Sousse', label: t('homepage.cities.sousse') },
+    { key: 'Tataouine', label: t('homepage.cities.tataouine') },
+    { key: 'Tozeur', label: t('homepage.cities.tozeur') },
+    { key: 'Tunis', label: t('homepage.cities.tunis') },
+    { key: 'Zaghouan', label: t('homepage.cities.zaghouan') }
+  ], [t]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -108,13 +77,13 @@ const Homepage = () => {
       <header className="new-hero">
         <div className="hero-inner">
           <div className="hero-left">
-            <h1>Legal help, when you need it.</h1>
-            <p className="lead">Find verified lawyers, book consultations online, and manage appointments — all in one place.</p>
+            <h1>{t('homepage.title')}</h1>
+            <p className="lead">{t('homepage.subtitle')}</p>
 
             <form className="compact-search" onSubmit={handleSearch}>
               <input
                 type="text"
-                placeholder="Lawyer name (optional)"
+                placeholder={t('homepage.searchPlaceholder')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="compact-input"
@@ -127,19 +96,30 @@ const Homepage = () => {
                 className="compact-select"
                 aria-label="specialty"
               >
-                <option value="">All Specialties</option>
-                {!loadingSpecialties && specialties.slice(1).map(s => <option key={s} value={s}>{s}</option>)}
+                {specialties.map(specialty => (
+                  <option key={specialty.key} value={specialty.key}>
+                    {specialty.label}
+                  </option>
+                ))}
               </select>
-              <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)} className="compact-select" aria-label="city">
-                <option value="">All Cities</option>
-                {!loadingCities && cities.slice(1).map(c => <option key={c} value={c}>{c}</option>)}
+              <select 
+                value={selectedCity} 
+                onChange={(e) => setSelectedCity(e.target.value)} 
+                className="compact-select" 
+                aria-label="city"
+              >
+                {cities.map(city => (
+                  <option key={city.key} value={city.key}>
+                    {city.label}
+                  </option>
+                ))}
               </select>
-              <button className="primary-cta" type="submit">Search</button>
+              <button className="primary-cta" type="submit">{t('homepage.searchButton')}</button>
             </form>
 
             <div className="hero-actions">
-              <button className="ghost">How it works</button>
-              <button className="ghost">For Lawyers</button>
+              <button className="ghost">{t('homepage.howItWorks')}</button>
+              <button className="ghost">{t('homepage.forLawyers')}</button>
             </div>
           </div>
 
@@ -152,30 +132,30 @@ const Homepage = () => {
       <section className="highlights">
         <div className="grid">
           <div className="card">
-            <h3>Verified Professionals</h3>
-            <p>All lawyers are reviewed and verified before listing.</p>
+            <h3>{t('homepage.verifiedProfessionals')}</h3>
+            <p>{t('homepage.verifiedDesc')}</p>
           </div>
           <div className="card">
-            <h3>Instant Booking</h3>
-            <p>Pick a slot and confirm — it's quick and secure.</p>
+            <h3>{t('homepage.instantBooking')}</h3>
+            <p>{t('homepage.bookingDesc')}</p>
           </div>
           <div className="card">
-            <h3>Secure Communication</h3>
-            <p>Encrypted messages and secure video consultations.</p>
+            <h3>{t('homepage.secureCommunication')}</h3>
+            <p>{t('homepage.communicationDesc')}</p>
           </div>
         </div>
       </section>
 
       <section className="stats-testimonial">
         <div className="stats">
-          <div className="stat"><strong>1,200+</strong><span>Lawyers</span></div>
-          <div className="stat"><strong>25k+</strong><span>Appointments</span></div>
-          <div className="stat"><strong>98%</strong><span>Satisfaction</span></div>
+          <div className="stat"><strong>{t('homepage.lawyersCount')}</strong><span>{t('homepage.lawyers')}</span></div>
+          <div className="stat"><strong>{t('homepage.appointmentsCount')}</strong><span>{t('homepage.appointments')}</span></div>
+          <div className="stat"><strong>{t('homepage.satisfactionRate')}</strong><span>{t('homepage.satisfaction')}</span></div>
         </div>
 
         <div className="testimonial">
-          <blockquote>"Juridika helped me find the right lawyer in under 10 minutes. Booking was seamless."</blockquote>
-          <cite>— Samira, Tunis</cite>
+          <blockquote>{t('homepage.testimonial')}</blockquote>
+          <cite>{t('homepage.testimonialAuthor')}</cite>
         </div>
       </section>
 
@@ -207,7 +187,84 @@ const Homepage = () => {
         .stat strong{ display:block; font-size:1.4rem }
         .testimonial{ flex:2; background:linear-gradient(90deg,#fff,#f3f9ff); padding:20px; border-radius:12px }
 
-        @media (max-width:800px){ .hero-inner{ flex-direction:column-reverse; text-align:center } .hero-right img{ max-width:300px } .compact-select{ display:none } .stats-testimonial{ flex-direction:column } }
+        @media (max-width: 1024px) {
+          .hero-inner{ gap: 24px; padding: 0 16px; }
+          .hero-left h1{ font-size: 2.2rem; }
+          .compact-search{ flex-wrap: wrap; gap: 8px; }
+          .compact-input{ min-width: 200px; }
+          .compact-select{ width: 160px; }
+          .grid{ grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+          .stats-testimonial{ padding: 20px; gap: 20px; }
+        }
+
+        @media (max-width: 768px) {
+          .hero-inner{ flex-direction: column-reverse; text-align: center; gap: 20px; }
+          .hero-left h1{ font-size: 1.8rem; line-height: 1.2; }
+          .lead{ font-size: 0.95rem; margin: 0 0 16px; }
+          .hero-right img{ max-width: 280px; width: 100%; height: auto; }
+          .compact-search{ flex-direction: column; width: 100%; }
+          .compact-input, .compact-select{ width: 100%; max-width: none; }
+          .compact-select{ display: block; }
+          .hero-actions{ flex-direction: column; gap: 8px; }
+          .primary-cta, .ghost{ width: 100%; padding: 12px; text-align: center; }
+          .new-hero{ padding: 40px 16px; }
+          .highlights{ padding: 32px 16px; }
+          .grid{ grid-template-columns: 1fr; gap: 12px; }
+          .card{ padding: 16px; }
+          .stats-testimonial{ flex-direction: column; margin: 24px auto; padding: 16px; }
+          .stats{ flex-direction: column; gap: 12px; width: 100%; }
+          .stat{ min-width: auto; width: 100%; }
+          .testimonial{ flex: none; width: 100%; margin-top: 16px; padding: 16px; }
+        }
+
+        @media (max-width: 480px) {
+          .new-hero{ padding: 32px 12px; }
+          .hero-left h1{ font-size: 1.5rem; margin: 0 0 8px; }
+          .lead{ font-size: 0.9rem; margin: 0 0 12px; }
+          .compact-input, .compact-select{ padding: 10px 12px; font-size: 14px; }
+          .primary-cta, .ghost{ padding: 10px; font-size: 14px; }
+          .hero-right img{ max-width: 240px; }
+          .highlights{ padding: 24px 12px; }
+          .card{ padding: 12px; }
+          .card h3{ font-size: 1rem; margin: 0 0 6px; }
+          .card p{ font-size: 0.9rem; line-height: 1.4; }
+          .stats-testimonial{ margin: 16px auto; padding: 12px; }
+          .stat{ padding: 12px; }
+          .stat strong{ font-size: 1.2rem; }
+          .testimonial{ padding: 12px; }
+          .testimonial blockquote{ font-size: 0.9rem; }
+        }
+
+        @media (max-width: 375px) {
+          .new-hero{ padding: 24px 8px; }
+          .hero-left h1{ font-size: 1.3rem; }
+          .lead{ font-size: 0.85rem; }
+          .compact-input, .compact-select{ padding: 8px 10px; }
+          .hero-right img{ max-width: 200px; }
+          .highlights{ padding: 20px 8px; }
+          .card{ padding: 10px; }
+          .stats-testimonial{ padding: 8px; }
+          .stat{ padding: 10px; }
+          .stat strong{ font-size: 1.1rem; }
+        }
+
+        /* Landscape orientation on mobile */
+        @media (max-width: 768px) and (orientation: landscape) {
+          .hero-inner{ flex-direction: row; }
+          .hero-left{ flex: 1.5; }
+          .hero-right{ flex: 1; }
+          .hero-left h1{ font-size: 1.6rem; }
+          .new-hero{ padding: 20px 16px; }
+          .stats{ flex-direction: row; }
+        }
+
+        /* Touch-friendly targets */
+        @media (hover: none) and (pointer: coarse) {
+          .primary-cta, .ghost, .compact-input, .compact-select{ 
+            min-height: 44px; 
+            padding: 12px 16px; 
+          }
+        }
   `}</style>
     </div>
   );

@@ -93,6 +93,14 @@ avocatSchema.statics.signup = async function(
         throw Error('Email already exists');
     }
     
+    // Default working hours: 8 AM to 5 PM, Monday to Friday
+    const defaultWorkingHours = [
+        { day: 'Monday', start: '08:00', end: '17:00' },
+        { day: 'Tuesday', start: '08:00', end: '17:00' },
+        { day: 'Wednesday', start: '08:00', end: '17:00' },
+        { day: 'Thursday', start: '08:00', end: '17:00' },
+        { day: 'Friday', start: '08:00', end: '17:00' }
+    ];
    
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
@@ -111,7 +119,7 @@ avocatSchema.statics.signup = async function(
         anneExperience,
         langues: langues || [],
         avatarUrl,
-        workingHours: workingHours || []
+        workingHours: workingHours && workingHours.length > 0 ? workingHours : defaultWorkingHours
     });
     return avocat;
 }

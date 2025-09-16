@@ -1,21 +1,28 @@
 import React, { useState, useEffect } from 'react';
+import { IoLocationSharp, IoFolderSharp } from 'react-icons/io5';
+import { AiOutlineCheck, AiOutlineEdit } from 'react-icons/ai';
 import { rendezVousAPI } from '../services/api';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
+import AnimatedErrorBanner from './AnimatedErrorBanner';
+import './BookingModal.css';
+import mapToKey from '../utils/i18nMapping';
 
 const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAppointment = null, onRescheduled }) => {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
   
   // Also check localStorage directly in case of sync issues
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
   const currentUser = user || storedUser;
   
   // Debug user object
-  console.log('🔍 User from context:', user);
-  console.log('🔍 User from localStorage:', storedUser);
-  console.log('🔍 Current user:', currentUser);
-  console.log('🔍 User._id:', currentUser?._id);
-  console.log('🔍 User.id:', currentUser?.id);
+  console.log('User from context:', user);
+  console.log('User from localStorage:', storedUser);
+  console.log('Current user:', currentUser);
+  console.log('User._id:', currentUser?._id);
+  console.log('User.id:', currentUser?.id);
   
   const isSignedIn = !!(currentUser?._id || currentUser?.id);
   console.log('🔍 isSignedIn:', isSignedIn);
@@ -34,10 +41,11 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
   const [uploadedCaseFiles, setUploadedCaseFiles] = useState([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [notes, setNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('after_consultation');
 
   // Debug logging for authentication
   useEffect(() => {
-    console.log('🔍 BookingModal Auth State:', {
+  console.log('BookingModal Auth State:', {
       user,
       isSignedIn,
       userId: user?._id,
@@ -48,20 +56,28 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
 
   useEffect(() => {
     if (open) {
-  setSelectedDate(existingAppointment && mode === 'reschedule' ? (existingAppointment.date ? new Date(existingAppointment.date).toISOString().split('T')[0] : '') : '');
-  setSelectedTime(existingAppointment && mode === 'reschedule' ? (existingAppointment.heure || '') : '');
+      // Only pre-select date/time in reschedule mode
+      if (mode === 'reschedule' && existingAppointment) {
+        setSelectedDate(existingAppointment.date ? new Date(existingAppointment.date).toISOString().split('T')[0] : '');
+        setSelectedTime(existingAppointment.heure || '');
+      } else {
+        // In booking mode, start with no date/time selected
+        setSelectedDate('');
+        setSelectedTime('');
+      }
       setError('');
       setBookingStatus('');
       setCurrentMonth(new Date());
       setAvailableSlots([]);
       setLoadingSlots(false);
-  setShowAllSlots(false);
-  setServicesList([]);
-  setSelectedServices([]);
-  setCaseFilesToUpload([]);
-  setUploadedCaseFiles([]);
-  setCurrentStep(1);
-  setNotes('');
+      setShowAllSlots(false);
+      setServicesList([]);
+      setSelectedServices([]);
+      setCaseFilesToUpload([]);
+      setUploadedCaseFiles([]);
+      setCurrentStep(1);
+      setNotes('');
+      setPaymentMethod('after_consultation');
     }
   }, [open, mode, existingAppointment]);
 
@@ -75,7 +91,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       const date = new Date(selectedDate);
       const dayOfWeek = date.toLocaleDateString('en-US', { weekday: 'long' });
       
-      console.log('🔍 Fetching slots for:', {
+  console.log('Fetching slots for:', {
         avocatId: avocat._id,
         dayOfWeek,
         selectedDate
@@ -92,7 +108,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         } 
       })
         .then(response => {
-          console.log('✅ Slots response:', response.data);
+          console.log('Slots response:', response.data);
           if (response.data && Array.isArray(response.data)) {
             setAvailableSlots(response.data);
           } else {
@@ -100,11 +116,11 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           }
         })
         .catch(error => {
-          console.error('❌ Error fetching available slots:', error);
-          console.error('❌ Error response:', error.response?.data);
-          console.error('❌ Error status:', error.response?.status);
+        console.error('Error fetching available slots:', error);
+          console.error('Error response:', error.response?.data);
+          console.error('Error status:', error.response?.status);
           setAvailableSlots([]);
-          setError('Error loading available time slots. Please try again.');
+          setError(t('bookingModal.errorLoadingSlots'));
         })
         .finally(() => {
           setLoadingSlots(false);
@@ -113,7 +129,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       setAvailableSlots([]);
       setLoadingSlots(false);
     }
-  }, [selectedDate, avocat]);
+  }, [selectedDate, avocat, t]);
 
   // Load services offered by the avocat (if any) when modal opens
   useEffect(() => {
@@ -185,14 +201,18 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
   };
 
   const getDateDisplay = (date) => {
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'];
-    
+    // Use Intl/locales to return localized short weekday and month names.
+    // This respects current i18n language (e.g., 'ar' for Arabic).
+    const locale = (i18n && i18n.language) ? i18n.language : 'en-US';
+
+    // weekday: 'short' gives short localized weekday (e.g., 'الأحد' or 'Sun')
+    const dayName = date.toLocaleDateString(locale, { weekday: 'short' });
+    const monthName = date.toLocaleDateString(locale, { month: 'short' });
+
     return {
-      dayName: dayNames[date.getDay()].substring(0, 3),
+      dayName: dayName,
       day: date.getDate(),
-      month: monthNames[date.getMonth()].substring(0, 3)
+      month: monthName
     };
   };
 
@@ -203,8 +223,27 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
 
   const isPastDate = (date) => {
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return date < today;
+    const dateToCheck = new Date(date);
+    
+    // Set time to start of day for comparison
+    const todayStart = new Date(today);
+    todayStart.setHours(0, 0, 0, 0);
+    const dateStart = new Date(dateToCheck);
+    dateStart.setHours(0, 0, 0, 0);
+    
+    // If the date is before today, it's definitely past
+    if (dateStart < todayStart) {
+      return true;
+    }
+    
+    // If the date is today, check if current time is past 5 PM (17:00)
+    if (dateStart.getTime() === todayStart.getTime()) {
+      const currentHour = today.getHours();
+      return currentHour >= 17; // 5 PM or later
+    }
+    
+    // Future dates are not past
+    return false;
   };
 
   // Check whether a given date string (YYYY-MM-DD) and time string (HH:MM) is in the past
@@ -250,7 +289,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
     setBookingStatus('');
     
     if (!selectedDate || !selectedTime) {
-      setError('Please select a date and time slot.');
+          setError(t('bookingModal.selectDateTime'));
       return;
     }
 
@@ -258,12 +297,12 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       // Get client ID - try both _id and id fields from both sources
       const clientId = currentUser?._id || currentUser?.id;
       
-      console.log('🔍 Attempting booking with clientId:', clientId);
-      console.log('🔍 Current user object:', currentUser);
+  console.log('Attempting booking with clientId:', clientId);
+  console.log('Current user object:', currentUser);
       
       // If user is not signed in, they need to provide client info
       if (!clientId) {
-        setError('Please sign in to book an appointment.');
+        setError(t('bookingModal.signInRequired'));
         return;
       }
 
@@ -288,7 +327,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           notes
         };
 
-        setBookingStatus('Appointment updated (UI only)');
+        setBookingStatus(t('bookingModal.appointmentUpdated'));
         setSelectedDate('');
         setSelectedTime('');
         setCurrentStep(1);
@@ -297,6 +336,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           setSelectedServices([]);
           setUploadedCaseFiles([]);
           setNotes('');
+          setPaymentMethod('after_consultation');
           if (onRescheduled) onRescheduled(updatedObj);
           onClose();
         }, 900);
@@ -315,11 +355,13 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         type: 'visio', // Default to visio, you can add a selector for this
         services: selectedServices,
         caseFiles: uploaded,
-        notes
+        notes,
+        paymentMethod,
+        paymentStatus: paymentMethod === 'online' ? 'pending' : 'not_paid'
       });
       
-      console.log('✅ Booking response:', response.data);
-      setBookingStatus('Appointment successfully booked!');
+  console.log('Booking response:', response.data);
+      setBookingStatus(t('bookingModal.bookingSuccess'));
       setSelectedDate('');
       setSelectedTime('');
       setCurrentStep(1);
@@ -328,21 +370,23 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         setSelectedServices([]);
         setUploadedCaseFiles([]);
         setNotes('');
+        setPaymentMethod('after_consultation');
         if (mode === 'reschedule' && onRescheduled) onRescheduled(response.data?.rendezvous || response.data || {});
         onClose();
       }, 900);
     } catch (err) {
-      console.error('❌ Booking error:', err);
-      console.error('❌ Error response:', err.response?.data);
-      console.error('❌ Error status:', err.response?.status);
-      setError(`Booking failed: ${err.response?.data?.message || err.message}`);
+  console.error('Booking error:', err);
+  console.error('Error response:', err.response?.data);
+  console.error('Error status:', err.response?.status);
+      setError(`${t('bookingModal.bookingFailed')}: ${err.response?.data?.message || err.message}`);
     }
   };
 
   if (!open) return null;
 
   const days = getDaysInWeek(currentMonth);
-  const weekRange = `${days[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${days[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  const localeForHeader = (i18n && i18n.language) ? i18n.language : 'en-US';
+  const weekRange = `${days[0].toLocaleDateString(localeForHeader, { month: 'short', day: 'numeric' })} - ${days[6].toLocaleDateString(localeForHeader, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
   return (
     <div className="booking-modal-overlay">
@@ -357,10 +401,10 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
               <div className="lawyer-details">
                 <div className="lawyer-name-row">
                   <h3 className="lawyer-name">{avocat.fullName}</h3>
-                  {avocat.verified && <span className="lawyer-verified" title="Verified">✓</span>}
+                  {avocat.verified && <span className="lawyer-verified" title="Verified"><AiOutlineCheck /></span>}
                 </div>
-                <p className="lawyer-specialty">{avocat.specialites}</p>
-                <p className="lawyer-location">📍 {avocat.ville}</p>
+                <p className="lawyer-specialty">{t(`lawyerListing.specialties.${mapToKey(avocat.specialites, 'specialty')}`, { defaultValue: avocat.specialites })}</p>
+                <p className="lawyer-location"><IoLocationSharp style={{ verticalAlign: 'middle' }} /> {t(`lawyerListing.cities.${mapToKey(avocat.ville, 'city')}`, { defaultValue: avocat.ville })}</p>
               </div>
 
               {onEdit && (
@@ -371,7 +415,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                     onClick={() => onEdit(avocat)}
                     aria-label={`Edit ${avocat.fullName}`}
                   >
-                    ✏️ Edit
+                    <AiOutlineEdit style={{ verticalAlign: 'middle', marginRight: 6 }} /> Edit
                   </button>
                 </div>
               )}
@@ -380,7 +424,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         <form onSubmit={handleSubmit}>
           {/* Date Selection */}
           <div className="section">
-            <h4>Please choose the date of the appointment</h4>
+            <h4>{t('bookingModal.chooseDate')}</h4>
             
             <div className="calendar-header">
               <button type="button" onClick={handlePrevWeek} className="nav-btn">‹</button>
@@ -413,9 +457,9 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           {/* Time Selection */}
           {selectedDate && (
             <div className="section">
-              <h4>Please choose the appointment time</h4>
+              <h4>{t('bookingModal.chooseTime')}</h4>
               {loadingSlots ? (
-                <div className="loading-slots">Loading available slots...</div>
+                <div className="loading-slots">{t('bookingModal.loadingSlots')}</div>
               ) : availableSlots.length > 0 ? (
                 <div className="time-slots">
                   {(() => {
@@ -439,7 +483,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                   })()}
                 </div>
               ) : (
-                <div className="no-slots">No available time slots for this date.</div>
+                <div className="no-slots">{t('bookingModal.noSlots')}</div>
               )}
               {availableSlots.length > 8 && (
                 <button
@@ -447,7 +491,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                   className="see-more"
                   onClick={() => setShowAllSlots(s => !s)}
                 >
-                  {showAllSlots ? 'Show fewer schedules' : 'See more schedules'}
+                  {showAllSlots ? t('bookingModal.showFewer') : t('bookingModal.showMore')}
                 </button>
               )}
             </div>
@@ -491,14 +535,14 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
               <div className="file-upload-block">
                 <label className="file-upload-label booking">
                   <input type="file" onChange={handleFileChange} multiple className="file-input-hidden" />
-                  <div className="file-upload-icon">📁</div>
+                  <div className="file-upload-icon"><IoFolderSharp /></div>
                   <div className="file-upload-text">
                     {caseFilesToUpload.length > 0 ? (
                       <div>
                         {caseFilesToUpload.map((f, i) => <div key={i} className="file-name">{f.name} <span className="file-meta">({Math.round(f.size/1024)} KB)</span></div>)}
                       </div>
                     ) : (
-                      <div className="file-empty">Click to add files • PDF, JPG, PNG</div>
+                      <div className="file-empty">{t('bookingModal.uploadFiles')}</div>
                     )}
                   </div>
                 </label>
@@ -530,6 +574,51 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                   )}
                 </div>
 
+                {/* Payment Method Selection */}
+                <div style={{ marginBottom: 12, padding: 12, background: 'rgba(207,174,112,0.06)', borderRadius: 8, border: '1px solid rgba(207,174,112,0.2)' }}>
+                  <div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--primary-navy)' }}>Payment Information</div>
+                  <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 8 }}>
+                    <strong>Flexible Payment:</strong> You can pay before, during, or after your consultation. The lawyer can confirm your payment when received.
+                  </div>
+                  
+                  <div style={{ marginBottom: 8 }}>
+                    <strong>Preferred Payment Method:</strong>
+                  </div>
+                  
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                      <input 
+                        type="radio" 
+                        name="paymentMethod" 
+                        value="after_consultation" 
+                        checked={paymentMethod === 'after_consultation'} 
+                        onChange={e => setPaymentMethod(e.target.value)} 
+                      />
+                      <span style={{ fontSize: 14 }}>Pay after consultation</span>
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                      <input 
+                        type="radio" 
+                        name="paymentMethod" 
+                        value="in_person" 
+                        checked={paymentMethod === 'in_person'} 
+                        onChange={e => setPaymentMethod(e.target.value)} 
+                      />
+                      <span style={{ fontSize: 14 }}>Pay in person</span>
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                      <input 
+                        type="radio" 
+                        name="paymentMethod" 
+                        value="online" 
+                        checked={paymentMethod === 'online'} 
+                        onChange={e => setPaymentMethod(e.target.value)} 
+                      />
+                      <span style={{ fontSize: 14 }}>Pay online now</span>
+                    </label>
+                  </div>
+                </div>
+
                 <div style={{ marginBottom: 8 }}>
                   <strong>Notes:</strong>
                   <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Add any notes for the lawyer" style={{ width: '100%', minHeight: 80, marginTop: 6 }} />
@@ -549,7 +638,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
             </div>
           )}
 
-          {error && <div className="error-message">{error}</div>}
+          <AnimatedErrorBanner message={error ? t(error, { defaultValue: error }) : ''} visible={Boolean(error)} />
           {bookingStatus && <div className="success-message">{bookingStatus}</div>}
 
           <div className="button-group">
@@ -570,13 +659,13 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                           setCurrentStep(2);
                         } catch (err) {
                           console.error('Upload error before review', err);
-                          setError('Failed to upload files. Please try again.');
+                          setError(t('bookingModal.uploadFailed'));
                         }
                       }}
                     >
-                      Next: Review
+                      {t('bookingModal.nextReview')}
                     </button>
-                    <button type="button" onClick={onClose} className="cancel-btn">Cancel</button>
+                    <button type="button" onClick={onClose} className="cancel-btn">{t('bookingModal.cancel')}</button>
                   </>
                 );
               })()
@@ -588,339 +677,15 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                   onClick={handleSubmit}
                   disabled={!selectedDate || !selectedTime}
                 >
-                  Confirm Booking
+                  {t('bookingModal.confirmBooking')}
                 </button>
-                <button type="button" onClick={() => setCurrentStep(1)} className="cancel-btn">Back</button>
+                <button type="button" onClick={() => setCurrentStep(1)} className="cancel-btn">{t('bookingModal.back')}</button>
               </>
             )}
           </div>
         </form>
       </div>
-      <style>{`
-        .booking-modal-overlay {
-          position: fixed;
-          top: 0; 
-          left: 0; 
-          right: 0; 
-          bottom: 0;
-          background: rgba(0,0,0,0.5);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 9999;
-          overflow-y: auto;
-        }
-        .booking-modal {
-          background: white;
-          padding: 24px;
-          border-radius: 16px;
-          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-          min-width: 500px;
-          max-width: 600px;
-          width: 90%;
-          max-height: 90vh;
-          overflow-y: auto;
-        }
-
-        /* Progress Bar */
-        .progress-bar {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 24px;
-          position: relative;
-        }
-        .progress-bar::before {
-          content: '';
-          position: absolute;
-          top: 15px;
-          left: 0;
-          right: 0;
-          height: 2px;
-          background: #e5e7eb;
-          z-index: 1;
-        }
-        .progress-bar::after {
-          content: '';
-          position: absolute;
-          top: 15px;
-          left: 0;
-          width: 25%;
-          height: 2px;
-          background: #fbbf24;
-          z-index: 2;
-        }
-        .progress-step {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          position: relative;
-          z-index: 3;
-        }
-        .step-circle {
-          width: 30px;
-          height: 30px;
-          border-radius: 50%;
-          background: #e5e7eb;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 600;
-          font-size: 14px;
-          margin-bottom: 8px;
-        }
-        .progress-step.active .step-circle {
-          background: #fbbf24;
-          color: white;
-        }
-        .progress-step span {
-          font-size: 12px;
-          color: #6b7280;
-        }
-
-        /* Lawyer Info */
-        .lawyer-info-card {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          background: linear-gradient(90deg, #06b6d4 0%, #0ea5e9 100%);
-          color: white;
-          padding: 12px 16px;
-          border-radius: 12px;
-          margin-bottom: 24px;
-        }
-        .lawyer-avatar {
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          overflow: hidden;
-          flex: 0 0 56px;
-          border: 2px solid rgba(255,255,255,0.12);
-          box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-        }
-        .lawyer-avatar img { width:100%; height:100%; object-fit:cover; display:block }
-        .lawyer-details { flex: 1; }
-        .lawyer-name-row { display:flex; align-items:center; gap:8px }
-        .lawyer-name { margin:0; font-size:16px; font-weight:700 }
-        .lawyer-verified { background: rgba(0,0,0,0.15); padding:4px 8px; border-radius:999px; font-size:13px }
-        .lawyer-specialty, .lawyer-location { margin:0; font-size:13px; opacity:0.95 }
-        .lawyer-actions { margin-left:8px }
-        .lawyer-edit-btn { background: rgba(255,255,255,0.12); border:none; color:white; padding:8px 10px; border-radius:8px; cursor:pointer; font-weight:700 }
-        .lawyer-edit-btn:hover { background: rgba(255,255,255,0.18) }
-
-        /* Section */
-        .section {
-          margin-bottom: 24px;
-        }
-        .section h4 {
-          text-align: center;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1f2937;
-          margin-bottom: 20px;
-        }
-
-        /* Calendar */
-        .calendar-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 16px;
-        }
-        .nav-btn {
-          background: none;
-          border: none;
-          font-size: 24px;
-          cursor: pointer;
-          padding: 8px;
-          border-radius: 4px;
-        }
-        .nav-btn:hover {
-          background: #f3f4f6;
-        }
-        .month-year {
-          font-size: 18px;
-          font-weight: 600;
-        }
-        .calendar-grid {
-          display: grid;
-          grid-template-columns: repeat(7, 1fr);
-          gap: 8px;
-        }
-        .calendar-day {
-          padding: 12px 8px;
-          text-align: center;
-          border-radius: 8px;
-          cursor: pointer;
-          transition: all 0.2s;
-          border: 1px solid transparent;
-        }
-        .calendar-day:not(.empty):not(.disabled):hover {
-          background: #f3f4f6;
-        }
-        .calendar-day.selected {
-          background: #0ea5e9;
-          color: white;
-        }
-        .calendar-day.today {
-          background: #0ea5e9;
-          color: white;
-        }
-        .calendar-day.disabled {
-          opacity: 0.3;
-          cursor: not-allowed;
-        }
-        .calendar-day.empty {
-          cursor: default;
-        }
-        .day-name {
-          font-size: 12px;
-          margin-bottom: 2px;
-        }
-        .day-number {
-          font-size: 18px;
-          font-weight: 600;
-          margin-bottom: 2px;
-        }
-        .month-name {
-          font-size: 12px;
-        }
-
-        /* Time Slots */
-        .time-slots {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 12px;
-          margin-bottom: 16px;
-        }
-        .time-slot {
-          padding: 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 8px;
-          background: white;
-          cursor: pointer;
-          transition: all 0.2s;
-          font-size: 14px;
-        }
-        .time-slot:not(.disabled):hover {
-          border-color: #3b82f6;
-        }
-        .time-slot.selected {
-          background: #3b82f6;
-          color: white;
-          border-color: #3b82f6;
-        }
-        /* Match the disabled date appearance: muted / gray and not interactive */
-        .time-slot.disabled {
-          opacity: 0.3;
-          cursor: not-allowed;
-          background: transparent;
-          border-color: transparent;
-          color: #6b7280; /* muted gray text similar to the calendar date */
-        }
-        .see-more {
-          width: 100%;
-          padding: 12px;
-          background: none;
-          border: none;
-          color: #3b82f6;
-          cursor: pointer;
-          font-size: 14px;
-        }
-
-  .service-item { background: white }
-  .service-item.selected { border-color: #3b82f6; box-shadow: 0 8px 24px rgba(59,130,246,0.08) }
-  .services-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
-  .service-item { padding:12px; border-radius:8px; border:1px solid #e5e7eb; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:8px; }
-  .service-header { display:flex; justify-content:space-between; align-items:center; gap:8px }
-  .service-name { font-weight:700 }
-  .service-price { font-weight:800 }
-  .service-desc { color:#6b7280; font-size:13px }
-  .total-price { margin-top:12px; text-align:right; font-weight:800 }
-
-  .file-upload-block { margin-top:12px }
-  .file-upload-label.booking { display:flex; gap:12px; align-items:center; padding:12px; border-radius:8px; border:1px dashed #e6eef5; cursor:pointer; background:#fbfdff }
-  .file-name { font-size:13px }
-  .file-meta { font-size:12px; color:#6b7280; margin-left:6px }
-
-  .review-step { background:#f8fafc; padding:12px; border-radius:8px }
-
-        /* Loading and Empty States */
-        .loading-slots {
-          text-align: center;
-          padding: 20px;
-          color: #6b7280;
-          font-style: italic;
-        }
-        .no-slots {
-          text-align: center;
-          padding: 20px;
-          color: #6b7280;
-          background: #f9fafb;
-          border-radius: 8px;
-          margin-bottom: 16px;
-        }
-
-        /* Messages */
-        .error-message {
-          background: #fef2f2;
-          border: 1px solid #fecaca;
-          color: #dc2626;
-          padding: 12px 16px;
-          border-radius: 8px;
-          font-size: 14px;
-          margin-bottom: 20px;
-        }
-        .success-message {
-          background: #f0fdf4;
-          border: 1px solid #bbf7d0;
-          color: #166534;
-          padding: 12px 16px;
-          border-radius: 8px;
-          font-size: 14px;
-          margin-bottom: 20px;
-        }
-
-        /* Buttons */
-        .button-group {
-          display: flex;
-          gap: 12px;
-        }
-        .confirm-btn {
-          flex: 1;
-          background: #3b82f6;
-          color: white;
-          border: none;
-          padding: 12px 24px;
-          border-radius: 8px;
-          font-size: 16px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background-color 0.2s;
-        }
-        .confirm-btn:hover:not(:disabled) {
-          background: #2563eb;
-        }
-        .confirm-btn:disabled {
-          background: #9ca3af;
-          cursor: not-allowed;
-          opacity: 0.8;
-        }
-        .cancel-btn {
-          flex: 1;
-          background: #f3f4f6;
-          color: #374151;
-          border: none;
-          padding: 12px 24px;
-          border-radius: 8px;
-          font-size: 16px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background-color 0.2s;
-        }
-        .cancel-btn:hover {
-          background: #e5e7eb;
-        }
-      `}</style>
+  {/* styles moved to BookingModal.css to respect theme variables */}
     </div>
   );
 };

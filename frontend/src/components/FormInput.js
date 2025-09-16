@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // Reusable form input with label, error and ref forwarding
 const FormInput = React.forwardRef((props, ref) => {
+  const { t } = useTranslation();
   const {
     id,
     name,
@@ -49,7 +51,7 @@ const FormInput = React.forwardRef((props, ref) => {
           type="button"
           className="password-toggle"
           aria-pressed={show}
-          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-label={show ? t('form.hidePassword') : t('form.showPassword')}
           onClick={() => setShow(s => !s)}
         >
           {/* simple eye / eye-off icons */}

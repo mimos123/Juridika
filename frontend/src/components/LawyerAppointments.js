@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { rendezVousAPI } from '../services/rendezVousApi';
 import EditAppointmentModal from './EditAppointmentModal';
+import { IoCalendarSharp, IoPerson, IoBarChart, IoDocumentText, IoCall } from 'react-icons/io5';
+import { AiOutlineClockCircle, AiOutlineCheck, AiOutlineClose, AiOutlineEdit } from 'react-icons/ai';
 
 const LawyerAppointments = ({ onBack }) => {
   const { user } = useAuth();
@@ -69,13 +71,13 @@ const LawyerAppointments = ({ onBack }) => {
   const getStatusIcon = (status) => {
     switch (status) {
       case 'confirmé':
-        return '✅';
+        return <AiOutlineCheck />;
       case 'en_attente':
-        return '⏳';
+        return <AiOutlineClockCircle />;
       case 'annulé':
-        return '❌';
+        return <AiOutlineClose />;
       default:
-        return '📋';
+        return <IoDocumentText />;
     }
   };
 
@@ -190,7 +192,7 @@ const LawyerAppointments = ({ onBack }) => {
             textAlign: 'center',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)'
           }}>
-            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📅</div>
+            <div style={{ fontSize: '2rem', marginBottom: '8px' }}><IoCalendarSharp /></div>
             <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#667eea', marginBottom: '4px' }}>
               {appointments.length}
             </div>
@@ -204,7 +206,7 @@ const LawyerAppointments = ({ onBack }) => {
             textAlign: 'center',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)'
           }}>
-            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>⏳</div>
+            <div style={{ fontSize: '2rem', marginBottom: '8px' }}><AiOutlineClockCircle /></div>
             <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#f59e0b', marginBottom: '4px' }}>
               {appointments.filter(a => a.statut === 'en_attente').length}
             </div>
@@ -218,7 +220,7 @@ const LawyerAppointments = ({ onBack }) => {
             textAlign: 'center',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)'
           }}>
-            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>✅</div>
+            <div style={{ fontSize: '2rem', marginBottom: '8px' }}><AiOutlineCheck /></div>
             <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#22c55e', marginBottom: '4px' }}>
               {appointments.filter(a => a.statut === 'confirmé').length}
             </div>
@@ -232,7 +234,7 @@ const LawyerAppointments = ({ onBack }) => {
             textAlign: 'center',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)'
           }}>
-            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📊</div>
+            <div style={{ fontSize: '2rem', marginBottom: '8px' }}><IoBarChart /></div>
             <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#8b5cf6', marginBottom: '4px' }}>
               {Math.round((appointments.filter(a => a.statut === 'confirmé').length / (appointments.length || 1)) * 100)}%
             </div>
@@ -298,7 +300,7 @@ const LawyerAppointments = ({ onBack }) => {
             margin: '0 auto',
             boxShadow: '0 20px 60px rgba(0, 0, 0, 0.1)'
           }}>
-            <div style={{ fontSize: '4rem', marginBottom: '20px' }}>📋</div>
+            <div style={{ fontSize: '4rem', marginBottom: '20px' }}><IoDocumentText /></div>
             <h3 style={{ color: '#6b7280', fontSize: '1.5rem', margin: '0 0 12px 0' }}>
               No appointment requests
             </h3>
@@ -394,7 +396,7 @@ const LawyerAppointments = ({ onBack }) => {
                         justifyContent: 'center',
                         fontSize: '16px'
                       }}>
-                        📅
+                        <IoCalendarSharp color="white" />
                       </div>
                       <div>
                         <div style={{ color: '#374151', fontWeight: '500' }}>
@@ -422,7 +424,7 @@ const LawyerAppointments = ({ onBack }) => {
                         justifyContent: 'center',
                         fontSize: '16px'
                       }}>
-                        👤
+                        <IoPerson color="white" />
                       </div>
                       <div>
                         <div style={{ color: '#374151', fontWeight: '500' }}>
@@ -451,7 +453,7 @@ const LawyerAppointments = ({ onBack }) => {
                       cursor: 'pointer'
                     }}
                   >
-                    ✏️ Edit
+                    <AiOutlineEdit style={{ verticalAlign: 'middle', marginRight: 6 }} /> Edit
                   </button>
                   {appointment.statut === 'en_attente' ? (
                     <>
@@ -472,7 +474,7 @@ const LawyerAppointments = ({ onBack }) => {
                         onMouseOver={e => e.target.style.background = '#059669'}
                         onMouseOut={e => e.target.style.background = '#10b981'}
                       >
-                        ✅ Approve
+                        <AiOutlineCheck style={{ verticalAlign: 'middle', marginRight: 8 }} /> Approve
                       </button>
                       <button 
                         onClick={() => handleReject(appointment._id)}
@@ -491,7 +493,7 @@ const LawyerAppointments = ({ onBack }) => {
                         onMouseOver={e => e.target.style.background = '#dc2626'}
                         onMouseOut={e => e.target.style.background = '#ef4444'}
                       >
-                        ❌ Reject
+                        <AiOutlineClose style={{ verticalAlign: 'middle', marginRight: 8 }} /> Reject
                       </button>
                     </>
                   ) : appointment.statut === 'confirmé' ? (
@@ -506,7 +508,7 @@ const LawyerAppointments = ({ onBack }) => {
                       cursor: 'pointer',
                       flex: 1
                     }}>
-                      📞 Start Meeting
+                      <IoCall style={{ verticalAlign: 'middle', marginRight: 8 }} /> Start Meeting
                     </button>
                   ) : null}
                   

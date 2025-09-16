@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { rendezVousAPI } from '../services/api';
+import { useTranslation } from 'react-i18next';
+import AnimatedErrorBanner from './AnimatedErrorBanner';
 
 const EditAppointmentModal = ({ appointment, onClose, onSaved }) => {
+  const { t } = useTranslation();
   const [date, setDate] = useState(() => {
     if (!appointment?.date) return '';
     const d = new Date(appointment.date);
@@ -29,7 +32,7 @@ const EditAppointmentModal = ({ appointment, onClose, onSaved }) => {
       onClose && onClose();
     } catch (err) {
       console.error('Error updating appointment:', err);
-      setError(err.response?.data?.message || err.message || 'Update failed');
+      setError(err.response?.data?.message || err.message || t('editAppointmentModal.updateFailed'));
     } finally {
       setLoading(false);
     }
@@ -40,22 +43,22 @@ const EditAppointmentModal = ({ appointment, onClose, onSaved }) => {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
       <div style={{ width: 520, background: 'white', borderRadius: 12, padding: 20 }}>
-        <h3 style={{ marginTop: 0 }}>Edit Appointment</h3>
+        <h3 style={{ marginTop: 0 }}>{t('editAppointmentModal.title')}</h3>
         <form onSubmit={handleSubmit}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <label style={{ display: 'flex', flexDirection: 'column' }}>
-              Date
+              {t('editAppointmentModal.date')}
               <input type="date" value={date} onChange={e => setDate(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #e5e7eb' }} />
             </label>
             <label style={{ display: 'flex', flexDirection: 'column' }}>
-              Time (HH:MM)
+              {t('editAppointmentModal.time')}
               <input type="time" value={heure} onChange={e => setHeure(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #e5e7eb' }} />
             </label>
           </div>
 
           <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
             <label style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-              Type
+              {t('editAppointmentModal.type')}
               <select value={type} onChange={e => setType(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #e5e7eb' }}>
                 <option value="présentiel">présentiel</option>
                 <option value="visio">visio</option>
@@ -63,7 +66,7 @@ const EditAppointmentModal = ({ appointment, onClose, onSaved }) => {
             </label>
 
             <label style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-              Status
+              {t('editAppointmentModal.status')}
               <select value={statut} onChange={e => setStatut(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #e5e7eb' }}>
                 <option value="en_attente">en_attente</option>
                 <option value="confirmé">confirmé</option>
@@ -72,11 +75,11 @@ const EditAppointmentModal = ({ appointment, onClose, onSaved }) => {
             </label>
           </div>
 
-          {error && <div style={{ color: 'red', marginTop: 10 }}>{error}</div>}
+          <AnimatedErrorBanner message={error ? t(error, { defaultValue: error }) : ''} visible={Boolean(error)} />
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-            <button type="button" onClick={onClose} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #e5e7eb', background: '#fff' }}>Cancel</button>
-            <button type="submit" disabled={loading} style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: '#667eea', color: '#fff' }}>{loading ? 'Saving...' : 'Save'}</button>
+            <button type="button" onClick={onClose} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #e5e7eb', background: '#fff' }}>{t('editAppointmentModal.cancel')}</button>
+            <button type="submit" disabled={loading} style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: '#667eea', color: '#fff' }}>{loading ? t('editAppointmentModal.saving') : t('editAppointmentModal.save')}</button>
           </div>
         </form>
       </div>

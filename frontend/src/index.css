@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 @import 'mdb-react-ui-kit/dist/css/mdb.min.css';
+/* Arabic font for RTL mode */
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap');
 
 body {
   margin: 0;
@@ -155,3 +157,35 @@ code {
     padding-right: 1rem !important;
   }
 }
+
+/* RTL support when Arabic is active (html.lang-ar or document.dir=rtl) */
+html.lang-ar, html[dir="rtl"] {
+  direction: rtl;
+  unicode-bidi: embed;
+  font-family: 'Tajawal', 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Flip common layout helpers where appropriate */
+html.lang-ar .nav-column { text-align: right; }
+html.lang-ar .form-column { text-align: right; }
+html.lang-ar .phone-input-container { direction: ltr; } /* keep digits LTR inside */
+
+/* Input fields should use RTL for Arabic where content is expected to be Arabic */
+html.lang-ar input[type="text"],
+html.lang-ar textarea,
+html.lang-ar select {
+  direction: rtl;
+  font-family: 'Tajawal', 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Ensure labels align to the right in RTL */
+html.lang-ar .input-label { text-align: right; display: block; }
+
+/* Ensure form controls and buttons use the Arabic font in RTL */
+html.lang-ar input, html.lang-ar textarea, html.lang-ar select, html.lang-ar button {
+  font-family: 'Tajawal', 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Flip float helpers if used */
+html.lang-ar .float-right { float: left; }
+html.lang-ar .float-left { float: right; }

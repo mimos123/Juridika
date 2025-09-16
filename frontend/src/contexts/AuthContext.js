@@ -127,7 +127,8 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'Email or password is incorrect.';
+        // Dispatch a standard i18n key when backend message is absent.
+        const errorMessage = error.response?.data?.message || 'auth.invalidCredentials';
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,
@@ -153,7 +154,7 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'Account creation error';
+            const errorMessage = error.response?.data?.message || 'authErrors.accountCreationError';
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,
@@ -179,7 +180,7 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'Account creation error';
+            const errorMessage = error.response?.data?.message || 'authErrors.accountCreationError';
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,

@@ -76,6 +76,19 @@ Environment variables (summary)
    - JWT_SECRET — secret for signing JWT tokens
    - PORT — server port
 
+Internationalization (i18next)
+
+The frontend uses i18next for translations. Translation files are located in `frontend/src/locales/`.
+
+- English: `frontend/src/locales/en/translation.json`
+- Arabic: `frontend/src/locales/ar/translation.json`
+
+To add new languages:
+1. Create a new folder under `locales/` (e.g., `fr/`)
+2. Add `translation.json` with translated strings
+3. Update `frontend/src/i18n/index.js` to import and include the new language
+4. Update the language switcher in `Navbar.js` to include the new language
+
 Quick testing credentials (development only)
 
 - Client: test1@example.com / password123
