@@ -811,6 +811,57 @@ const ClientDashboard = () => {
       {/* Existing Navbar Component */}
       <Navbar />
 
+      <div className="main-layout">
+        {/* Sidebar */}
+        <div className="sidebar">
+          <div className="sidebar-header">
+            <p className="sidebar-subtitle mt-5">{t('clientDashboard.clientPortal')}</p>
+          </div>
+
+          <div className="user-profile">
+            <div className="profile-card">
+              <div className="profile-avatar-card">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.fullName || 'Client'} />
+                ) : (
+                  <span className="avatar-initial">{user.fullName?.charAt(0)?.toUpperCase() || 'C'}</span>
+                )}
+              </div>
+              <div className="profile-card-details">
+                <div className="profile-name-row">
+                  <h3 className="profile-name">{user.fullName || 'Client'}</h3>
+                </div>
+                <p className="profile-role">{t('clientDashboard.clientAccount')}</p>
+                <div className="profile-status">
+                  <span className="status-indicator verified"></span>
+                  <span className="status-text">{t('clientDashboard.active')}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="nav-menu">
+            <button className={`nav-item ${currentView === 'appointments' ? 'active' : ''}`} onClick={() => setCurrentView('appointments')}>
+              <span className="nav-text">{t('clientDashboard.myConsultations')}</span>
+            </button>
+            <button className={`nav-item ${currentView === 'cases' ? 'active' : ''}`} onClick={() => setCurrentView('cases')}>
+              <span className="nav-text">{t('clientDashboard.myCases')}</span>
+            </button>
+            <button className={`nav-item ${currentView === 'profile' ? 'active' : ''}`} onClick={() => setCurrentView('profile')}>
+              <span className="nav-text">{t('clientDashboard.myInformation')}</span>
+            </button>
+          </div>
+
+          <div className="sidebar-footer">
+            <button className="signout-btn" onClick={handleLogout}><span className="signout-text">{t('clientDashboard.signOut')}</span></button>
+          </div>
+        </div>
+
+        <div className="content-area">
+          {renderContent()}
+        </div>
+      </div>
+
       {/* Payment Modal */}
       <PaymentModal 
         isOpen={paymentModalOpen}
@@ -836,18 +887,372 @@ const ClientDashboard = () => {
         }}
       />
 
-      {/* Main Layout Container */}
-      <div className="main-layout">
-        {/* Sidebar */}
-        <div className="sidebar">
-          {/* Logo/Header */}
-          <div className="sidebar-header">
-            <p className="sidebar-subtitle mt-5">
-              {t('clientDashboard.clientPortal')}
-            </p>
-          </div>
+      <style>{`
+        /* Elegant design tokens */
+        :root{
+          --bg: #F7F8FA;
+          --card: #FFFFFF;
+          --muted: #6b7280;
+          --text: #1f2937;
+          --accent: #234e52; /* deeper teal */
+          --gold: #cfae70;
+          --shadow-elev: 0 10px 30px rgba(15,23,42,0.08);
+          --radius-lg: 14px;
+          --radius-md: 10px;
+        }
 
-          {/* User Profile Section (compact card with edit) */}
+        .dashboard-container {
+          background: var(--bg);
+          min-height: 100vh;
+          font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+          color: var(--text);
+          -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+        }
+
+        .main-layout { display:flex; min-height:calc(100vh - 80px); }
+
+        /* Sidebar */
+        .sidebar { 
+          width: 280px; 
+          background: var(--card); 
+          border-right: 1px solid #e5e7eb; 
+          display: flex; 
+          flex-direction: column; 
+          position: sticky; 
+          top: 80px; 
+          height: calc(100vh - 80px); 
+          overflow-y: auto;
+        }
+
+        .sidebar-header { 
+          padding: 2rem 1.5rem 1rem; 
+          border-bottom: 1px solid #f3f4f6; 
+        }
+
+        .sidebar-subtitle { 
+          font-size: 0.875rem; 
+          font-weight: 600; 
+          color: var(--muted); 
+          text-transform: uppercase; 
+          letter-spacing: 0.05em; 
+          margin: 0;
+        }
+
+        /* User Profile Card */
+        .user-profile { 
+          padding: 1.5rem; 
+          border-bottom: 1px solid #f3f4f6; 
+        }
+
+        .profile-card { 
+          display: flex; 
+          align-items: center; 
+          gap: 0.75rem; 
+        }
+
+        .profile-avatar-card { 
+          width: 48px; 
+          height: 48px; 
+          border-radius: 12px; 
+          overflow: hidden; 
+          background: linear-gradient(135deg, var(--gold), #d4af37); 
+          display: flex; 
+          align-items: center; 
+          justify-content: center; 
+          box-shadow: var(--shadow-elev);
+        }
+
+        .profile-avatar-card img { 
+          width: 100%; 
+          height: 100%; 
+          object-fit: cover; 
+        }
+
+        .avatar-initial { 
+          color: white; 
+          font-weight: 600; 
+          font-size: 1.125rem; 
+        }
+
+        .profile-card-details { 
+          flex: 1; 
+          min-width: 0; 
+        }
+
+        .profile-name { 
+          font-size: 1rem; 
+          font-weight: 600; 
+          color: var(--text); 
+          margin: 0 0 0.25rem 0; 
+          white-space: nowrap; 
+          overflow: hidden; 
+          text-overflow: ellipsis; 
+        }
+
+        .profile-role { 
+          font-size: 0.75rem; 
+          color: var(--muted); 
+          margin: 0 0 0.5rem 0; 
+        }
+
+        .profile-status { 
+          display: flex; 
+          align-items: center; 
+          gap: 0.375rem; 
+        }
+
+        .status-indicator { 
+          width: 8px; 
+          height: 8px; 
+          border-radius: 50%; 
+          background: #10b981; 
+        }
+
+        .status-text { 
+          font-size: 0.75rem; 
+          color: #10b981; 
+          font-weight: 500; 
+        }
+
+        /* Navigation Menu */
+        .nav-menu { 
+          flex: 1; 
+          padding: 1rem 0; 
+        }
+
+        .nav-item { 
+          width: 100%; 
+          display: flex; 
+          align-items: center; 
+          gap: 0.75rem; 
+          padding: 0.75rem 1.5rem; 
+          background: none; 
+          border: none; 
+          color: var(--muted); 
+          font-size: 0.875rem; 
+          font-weight: 500; 
+          cursor: pointer; 
+          transition: all 0.2s ease; 
+          border-left: 3px solid transparent; 
+        }
+
+        .nav-item:hover { 
+          background: #f9fafb; 
+          color: var(--text); 
+        }
+
+        .nav-item.active { 
+          background: #f0f9ff; 
+          color: var(--accent); 
+          border-left-color: var(--gold); 
+        }
+
+        .nav-text { 
+          flex: 1; 
+          text-align: left; 
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer { 
+          padding: 1.5rem; 
+          border-top: 1px solid #f3f4f6; 
+        }
+
+        .signout-btn { 
+          width: 100%; 
+          padding: 0.75rem; 
+          background: #fee2e2; 
+          color: #dc2626; 
+          border: none; 
+          border-radius: var(--radius-md); 
+          font-size: 0.875rem; 
+          font-weight: 500; 
+          cursor: pointer; 
+          transition: background 0.2s ease; 
+        }
+
+        .signout-btn:hover { 
+          background: #fecaca; 
+        }
+
+        /* Content Area */
+        .content-area { 
+          flex: 1; 
+          padding: 2rem; 
+          overflow-y: auto; 
+        }
+
+        /* Content Sections */
+        .content-header { 
+          margin-bottom: 2rem; 
+        }
+
+        .content-title { 
+          font-size: 1.875rem; 
+          font-weight: 700; 
+          color: var(--text); 
+          margin: 0 0 0.5rem 0; 
+        }
+
+        .content-subtitle { 
+          color: var(--muted); 
+          font-size: 1rem; 
+          margin: 0; 
+        }
+
+        /* Stats Cards */
+        .stats-grid { 
+          display: grid; 
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+          gap: 1.5rem; 
+          margin-bottom: 2rem; 
+        }
+
+        .stat-card { 
+          background: var(--card); 
+          border-radius: var(--radius-lg); 
+          padding: 1.5rem; 
+          box-shadow: var(--shadow-elev); 
+          border: 1px solid #f3f4f6; 
+        }
+
+        .stat-number { 
+          font-size: 2rem; 
+          font-weight: 700; 
+          color: var(--accent); 
+          margin: 0 0 0.5rem 0; 
+        }
+
+        .stat-label { 
+          color: var(--muted); 
+          font-size: 0.875rem; 
+          font-weight: 500; 
+          margin: 0; 
+        }
+
+        /* Cards */
+        .card { 
+          background: var(--card); 
+          border-radius: var(--radius-lg); 
+          box-shadow: var(--shadow-elev); 
+          border: 1px solid #f3f4f6; 
+          overflow: hidden; 
+        }
+
+        .card-header { 
+          padding: 1.5rem 1.5rem 1rem; 
+          border-bottom: 1px solid #f3f4f6; 
+        }
+
+        .card-title { 
+          font-size: 1.125rem; 
+          font-weight: 600; 
+          color: var(--text); 
+          margin: 0; 
+        }
+
+        .card-content { 
+          padding: 1.5rem; 
+        }
+
+        /* Forms */
+        .form-group { 
+          margin-bottom: 1.5rem; 
+        }
+
+        .form-label { 
+          display: block; 
+          font-size: 0.875rem; 
+          font-weight: 500; 
+          color: var(--text); 
+          margin-bottom: 0.5rem; 
+        }
+
+        .form-input { 
+          width: 100%; 
+          padding: 0.75rem; 
+          border: 1px solid #d1d5db; 
+          border-radius: var(--radius-md); 
+          font-size: 0.875rem; 
+          transition: border-color 0.2s ease; 
+        }
+
+        .form-input:focus { 
+          outline: none; 
+          border-color: var(--gold); 
+          box-shadow: 0 0 0 3px rgba(207, 174, 112, 0.1); 
+        }
+
+        /* Buttons */
+        .btn { 
+          padding: 0.75rem 1.5rem; 
+          border-radius: var(--radius-md); 
+          font-size: 0.875rem; 
+          font-weight: 500; 
+          cursor: pointer; 
+          transition: all 0.2s ease; 
+          border: none; 
+        }
+
+        .btn-primary { 
+          background: var(--gold); 
+          color: white; 
+        }
+
+        .btn-primary:hover { 
+          background: #b8941f; 
+          transform: translateY(-1px); 
+        }
+
+        .btn-secondary { 
+          background: #f3f4f6; 
+          color: var(--text); 
+        }
+
+        .btn-secondary:hover { 
+          background: #e5e7eb; 
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+          .main-layout { flex-direction: column; }
+          .sidebar { 
+            width: 100%; 
+            height: auto; 
+            position: static; 
+          }
+          .content-area { 
+            padding: 1rem; 
+          }
+          .stats-grid { 
+            grid-template-columns: 1fr; 
+          }
+        }
+
+        /* Loading states */
+        .loading-container { 
+          display: flex; 
+          align-items: center; 
+          justify-content: center; 
+          min-height: 50vh; 
+          flex-direction: column; 
+          gap: 1rem; 
+        }
+
+        .loading-spinner { 
+          width: 32px; 
+          height: 32px; 
+          border: 3px solid #f3f4f6; 
+          border-top: 3px solid var(--gold); 
+          border-radius: 50%; 
+          animation: spin 1s linear infinite; 
+        }
+
+        @keyframes spin { 
+          0% { transform: rotate(0deg); } 
+          100% { transform: rotate(360deg); } 
+        }
+      `}</style>
           <div className="user-profile">
             <div className="profile-card">
               <div className="profile-avatar-card">

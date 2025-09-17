@@ -93,7 +93,7 @@ Quick testing credentials (development only)
 
 - Client: test1@example.com / password123
 - Admin: admin@juridika.com / admin123
-- Lawyer: avocat1@example.com / avocat123
+- Lawyer: avocat1@example.com / avocat12345
 
 Where to look in the code
 

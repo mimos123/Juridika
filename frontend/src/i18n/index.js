@@ -21,7 +21,7 @@ i18n
   .init({
     resources,
     lng: 'ar', // default language
-    fallbackLng: 'en',
+    fallbackLng: 'en', // fallback to English
 
     interpolation: {
       escapeValue: false // react already does escaping

@@ -51,6 +51,13 @@ const SignupAvocat = () => {
 
     const { errors, validateField, validatePasswordMatch, validateFile, clearError: clearValidationError } = useValidation(validationMessages);
 
+    // Debug: Log errors when they change
+    useEffect(() => {
+        if (Object.keys(errors).length > 0) {
+            console.log('Current validation errors:', errors);
+        }
+    }, [errors]);
+
     const totalSteps = 3;
 
     // lightweight client-side step validity (non-invasive, no error flood)
@@ -113,8 +120,11 @@ const SignupAvocat = () => {
     }, []);
 
     const nextStep = () => {
+        // Force validation on next step to show errors
         if (validateCurrentStep()) {
             setCurrentStep(prev => Math.min(prev + 1, totalSteps));
+        } else {
+            console.log('Validation failed, errors should be visible:', errors);
         }
     };
 
@@ -124,18 +134,38 @@ const SignupAvocat = () => {
 
     const validateCurrentStep = () => {
         let isValid = true;
+        console.log(`[Validation] Validating step ${currentStep}`);
         
         if (currentStep === 1) {
-            if (!validateField('fullName', formData.fullName, { required: true, type: 'text' })) isValid = false;
-            if (!validateField('email', formData.email, { required: true, type: 'email' })) isValid = false;
-            if (!validateField('phone', formData.phone, { required: false, type: 'phone', minLength: 8, maxLength: 8 })) isValid = true;
-            if (!validateField('ville', formData.ville, { required: true, type: 'text' })) isValid = false;
+            if (!validateField('fullName', formData.fullName, { required: true, type: 'text' })) {
+                console.log('[Validation] Full name validation failed');
+                isValid = false;
+            }
+            if (!validateField('email', formData.email, { required: true, type: 'email' })) {
+                console.log('[Validation] Email validation failed');
+                isValid = false;
+            }
+            if (!validateField('phone', formData.phone, { required: false, type: 'phone', minLength: 8, maxLength: 8 })) {
+                console.log('[Validation] Phone validation failed');
+                isValid = true; // Phone is optional
+            }
+            if (!validateField('ville', formData.ville, { required: true, type: 'text' })) {
+                console.log('[Validation] City validation failed');
+                isValid = false;
+            }
         } else if (currentStep === 2) {
-            if (!validateField('specialites', formData.specialites, { required: true, type: 'text' })) isValid = false;
-            if (!validateField('diplome', formData.diplome, { required: true, type: 'text' })) isValid = false;
+            if (!validateField('specialites', formData.specialites, { required: true, type: 'text' })) {
+                console.log('[Validation] Speciality validation failed');
+                isValid = false;
+            }
+            if (!validateField('diplome', formData.diplome, { required: true, type: 'text' })) {
+                console.log('[Validation] Diploma validation failed');
+                isValid = false;
+            }
             
             if (!formData.documentsVerif) {
                 validateField('documentsVerif', '', { required: true });
+                console.log('[Validation] Documents verification required');
                 isValid = false;
             } else {
                 const fileValidation = validateFile(formData.documentsVerif);
@@ -143,14 +173,21 @@ const SignupAvocat = () => {
                     validateField('documentsVerif', '', { 
                         custom: () => fileValidation.error 
                     });
+                    console.log('[Validation] File validation failed:', fileValidation.error);
                     isValid = false;
                 } else {
                     clearValidationError('documentsVerif');
                 }
             }
         } else if (currentStep === 3) {
-            if (!validateField('password', formData.password, { required: true, type: 'password' })) isValid = false;
-            if (!validatePasswordMatch(formData.password, formData.confirmPassword)) isValid = false;
+            if (!validateField('password', formData.password, { required: true, type: 'password' })) {
+                console.log('[Validation] Password validation failed');
+                isValid = false;
+            }
+            if (!validatePasswordMatch(formData.password, formData.confirmPassword)) {
+                console.log('[Validation] Password match validation failed');
+                isValid = false;
+            }
         } else if (currentStep === 4) {
             // Availability validation is optional
             isValid = true;
@@ -177,6 +214,8 @@ const SignupAvocat = () => {
             }
         }
         
+        console.log(`[Validation] Step ${currentStep} validation result:`, isValid);
+        console.log(`[Validation] Current errors:`, errors);
         return isValid;
     };
 
@@ -336,7 +375,9 @@ const SignupAvocat = () => {
             case 1:
                 return (
                     <StepContent step={1}>
-                        <div className="field-error">{errors.fullName || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.fullName')} *
+                        </div>
                         <input
                             type="text"
                             name="fullName"
@@ -345,8 +386,11 @@ const SignupAvocat = () => {
                             onChange={handleChange}
                             className={errors.fullName ? 'error' : ''}
                         />
+                        <div className="field-error">{errors.fullName || ''}</div>
                         
-                        <div className="field-error">{errors.email || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.emailAddress')} *
+                        </div>
                         <input
                             type="email"
                             name="email"
@@ -355,8 +399,11 @@ const SignupAvocat = () => {
                             onChange={handleChange}
                             className={errors.email ? 'error' : ''}
                         />
+                        <div className="field-error">{errors.email || ''}</div>
                         
-                        <div className="field-error">{errors.phone || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.phoneNumber')} (+216)
+                        </div>
                         <div className="phone-input-container">
                             <span className="phone-prefix" aria-hidden>+216</span>
                             <input
@@ -369,8 +416,11 @@ const SignupAvocat = () => {
                                 maxLength="8"
                             />
                         </div>
+                        <div className="field-error">{errors.phone || ''}</div>
                         
-                        <div className="field-error">{errors.ville || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.selectCity')}
+                        </div>
                         <select
                             name="ville"
                             value={formData.ville}
@@ -387,12 +437,15 @@ const SignupAvocat = () => {
                                 </option>
                             ))}
                         </select>
+                        <div className="field-error">{errors.ville || ''}</div>
                     </StepContent>
                 );
             case 2:
                 return (
                     <StepContent step={2}>
-                        <div className="field-error">{errors.specialites || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.selectSpeciality')}
+                        </div>
                         <select
                             name="specialites"
                             value={formData.specialites}
@@ -409,8 +462,11 @@ const SignupAvocat = () => {
                             <option value="taxLaw">{t('signupSelect.taxLaw')}</option>
                             <option value="realEstateLaw">{t('signupSelect.realEstateLaw')}</option>
                         </select>
+                        <div className="field-error">{errors.specialites || ''}</div>
                         
-                        <div className="field-error">{errors.diplome || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.diploma')} *
+                        </div>
                         <input
                             type="text"
                             name="diplome"
@@ -419,8 +475,11 @@ const SignupAvocat = () => {
                             onChange={handleChange}
                             className={errors.diplome ? 'error' : ''}
                         />
+                        <div className="field-error">{errors.diplome || ''}</div>
                         
-                        <div className="field-error">{errors.documentsVerif || ''}</div>
+                        <div className="input-label" style={{color: '#1b263b', fontWeight: 'bold', marginBottom: '8px', display: 'block'}}>
+                            {t('signupSelect.uploadVerificationDocument', { defaultValue: 'رفع وثيقة التحقق (PDF/JPG/PNG) *' })}
+                        </div>
                         <div 
                             className={`file-upload-container drag-drop-area ${isDragOver ? 'drag-over' : ''} ${errors.documentsVerif ? 'error' : ''}`}
                             onDragOver={handleDragOver}
@@ -445,19 +504,24 @@ const SignupAvocat = () => {
                                         </div>
                                     ) : (
                                         <div className="file-upload-empty">
-                                            <div className="file-upload-name">{isDragOver ? 'Documents for Verification' : ''}</div>
+                                            <div className="file-upload-name">
+                                                {isDragOver ? 'Drop verification documents here' : 'Verification Documents (PDF/JPG/PNG)'}
+                                            </div>
                                             <div className="file-upload-subtext">{t('signupSelect.orClickToBrowse')}</div>
                                         </div>
                                     )}
                                 </div>
                             </label>
                         </div>
+                        <div className="field-error">{errors.documentsVerif || ''}</div>
                     </StepContent>
                 );
             case 3:
                 return (
                     <StepContent step={3}>
-                        <div className="field-error">{errors.password || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.password')} *
+                        </div>
                         <input
                             type="password"
                             name="password"
@@ -467,9 +531,12 @@ const SignupAvocat = () => {
                             className={errors.password ? 'error' : ''}
                             minLength="8"
                         />
+                        <div className="field-error">{errors.password || ''}</div>
                         <PasswordStrength value={formData.password} />
                         
-                        <div className="field-error">{errors.confirmPassword || ''}</div>
+                        <div className="input-label">
+                            {t('signupSelect.confirmPassword')} *
+                        </div>
                         <input
                             type="password"
                             name="confirmPassword"
@@ -479,6 +546,7 @@ const SignupAvocat = () => {
                             className={errors.confirmPassword ? 'error' : ''}
                             minLength="8"
                         />
+                        <div className="field-error">{errors.confirmPassword || ''}</div>
                     </StepContent>
                 );
             default:

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { IoLocationSharp, IoFolderSharp } from 'react-icons/io5';
 import { AiOutlineCheck, AiOutlineEdit } from 'react-icons/ai';
 import { rendezVousAPI } from '../services/api';
@@ -35,13 +36,10 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
   const [availableSlots, setAvailableSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [showAllSlots, setShowAllSlots] = useState(false);
-  const [servicesList, setServicesList] = useState([]);
-  const [selectedServices, setSelectedServices] = useState([]);
   const [caseFilesToUpload, setCaseFilesToUpload] = useState([]);
   const [uploadedCaseFiles, setUploadedCaseFiles] = useState([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('after_consultation');
 
   // Debug logging for authentication
   useEffect(() => {
@@ -71,13 +69,10 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       setAvailableSlots([]);
       setLoadingSlots(false);
       setShowAllSlots(false);
-      setServicesList([]);
-      setSelectedServices([]);
       setCaseFilesToUpload([]);
       setUploadedCaseFiles([]);
       setCurrentStep(1);
       setNotes('');
-      setPaymentMethod('after_consultation');
     }
   }, [open, mode, existingAppointment]);
 
@@ -130,31 +125,6 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       setLoadingSlots(false);
     }
   }, [selectedDate, avocat, t]);
-
-  // Load services offered by the avocat (if any) when modal opens
-  useEffect(() => {
-    if (open && avocat?._id) {
-      // try to read avocat.services (if populated) or fetch via API
-      if (Array.isArray(avocat.services) && avocat.services.length > 0) {
-        setServicesList(avocat.services);
-      } else {
-        // best-effort fetch (backend may not have endpoint); otherwise leave empty
-        api.get(`/api/avocats/${avocat._id}`)
-          .then(res => {
-            if (res.data && Array.isArray(res.data.services)) setServicesList(res.data.services);
-          })
-          .catch(() => {});
-      }
-    }
-  }, [open, avocat]);
-
-  const toggleService = (svc) => {
-    const exists = selectedServices.find(s => s.name === svc.name && s.price === svc.price);
-    if (exists) setSelectedServices(s => s.filter(x => !(x.name === svc.name && x.price === svc.price)));
-    else setSelectedServices(s => [...s, svc]);
-  };
-
-  const totalPrice = selectedServices.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
@@ -321,7 +291,6 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           ...existingAppointment,
           date: selectedDate,
           heure: selectedTime,
-          services: selectedServices,
           // include filenames only (no upload performed in UI-only mode)
           caseFiles: (caseFilesToUpload || []).map(f => ({ filename: f.name })),
           notes
@@ -333,10 +302,8 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         setCurrentStep(1);
         // clear selections after slight delay so user sees success message
         setTimeout(() => {
-          setSelectedServices([]);
           setUploadedCaseFiles([]);
           setNotes('');
-          setPaymentMethod('after_consultation');
           if (onRescheduled) onRescheduled(updatedObj);
           onClose();
         }, 900);
@@ -353,11 +320,8 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         date: selectedDate,
         heure: selectedTime,
         type: 'visio', // Default to visio, you can add a selector for this
-        services: selectedServices,
         caseFiles: uploaded,
-        notes,
-        paymentMethod,
-        paymentStatus: paymentMethod === 'online' ? 'pending' : 'not_paid'
+        notes
       });
       
   console.log('Booking response:', response.data);
@@ -367,10 +331,8 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       setCurrentStep(1);
       // clear selections after slight delay so user sees success message
       setTimeout(() => {
-        setSelectedServices([]);
         setUploadedCaseFiles([]);
         setNotes('');
-        setPaymentMethod('after_consultation');
         if (mode === 'reschedule' && onRescheduled) onRescheduled(response.data?.rendezvous || response.data || {});
         onClose();
       }, 900);
@@ -388,9 +350,18 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
   const localeForHeader = (i18n && i18n.language) ? i18n.language : 'en-US';
   const weekRange = `${days[0].toLocaleDateString(localeForHeader, { month: 'short', day: 'numeric' })} - ${days[6].toLocaleDateString(localeForHeader, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
-  return (
-    <div className="booking-modal-overlay">
+  const modalContent = (
+    <div className="booking-modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="booking-modal">
+        {/* Close Button */}
+        <button 
+          type="button" 
+          onClick={onClose}
+          className="modal-close-btn"
+          aria-label={t('bookingModal.close', { defaultValue: 'Close' })}
+        >
+          ×
+        </button>
 
         {/* Lawyer Info */}
             <div className="lawyer-info-card">
@@ -421,219 +392,283 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
               )}
             </div>
 
+        {/* Step Progress Indicator */}
+        <div className="step-progress" style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          marginBottom: 20, 
+          padding: '0 20px' 
+        }}>
+          {[1, 2, 3].map(step => (
+            <div key={step} style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              flex: 1, 
+              position: 'relative' 
+            }}>
+              <div style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                backgroundColor: currentStep >= step ? '#CFAE70' : '#e9ecef',
+                color: currentStep >= step ? 'white' : '#6c757d',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 600,
+                fontSize: 14,
+                zIndex: 2,
+                position: 'relative'
+              }}>
+                {step}
+              </div>
+              {step < 3 && (
+                <div style={{
+                  flex: 1,
+                  height: 2,
+                  backgroundColor: currentStep > step ? '#CFAE70' : '#e9ecef',
+                  marginLeft: 8
+                }} />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Step Titles */}
+        <div style={{ 
+          textAlign: 'center', 
+          marginBottom: 20,
+          color: 'var(--primary-navy)',
+          fontWeight: 600
+        }}>
+          {currentStep === 1 && t('bookingModal.stepTitle1', 'Choose Date & Time')}
+          {currentStep === 2 && t('bookingModal.stepTitle2', 'Add Notes & Files')}
+          {currentStep === 3 && t('bookingModal.stepTitle3', 'Review Appointment')}
+        </div>
+
         <form onSubmit={handleSubmit}>
-          {/* Date Selection */}
-          <div className="section">
-            <h4>{t('bookingModal.chooseDate')}</h4>
-            
-            <div className="calendar-header">
-              <button type="button" onClick={handlePrevWeek} className="nav-btn">‹</button>
-              <span className="month-year">{weekRange}</span>
-              <button type="button" onClick={handleNextWeek} className="nav-btn">›</button>
-            </div>
-
-            <div className="calendar-grid">
-              {days.map((date, index) => {
-                const dateDisplay = getDateDisplay(date);
-                const isSelected = selectedDate === formatDate(date);
-                const isDisabled = isPastDate(date);
-                const isTodayDate = isToday(date);
-
-                return (
-                  <div
-                    key={index}
-                    className={`calendar-day ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''} ${isTodayDate ? 'today' : ''}`}
-                    onClick={() => handleDateSelect(date)}
-                  >
-                    <div className="day-name">{dateDisplay.dayName}.</div>
-                    <div className="day-number">{dateDisplay.day}</div>
-                    <div className="month-name">{dateDisplay.month}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Time Selection */}
-          {selectedDate && (
-            <div className="section">
-              <h4>{t('bookingModal.chooseTime')}</h4>
-              {loadingSlots ? (
-                <div className="loading-slots">{t('bookingModal.loadingSlots')}</div>
-              ) : availableSlots.length > 0 ? (
-                <div className="time-slots">
-                  {(() => {
-                    const visibleCount = 8; // show first 2 rows (4 columns)
-                    const displayed = showAllSlots ? availableSlots : availableSlots.slice(0, visibleCount);
-                    return displayed.map((slot, index) => {
-                      const slotDisabled = isSlotInPast(selectedDate, slot.startTime);
-                      return (
-                        <button
-                          key={`${selectedDate}-${slot.startTime}-${index}`}
-                          type="button"
-                          className={`time-slot ${selectedTime === slot.startTime ? 'selected' : ''} ${slotDisabled ? 'disabled' : ''}`}
-                          onClick={() => { if (!slotDisabled) handleTimeSelect(slot.startTime); }}
-                          disabled={slotDisabled}
-                          title={slotDisabled ? 'This time slot is in the past' : `Choose ${slot.startTime}`}
-                        >
-                          {slot.startTime} - {slot.endTime}
-                        </button>
-                      );
-                    });
-                  })()}
+          {/* Step 1: Date & Time Selection */}
+          {currentStep === 1 && (
+            <>
+              {/* Date Selection */}
+              <div className="section">
+                <h4>{t('bookingModal.chooseDate')}</h4>
+                
+                <div className="calendar-header">
+                  <button type="button" onClick={handlePrevWeek} className="nav-btn">‹</button>
+                  <span className="month-year">{weekRange}</span>
+                  <button type="button" onClick={handleNextWeek} className="nav-btn">›</button>
                 </div>
-              ) : (
-                <div className="no-slots">{t('bookingModal.noSlots')}</div>
+
+                <div className="calendar-grid">
+                  {days.map((date, index) => {
+                    const dateDisplay = getDateDisplay(date);
+                    const isSelected = selectedDate === formatDate(date);
+                    const isDisabled = isPastDate(date);
+                    const isTodayDate = isToday(date);
+
+                    return (
+                      <div
+                        key={index}
+                        className={`calendar-day ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''} ${isTodayDate ? 'today' : ''}`}
+                        onClick={() => handleDateSelect(date)}
+                      >
+                        <div className="day-name">{dateDisplay.dayName}.</div>
+                        <div className="day-number">{dateDisplay.day}</div>
+                        <div className="month-name">{dateDisplay.month}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Time Selection */}
+              {selectedDate && (
+                <div className="section">
+                  <h4>{t('bookingModal.chooseTime')}</h4>
+                  {loadingSlots ? (
+                    <div className="loading-slots">{t('bookingModal.loadingSlots')}</div>
+                  ) : availableSlots.length > 0 ? (
+                    <div className="time-slots">
+                      {(() => {
+                        const visibleCount = 8; // show first 2 rows (4 columns)
+                        const displayed = showAllSlots ? availableSlots : availableSlots.slice(0, visibleCount);
+                        return displayed.map((slot, index) => {
+                          const slotDisabled = isSlotInPast(selectedDate, slot.startTime);
+                          return (
+                            <button
+                              key={`${selectedDate}-${slot.startTime}-${index}`}
+                              type="button"
+                              className={`time-slot ${selectedTime === slot.startTime ? 'selected' : ''} ${slotDisabled ? 'disabled' : ''}`}
+                              onClick={() => { if (!slotDisabled) handleTimeSelect(slot.startTime); }}
+                              disabled={slotDisabled}
+                              title={slotDisabled ? 'This time slot is in the past' : `Choose ${slot.startTime}`}
+                            >
+                              {slot.startTime} - {slot.endTime}
+                            </button>
+                          );
+                        });
+                      })()}
+                    </div>
+                  ) : (
+                    <div className="no-slots">{t('bookingModal.noSlots')}</div>
+                  )}
+                  {availableSlots.length > 8 && (
+                    <button
+                      type="button"
+                      className="see-more"
+                      onClick={() => setShowAllSlots(s => !s)}
+                    >
+                      {showAllSlots ? t('bookingModal.showFewer') : t('bookingModal.showMore')}
+                    </button>
+                  )}
+                </div>
               )}
-              {availableSlots.length > 8 && (
-                <button
-                  type="button"
-                  className="see-more"
-                  onClick={() => setShowAllSlots(s => !s)}
-                >
-                  {showAllSlots ? t('bookingModal.showFewer') : t('bookingModal.showMore')}
-                </button>
-              )}
+            </>
+          )}
+
+          {/* Step 2: Notes & Files only */}
+          {currentStep === 2 && (
+            <div className="section notes-files-step">
+              <h4 style={{ marginTop: 0 }}>Add Notes & Files</h4>
+              <p className="step-description">Provide any additional information or documents for your appointment.</p>
+
+              {/* Notes Section */}
+              <div className="notes-section" style={{ marginBottom: 20 }}>
+                <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
+                  Notes for the lawyer:
+                </label>
+                <textarea 
+                  value={notes} 
+                  onChange={e => setNotes(e.target.value)} 
+                  placeholder="Add any notes, questions, or details about your case that would help the lawyer prepare for your appointment..." 
+                  style={{ 
+                    width: '100%', 
+                    minHeight: 100, 
+                    padding: 12, 
+                    border: '1px solid #ddd', 
+                    borderRadius: 8, 
+                    fontSize: 14,
+                    fontFamily: 'inherit',
+                    resize: 'vertical'
+                  }} 
+                />
+              </div>
+
+              {/* File Upload Section */}
+              <div className="file-upload-section">
+                <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
+                  Upload Documents (Optional):
+                </label>
+                <div className="file-upload-block">
+                  <label className="file-upload-label booking">
+                    <input type="file" onChange={handleFileChange} multiple className="file-input-hidden" />
+                    <div className="file-upload-icon"><IoFolderSharp /></div>
+                    <div className="file-upload-text">
+                      {caseFilesToUpload.length > 0 ? (
+                        <div>
+                          {caseFilesToUpload.map((f, i) => (
+                            <div key={i} className="file-name">
+                              {f.name} <span className="file-meta">({Math.round(f.size/1024)} KB)</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="file-empty">
+                          <span style={{ fontWeight: 600 }}>Click to upload files</span>
+                          <br />
+                          <small style={{ color: '#666' }}>PDF, JPG, PNG • {t('bookingModal.uploadFiles', 'Add documents')}</small>
+                        </div>
+                      )}
+                    </div>
+                  </label>
+
+                  {caseFilesToUpload.length > 0 && (
+                    <div style={{ marginTop: 12 }}>
+                      <button type="button" onClick={uploadFiles} className="confirm-btn" style={{ padding: '8px 16px', fontSize: 14 }}>
+                        Upload Selected Files
+                      </button>
+                    </div>
+                  )}
+
+                  {uploadedCaseFiles.length > 0 && (
+                    <div style={{ marginTop: 12, padding: 12, background: '#f8f9fa', borderRadius: 8, border: '1px solid #e9ecef' }}>
+                      <strong style={{ color: '#28a745', fontSize: 14 }}>✓ Files Uploaded Successfully:</strong>
+                      <div style={{ marginTop: 8 }}>
+                        {uploadedCaseFiles.map((f, i) => (
+                          <div key={i} style={{ marginBottom: 4 }}>
+                            <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#007bff', textDecoration: 'none', fontSize: 14 }}>
+                              📄 {f.filename}
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Step 2: Services selection, file upload, notes and review */}
-          {currentStep === 2 && (
+          {/* Step 3: Review Only */}
+          {currentStep === 3 && (
             <div className="section review-step">
-              <h4 style={{ marginTop: 0 }}>Services & Review</h4>
+              <h4 style={{ marginTop: 0 }}>{t('bookingModal.reviewTitle', 'Review Your Appointment')}</h4>
+              <p className="step-description">{t('bookingModal.reviewDescription', 'Please review your appointment details before confirming.')}</p>
 
-              {/* Services UI */}
-              <div className="services-block">
-                {servicesList.length === 0 ? (
-                  <p className="muted">No predefined services for this lawyer. You may add a note or files below.</p>
-                ) : (
-                  <div className="services-grid">
-                    {servicesList.map((s, idx) => {
-                      const isSelected = !!selectedServices.find(x => x.name === s.name && Number(x.price) === Number(s.price));
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => toggleService(s)}
-                          className={`service-item ${isSelected ? 'selected' : ''}`}
-                          aria-pressed={isSelected}
-                        >
-                          <div className="service-header">
-                            <div className="service-name">{s.name}</div>
-                            <div className="service-price">${s.price}</div>
-                          </div>
-                          {s.description && <div className="service-desc">{s.description}</div>}
-                        </button>
-                      );
-                    })}
+              {/* Review Summary */}
+              <div className="review-summary" style={{ marginTop: 20 }}>
+                <div className="review-item" style={{ marginBottom: 16, padding: 16, background: '#f8f9fa', borderRadius: 8, border: '1px solid #e9ecef' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <strong style={{ color: 'var(--primary-navy)' }}>{t('bookingModal.appointmentDetails', 'Appointment Details')}</strong>
                   </div>
-                )}
-                <div className="total-price">Total: ${totalPrice.toFixed(2)}</div>
-              </div>
-
-              {/* File upload */}
-              <div className="file-upload-block">
-                <label className="file-upload-label booking">
-                  <input type="file" onChange={handleFileChange} multiple className="file-input-hidden" />
-                  <div className="file-upload-icon"><IoFolderSharp /></div>
-                  <div className="file-upload-text">
-                    {caseFilesToUpload.length > 0 ? (
-                      <div>
-                        {caseFilesToUpload.map((f, i) => <div key={i} className="file-name">{f.name} <span className="file-meta">({Math.round(f.size/1024)} KB)</span></div>)}
-                      </div>
-                    ) : (
-                      <div className="file-empty">{t('bookingModal.uploadFiles')}</div>
-                    )}
+                  <div style={{ marginBottom: 8 }}>
+                    <span style={{ fontWeight: 600 }}>{t('bookingModal.date', 'Date')}:</span> {selectedDate}
                   </div>
-                </label>
+                  <div style={{ marginBottom: 8 }}>
+                    <span style={{ fontWeight: 600 }}>{t('bookingModal.time', 'Time')}:</span> {selectedTime}
+                  </div>
+                  <div>
+                    <span style={{ fontWeight: 600 }}>{t('bookingModal.type', 'Type')}:</span> {t('bookingModal.videoConsultation', 'Video Consultation')}
+                  </div>
+                </div>
 
-                {caseFilesToUpload.length > 0 && (
-                  <div style={{ marginTop: 8 }}>
-                    <button type="button" onClick={uploadFiles} className="confirm-btn">Upload files</button>
+                {notes && (
+                  <div className="review-item" style={{ marginBottom: 16, padding: 16, background: '#f8f9fa', borderRadius: 8, border: '1px solid #e9ecef' }}>
+                    <div style={{ marginBottom: 8 }}>
+                      <strong style={{ color: 'var(--primary-navy)' }}>{t('bookingModal.notesTitle', 'Your Notes')}:</strong>
+                    </div>
+                    <div style={{ padding: 12, background: 'white', borderRadius: 6, fontSize: 14, lineHeight: 1.5, border: '1px solid #dee2e6' }}>
+                      {notes}
+                    </div>
                   </div>
                 )}
 
                 {uploadedCaseFiles.length > 0 && (
-                  <div style={{ marginTop: 8 }}>
-                    <strong>Uploaded:</strong>
-                    {uploadedCaseFiles.map((f, i) => <div key={i}><a href={f.url} target="_blank" rel="noreferrer">{f.filename}</a></div>)}
-                  </div>
-                )}
-              </div>
-
-              {/* Notes + Summary */}
-              <div className="review-summary" style={{ marginTop: 12 }}>
-                <div style={{ marginBottom: 8 }}><strong>Date:</strong> {selectedDate}</div>
-                <div style={{ marginBottom: 8 }}><strong>Time:</strong> {selectedTime}</div>
-                <div style={{ marginBottom: 8 }}>
-                  <strong>Services:</strong>
-                  {selectedServices.length === 0 ? <div>None</div> : (
-                    <ul>
-                      {selectedServices.map((s, i) => <li key={i}>{s.name} — ${s.price}</li>)}
-                    </ul>
-                  )}
-                </div>
-
-                {/* Payment Method Selection */}
-                <div style={{ marginBottom: 12, padding: 12, background: 'rgba(207,174,112,0.06)', borderRadius: 8, border: '1px solid rgba(207,174,112,0.2)' }}>
-                  <div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--primary-navy)' }}>Payment Information</div>
-                  <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 8 }}>
-                    <strong>Flexible Payment:</strong> You can pay before, during, or after your consultation. The lawyer can confirm your payment when received.
-                  </div>
-                  
-                  <div style={{ marginBottom: 8 }}>
-                    <strong>Preferred Payment Method:</strong>
-                  </div>
-                  
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                      <input 
-                        type="radio" 
-                        name="paymentMethod" 
-                        value="after_consultation" 
-                        checked={paymentMethod === 'after_consultation'} 
-                        onChange={e => setPaymentMethod(e.target.value)} 
-                      />
-                      <span style={{ fontSize: 14 }}>Pay after consultation</span>
-                    </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                      <input 
-                        type="radio" 
-                        name="paymentMethod" 
-                        value="in_person" 
-                        checked={paymentMethod === 'in_person'} 
-                        onChange={e => setPaymentMethod(e.target.value)} 
-                      />
-                      <span style={{ fontSize: 14 }}>Pay in person</span>
-                    </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                      <input 
-                        type="radio" 
-                        name="paymentMethod" 
-                        value="online" 
-                        checked={paymentMethod === 'online'} 
-                        onChange={e => setPaymentMethod(e.target.value)} 
-                      />
-                      <span style={{ fontSize: 14 }}>Pay online now</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div style={{ marginBottom: 8 }}>
-                  <strong>Notes:</strong>
-                  <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Add any notes for the lawyer" style={{ width: '100%', minHeight: 80, marginTop: 6 }} />
-                </div>
-
-                <div>
-                  <strong>Files:</strong>
-                  {uploadedCaseFiles.length === 0 ? <div>None</div> : (
-                    <div>
+                  <div className="review-item" style={{ marginBottom: 16, padding: 16, background: '#f8f9fa', borderRadius: 8, border: '1px solid #e9ecef' }}>
+                    <div style={{ marginBottom: 8 }}>
+                      <strong style={{ color: 'var(--primary-navy)' }}>{t('bookingModal.attachedFiles', 'Attached Files')}:</strong>
+                    </div>
+                    <div style={{ marginTop: 8 }}>
                       {uploadedCaseFiles.map((f, i) => (
-                        <div key={i}><a href={f.url} target="_blank" rel="noreferrer">{f.filename}</a></div>
+                        <div key={i} style={{ marginBottom: 8, padding: 8, background: 'white', borderRadius: 4, border: '1px solid #dee2e6' }}>
+                          <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#007bff', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontSize: 16 }}>📄</span>
+                            <span style={{ fontSize: 14 }}>{f.filename}</span>
+                          </a>
+                        </div>
                       ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+                {!notes && uploadedCaseFiles.length === 0 && (
+                  <div className="review-item" style={{ marginBottom: 16, padding: 16, background: '#fff3cd', borderRadius: 8, border: '1px solid #ffeaa7' }}>
+                    <div style={{ color: '#856404', fontSize: 14, textAlign: 'center' }}>
+                      {t('bookingModal.noAdditionalInfo', 'No additional notes or files provided')}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -651,24 +686,31 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                       type="button"
                       className="confirm-btn"
                       disabled={!selectedDate || !selectedTime || selectedSlotIsPast}
-                      onClick={async () => {
+                      onClick={() => {
                         setError('');
-                        // upload files before moving to review
-                        try {
-                          await uploadFiles();
-                          setCurrentStep(2);
-                        } catch (err) {
-                          console.error('Upload error before review', err);
-                          setError(t('bookingModal.uploadFailed'));
-                        }
+                        setCurrentStep(2);
                       }}
                     >
-                      {t('bookingModal.nextReview')}
+                      {t('bookingModal.nextStep', 'Next: Add Notes & Files')}
                     </button>
                     <button type="button" onClick={onClose} className="cancel-btn">{t('bookingModal.cancel')}</button>
                   </>
                 );
               })()
+            ) : currentStep === 2 ? (
+              <>
+                <button
+                  type="button"
+                  className="confirm-btn"
+                  onClick={() => {
+                    setError('');
+                    setCurrentStep(3);
+                  }}
+                >
+                  {t('bookingModal.nextReview', 'Next: Review & Confirm')}
+                </button>
+                <button type="button" onClick={() => setCurrentStep(1)} className="cancel-btn">{t('bookingModal.back', 'Back')}</button>
+              </>
             ) : (
               <>
                 <button
@@ -679,15 +721,17 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                 >
                   {t('bookingModal.confirmBooking')}
                 </button>
-                <button type="button" onClick={() => setCurrentStep(1)} className="cancel-btn">{t('bookingModal.back')}</button>
+                <button type="button" onClick={() => setCurrentStep(2)} className="cancel-btn">{t('bookingModal.back', 'Back')}</button>
               </>
             )}
           </div>
         </form>
       </div>
-  {/* styles moved to BookingModal.css to respect theme variables */}
     </div>
   );
+
+  // Render modal content using React Portal to ensure it's on top of everything
+  return createPortal(modalContent, document.body);
 };
 
 export default BookingModal;

@@ -20,30 +20,47 @@ async function generateSlots(avocatId, day) {
   const avocat = await Avocat.findById(avocatId);
   if (!avocat || !avocat.workingHours) return [];
 
-  // Find working hours for the specific day
-  const workingDay = avocat.workingHours.find(
+  // Find all working periods for the specific day (supports multiple shifts per day)
+  const workingPeriods = avocat.workingHours.filter(
     wh => wh.day.toLowerCase() === day.toLowerCase()
   );
   
-  if (!workingDay) return [];
+  if (workingPeriods.length === 0) return [];
 
   const slots = [];
-  const startMinutes = timeToMinutes(workingDay.start);
-  const endMinutes = timeToMinutes(workingDay.end);
   
-  // Generate 30-minute slots
-  for (let time = startMinutes; time < endMinutes; time += 30) {
-    const startTime = minutesToTime(time);
-    const endTime = minutesToTime(time + 30);
+  console.log(`🕐 Generating slots for ${day}:`, {
+    avocatId,
+    workingPeriods: workingPeriods.map(wp => `${wp.start} - ${wp.end}`)
+  });
+  
+  // Generate slots for each working period
+  workingPeriods.forEach((workingPeriod, periodIndex) => {
+    const startMinutes = timeToMinutes(workingPeriod.start);
+    const endMinutes = timeToMinutes(workingPeriod.end);
     
-    if (time + 30 <= endMinutes) {
+    console.log(`� Period ${periodIndex + 1}: ${workingPeriod.start} - ${workingPeriod.end} (${startMinutes}-${endMinutes} minutes)`);
+    
+    // Generate 30-minute slots for this period
+    // Fixed: Include slots that END exactly at the working end time
+    for (let time = startMinutes; time + 30 <= endMinutes; time += 30) {
+      const startTime = minutesToTime(time);
+      const endTime = minutesToTime(time + 30);
+      
       slots.push({
         startTime,
-        endTime
+        endTime,
+        period: periodIndex + 1 // For debugging which period this slot belongs to
       });
+      
+      console.log(`  ⏰ Generated slot: ${startTime} - ${endTime}`);
     }
-  }
+  });
 
+  // Sort slots by start time
+  slots.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+  console.log(`✅ Total slots generated: ${slots.length}`);
   return slots;
 }
 
