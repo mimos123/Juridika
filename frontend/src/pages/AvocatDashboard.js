@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
 import CasesManager from '../components/CasesManager';
 import BookingModal from '../components/BookingModal';
-import { rendezVousAPI, authAPI } from '../services/api';
+import FileViewer from '../components/FileViewer';
+import { rendezVousAPI, authAPI, userAPI } from '../services/api';
 import { validatePassword, PASSWORD_POLICY_MESSAGE } from '../utils/password';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +25,47 @@ function sortAppointmentsByCreated(arr) {
   }
 }
 
+// Check if an appointment should be auto-canceled (past date and not confirmed)
+function shouldAutoCancelAppointment(appointment) {
+  if (!appointment || appointment.statut !== 'en_attente') {
+    return false; // Only auto-cancel pending appointments
+  }
+  
+  try {
+    // Parse appointment date and time
+    const appointmentDate = new Date(appointment.date);
+    if (!appointment.heure) {
+      // If no time specified, assume end of day
+      appointmentDate.setHours(23, 59, 59, 999);
+    } else {
+      // Parse time (format: "HH:MM")
+      const [hours, minutes] = appointment.heure.split(':').map(Number);
+      appointmentDate.setHours(hours, minutes || 0, 0, 0);
+    }
+    
+    const now = new Date();
+    return appointmentDate < now; // Past the appointment time
+  } catch (error) {
+    console.error('Error checking auto-cancel for appointment:', error);
+    return false;
+  }
+}
+
+// Process appointments and auto-cancel past pending ones
+function processAppointmentsWithAutoCancel(appointments, t) {
+  return appointments.map(appointment => {
+    if (shouldAutoCancelAppointment(appointment)) {
+      return {
+        ...appointment,
+        statut: 'annulé', // Auto-canceled status
+        autoCanceled: true, // Flag to indicate it was auto-canceled
+        cancelReason: t('avocatDashboard.autoCancelReason')
+      };
+    }
+    return appointment;
+  });
+}
+
   const AvocatDashboard = () => {
     const { user, updateUser } = useAuth();
     const { t } = useTranslation();
@@ -35,13 +78,15 @@ function sortAppointmentsByCreated(arr) {
       paidAppointments: 0,
       confirmedAppointments: 0,
       rejectedAppointments: 0,
+      canceledAppointments: 0,
       todayAppointments: 0
     });
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
     const [appointmentToReschedule, setAppointmentToReschedule] = useState(null);
   const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'en_attente' | 'payé' | 'confirmé' | 'refusé' | 'today'
-
-    // Profile editing states
+    const [appointmentDetailsModalOpen, setAppointmentDetailsModalOpen] = useState(false);
+    const [selectedAppointmentDetails, setSelectedAppointmentDetails] = useState(null);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);    // Profile editing states
     const [profileData, setProfileData] = useState({
       fullName: '',
       email: '',
@@ -87,6 +132,42 @@ function sortAppointmentsByCreated(arr) {
     const [workingHoursLoading, setWorkingHoursLoading] = useState(false);
 
     const isVerified = user?.verified || user?.isVerified || false;
+
+    // Refresh user data on component mount to get latest verification status
+    useEffect(() => {
+      const refreshUserStatus = async () => {
+        try {
+          const updatedUser = await userAPI.refreshUserData();
+          if (updatedUser && updatedUser.verified !== user?.verified) {
+            // User verification status changed, update the auth context
+            updateUser(updatedUser);
+          }
+        } catch (error) {
+          console.error('Error refreshing user status:', error);
+        }
+      };
+
+      // Only refresh if user exists and is a lawyer
+      if (user && user.userType === 'avocat') {
+        refreshUserStatus();
+      }
+    }, [user, updateUser]); // Add missing dependencies
+
+    // Periodic refresh to check for verification status changes
+    useEffect(() => {
+      const interval = setInterval(async () => {
+        try {
+          const updatedUser = await userAPI.refreshUserData();
+          if (updatedUser && updatedUser.verified !== user?.verified) {
+            updateUser(updatedUser);
+          }
+        } catch (error) {
+          console.error('Error in periodic refresh:', error);
+        }
+      }, 30000); // Check every 30 seconds
+
+      return () => clearInterval(interval);
+    }, [user?.verified, updateUser]); // Re-run if verification status changes
 
     // logout handled here for the dashboard sidebar
     const handleLogout = () => {
@@ -243,13 +324,24 @@ function sortAppointmentsByCreated(arr) {
       setWorkingHoursLoading(true);
       try {
         const response = await authAPI.updateLawyerWorkingHours(user.id || user._id, workingHours);
-        if (response.status === 200) {
+        if (response.status === 200 || response.data) {
           setIsEditingWorkingHours(false);
           alert(t('avocatDashboard.workingHoursSaved'));
+          
+          // Optionally reload working hours to ensure sync
+          try {
+            const updatedResponse = await authAPI.getLawyerWorkingHours(user.id || user._id);
+            if (updatedResponse.data && updatedResponse.data.workingHours) {
+              setWorkingHours(updatedResponse.data.workingHours);
+            }
+          } catch (reloadError) {
+            console.warn('Could not reload working hours after save:', reloadError);
+          }
         }
       } catch (error) {
         console.error('Error saving working hours:', error);
-        alert(t('avocatDashboard.errorSavingWorkingHours'));
+        const errorMessage = error.response?.data?.message || error.message || t('avocatDashboard.errorSavingWorkingHours');
+        alert(`${t('common.errorPrefix')} ${errorMessage}`);
       } finally {
         setWorkingHoursLoading(false);
       }
@@ -300,24 +392,27 @@ function sortAppointmentsByCreated(arr) {
         rendezVousAPI.getLawyerRendezVous(user.id || user._id)
           .then(response => {
               const appointmentData = response.data || response || [];
-              const sorted = sortAppointmentsByCreated(appointmentData);
+              // Process appointments and auto-cancel past pending ones
+              const processedAppointments = processAppointmentsWithAutoCancel(appointmentData, t);
+              const sorted = sortAppointmentsByCreated(processedAppointments);
               setAppointments(sorted);
                 const todayCount = sorted.filter(a => 
                   new Date(a.date).toDateString() === today && a.statut === 'confirmé'
                 ).length;
               setStatistics({
-                totalAppointments: appointmentData.length,
-                pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
-                paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
-                confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
-                rejectedAppointments: appointmentData.filter(a => a.statut === 'refusé').length,
+                totalAppointments: processedAppointments.length,
+                pendingRequests: processedAppointments.filter(a => a.statut === 'en_attente').length,
+                paidAppointments: processedAppointments.filter(a => a.statut === 'payé').length,
+                confirmedAppointments: processedAppointments.filter(a => a.statut === 'confirmé').length,
+                rejectedAppointments: processedAppointments.filter(a => a.statut === 'refusé').length,
+                canceledAppointments: processedAppointments.filter(a => a.statut === 'annulé').length,
                 todayAppointments: todayCount
               });
           })
           .catch(err => console.error('Error loading appointments:', err))
           .finally(() => setLoading(false));
       }
-    }, [user, isVerified]);
+    }, [user, isVerified, t]);
 
     // keep profileData synced with user when not editing
     useEffect(() => {
@@ -357,6 +452,25 @@ function sortAppointmentsByCreated(arr) {
       loadCities();
     }, []);
 
+    // Load working hours from server
+    useEffect(() => {
+      const loadWorkingHours = async () => {
+        if (user && (user.id || user._id)) {
+          try {
+            const response = await authAPI.getLawyerWorkingHours(user.id || user._id);
+            if (response.data && response.data.workingHours) {
+              setWorkingHours(response.data.workingHours);
+            }
+          } catch (error) {
+            console.error('Error loading working hours:', error);
+            // Keep default working hours if loading fails
+          }
+        }
+      };
+
+      loadWorkingHours();
+    }, [user]);
+
   const handleApproveAppointment = async (appointmentId) => {
     try {
       await rendezVousAPI.approveRendezVous(appointmentId);
@@ -387,6 +501,8 @@ function sortAppointmentsByCreated(arr) {
       pendingRequests: appointmentData.filter(a => a.statut === 'en_attente').length,
       paidAppointments: appointmentData.filter(a => a.statut === 'payé').length,
       confirmedAppointments: appointmentData.filter(a => a.statut === 'confirmé').length,
+      rejectedAppointments: appointmentData.filter(a => a.statut === 'refusé').length,
+      canceledAppointments: appointmentData.filter(a => a.statut === 'annulé').length,
       todayAppointments: todayCount
     };
   };
@@ -468,25 +584,33 @@ function sortAppointmentsByCreated(arr) {
         )
       );
       
-      alert('Payment confirmed! The appointment has been marked as paid.');
+      alert(t('avocatDashboard.paymentConfirmed'));
     } catch (error) {
       console.error('Error marking appointment as paid:', error);
-      alert('Error confirming payment. Please try again.');
+      alert(t('avocatDashboard.paymentError'));
     }
   };
 
+  // Handle opening appointment details modal
+  const handleOpenAppointmentDetails = (appointment) => {
+    console.log('Opening appointment details for:', appointment);
+    console.log('Appointment data structure:', JSON.stringify(appointment, null, 2));
+    setSelectedAppointmentDetails(appointment);
+    setAppointmentDetailsModalOpen(true);
+  };
+
   const renderAppointmentCard = (appointment) => {
-  console.log('Rendering appointment card for:', appointment);
-  console.log('Client ID data:', appointment.clientId);
-  console.log('Client Info data:', appointment.clientInfo);
+    console.log('Rendering appointment card for:', appointment);
+    console.log('Client ID data:', appointment.clientId);
+    console.log('Client Info data:', appointment.clientInfo);
     
     const getStatusColor = (status) => {
       switch (status) {
-        case 'confirmé': return '#10b981';
-        case 'en_attente': return '#f59e0b';
-        case 'payé': return '#CFAE70';
-        case 'refusé': return '#ef4444';
-        default: return '#6b7280';
+        case 'confirmé': return 'linear-gradient(135deg, #10b981, #059669)';
+        case 'en_attente': return 'linear-gradient(135deg, #f59e0b, #d97706)';
+        case 'payé': return 'linear-gradient(135deg, #CFAE70, #B8941F)';
+        case 'refusé': return 'linear-gradient(135deg, #ef4444, #dc2626)';
+        default: return 'linear-gradient(135deg, #6b7280, #4b5563)';
       }
     };
 
@@ -500,121 +624,149 @@ function sortAppointmentsByCreated(arr) {
       }
     };
 
+    const appointmentDate = new Date(appointment.date);
+    const isUpcoming = appointmentDate >= new Date() && appointment.statut === 'confirmé';
+
     return (
-      <div key={appointment._id} className="appointment-card">
-        <div className="appointment-header">
-          <div className="appointment-client-info">
-            <h4 className="client-name">
-              {appointment.clientId?.fullName || 
-               appointment.clientId?.nom || 
-               appointment.clientInfo?.nom || 
-               appointment.clientNom || 
-               'Client'}
-            </h4>
-            <p className="client-email">
-              {appointment.clientId?.email || 
-               appointment.clientInfo?.email || 
-               appointment.clientEmail || 
-               'N/A'}
-            </p>
-          </div>
-          <span 
-            className={`status-badge ${appointment.statut === 'confirmé' ? 'status-confirmed' : 
-                              appointment.statut === 'en_attente' ? 'status-pending' :
-                              appointment.statut === 'payé' ? 'status-paid' : 'status-refused'}`}
-            style={{ backgroundColor: getStatusColor(appointment.statut) }}
-          >
-            {getStatusText(appointment.statut)}
-          </span>
-        </div>
-        
-        <div className="appointment-details">
-          <div className="appointment-detail">
-            <span className="detail-icon">{t('avocatDashboard.date')}</span>
-            <span>{new Date(appointment.date).toLocaleDateString('fr-FR')}</span>
-          </div>
-          <div className="appointment-detail">
-            <span className="detail-icon">{t('avocatDashboard.time')}</span>
-            <span>{appointment.heure}</span>
-          </div>
-          <div className="appointment-detail">
-            <span className="detail-icon">{t('avocatDashboard.phoneLabel')}</span>
-            <span>{appointment.clientId?.phone || 
-                   appointment.clientInfo?.phone || 
-                   appointment.clientPhone || 
-                   'N/A'}</span>
+      <div key={appointment._id} className={`appointment-card-elegant ${appointment.statut} ${isUpcoming ? 'upcoming' : ''}`}>
+        <div className="appointment-card-main" onClick={() => handleOpenAppointmentDetails(appointment)}>
+          <div className="appointment-header-elegant">
+            <div className="client-info-elegant">
+              <h3 className="client-name-elegant">
+                {appointment.clientId?.fullName || 
+                 appointment.clientId?.nom || 
+                 appointment.clientInfo?.nom || 
+                 appointment.clientNom || 
+                 t('avocatDashboard.client')}
+              </h3>
+              <p className="client-email-elegant">
+                {appointment.clientId?.email || 
+                 appointment.clientInfo?.email || 
+                 appointment.clientEmail || 
+                 t('avocatDashboard.noEmail')}
+              </p>
+              <div 
+                className="status-pill"
+                style={{ background: getStatusColor(appointment.statut) }}
+              >
+                {getStatusText(appointment.statut)}
+              </div>
+            </div>
+            
+            <div className="appointment-timing">
+              <div className="date-display">
+                <span className="day">{appointmentDate.getDate()}</span>
+                <span className="month">{appointmentDate.toLocaleDateString('ar', { month: 'short' })}</span>
+              </div>
+              <div className="time-display">
+                <span className="time">{appointment.heure}</span>
+                <span className="day-name">{appointmentDate.toLocaleDateString('ar', { weekday: 'short' })}</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {appointment.message && (
-          <div className="appointment-message">
-            <p><strong>{t('avocatDashboard.message')}</strong> {appointment.message}</p>
-          </div>
-        )}
+        <div className="appointment-actions-elegant" onClick={(e) => e.stopPropagation()}>
+          {/* Status-specific primary actions */}
+          {appointment.statut === 'en_attente' && (
+            <div className="primary-actions">
+              <button 
+                className="action-btn primary-action approve-action"
+                onClick={() => handleApproveAppointment(appointment._id)}
+              >
+                <span className="btn-icon">✅</span>
+                {t('avocatDashboard.approve')}
+              </button>
+              <button 
+                className="action-btn danger-action"
+                onClick={() => handleRejectAppointment(appointment._id)}
+              >
+                <span className="btn-icon">❌</span>
+                {t('avocatDashboard.reject')}
+              </button>
+            </div>
+          )}
 
-        {appointment.statut === 'en_attente' && (
-          <div className="appointment-actions">
-            <button 
-              className="approve-btn"
-              onClick={() => handleApproveAppointment(appointment._id)}
-            >
-              {t('avocatDashboard.approve')}
-            </button>
-            <button 
-              className="reject-btn"
-              onClick={() => handleRejectAppointment(appointment._id)}
-            >
-              {t('avocatDashboard.reject')}
-            </button>
-          </div>
-        )}
+          {appointment.statut === 'payé' && (
+            <div className="primary-actions">
+              <button 
+                className="action-btn primary-action approve-action"
+                onClick={() => handleApproveAppointment(appointment._id)}
+              >
+                <span className="btn-icon">✅</span>
+                {t('avocatDashboard.confirmAppointment')}
+              </button>
+              <button 
+                className="action-btn danger-action"
+                onClick={() => handleRejectAppointment(appointment._id)}
+              >
+                <span className="btn-icon">❌</span>
+                {t('avocatDashboard.reject')}
+              </button>
+            </div>
+          )}
 
-        {appointment.statut === 'payé' && (
-          <div className="appointment-actions">
-            <button 
-              className="confirm-paid-btn"
-              onClick={() => handleApproveAppointment(appointment._id)}
-            >
-              {t('avocatDashboard.confirmAppointment')}
-            </button>
-            <button 
-              className="reject-btn"
-              onClick={() => handleRejectAppointment(appointment._id)}
-            >
-              {t('avocatDashboard.reject')}
-            </button>
-          </div>
-        )}
-
-        {(appointment.statut === 'confirmé' || appointment.statut === 'en_attente' || appointment.statut === 'payé') && (
-          <div className="appointment-actions">
+          {/* Secondary actions for all statuses */}
+          <div className="secondary-actions">
             {appointment.statut === 'confirmé' && (
               <button 
-                className="mark-paid-btn"
+                className="action-btn secondary-action"
                 onClick={() => handleMarkAsPaid(appointment._id)}
-                title="Mark as paid when client pays in person"
+                title={t('avocatDashboard.markAsPaidTitle')}
               >
-                Mark as Paid
+                <span className="btn-icon">💳</span>
+                {t('avocatDashboard.markAsPaid')}
               </button>
             )}
-            <button className="cancel-btn" onClick={() => handleCancelAppointment(appointment._id)}>{t('clientDashboard.cancel')}</button>
-            <button className="save-btn" onClick={() => handleRescheduleAppointment(appointment._id)}>{t('clientDashboard.reschedule')}</button>
+            
+            {(appointment.statut === 'confirmé' || appointment.statut === 'en_attente' || appointment.statut === 'payé') && (
+              <>
+                <button 
+                  className="action-btn secondary-action"
+                  onClick={() => handleRescheduleAppointment(appointment._id)}
+                >
+                  {t('avocatDashboard.reschedule')}
+                </button>
+                <button 
+                  className="action-btn danger-action"
+                  onClick={() => handleCancelAppointment(appointment._id)}
+                >
+                  <span className="btn-icon">🗑️</span>
+                  {t('avocatDashboard.cancel')}
+                </button>
+              </>
+            )}
           </div>
-        )}
+        </div>
 
-        {/* Payment Information */}
-        {appointment.paymentStatus && (
-          <div className="payment-info" style={{ marginTop: 12, padding: 8, background: 'rgba(207,174,112,0.06)', borderRadius: 6 }}>
-            <div style={{ fontSize: 13, color: '#6b7280' }}>
-              <strong>Payment:</strong> {appointment.paymentStatus === 'not_paid' ? 'Not paid' : 
-                                        appointment.paymentStatus === 'paid_in_person' ? 'Paid in person' :
-                                        appointment.paymentStatus === 'paid_online' ? 'Paid online' : 
-                                        appointment.paymentStatus}
-              {appointment.paymentMethod && ` • Method: ${appointment.paymentMethod.replace('_', ' ')}`}
-            </div>
-            {appointment.paymentConfirmedAt && (
-              <div style={{ fontSize: 12, color: '#9ca3af' }}>
-                Confirmed: {new Date(appointment.paymentConfirmedAt).toLocaleDateString()}
+        {/* Additional Info - Message and Payment */}
+        {(appointment.message || appointment.paymentStatus) && (
+          <div className="appointment-details-elegant">
+            {appointment.message && (
+              <div className="appointment-message-elegant">
+                <h4 className="message-title">{t('avocatDashboard.message')}</h4>
+                <p className="message-content">{appointment.message}</p>
+              </div>
+            )}
+
+            {appointment.paymentStatus && (
+              <div className="payment-info-elegant">
+                <h4 className="payment-title">{t('avocatDashboard.paymentInfo')}</h4>
+                <div className="payment-details">
+                  <span className="payment-status">
+                    {t(`avocatDashboard.paymentStatus.${appointment.paymentStatus}`, appointment.paymentStatus)}
+                  </span>
+                  {appointment.paymentMethod && (
+                    <span className="payment-method">
+                      {t('avocatDashboard.method')}: {t(`avocatDashboard.paymentMethod.${appointment.paymentMethod}`, appointment.paymentMethod.replace('_', ' '))}
+                    </span>
+                  )}
+                  {appointment.paymentConfirmedAt && (
+                    <span className="payment-confirmed">
+                      {t('avocatDashboard.confirmedOn')}: {new Date(appointment.paymentConfirmedAt).toLocaleDateString('ar')}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -679,6 +831,13 @@ function sortAppointmentsByCreated(arr) {
             <div className="stat-content">
               <h4>{statistics.confirmedAppointments}</h4>
               <p className="stat-label-small">{t('avocatDashboard.confirmed')}</p>
+            </div>
+          </div>
+          <div className={`stat-card stat-small ${filterStatus === 'annulé' ? 'active-filter' : ''}`} onClick={() => setFilterStatus('annulé')} role="button" tabIndex={0}>
+            <div className="stat-icon">{t('avocatDashboard.canceled')}</div>
+            <div className="stat-content">
+              <h4>{statistics.canceledAppointments}</h4>
+              <p className="stat-label-small">{t('avocatDashboard.statusCanceled')}</p>
             </div>
           </div>
           <div className={`stat-card stat-small today ${filterStatus === 'today' ? 'active-filter' : ''}`} onClick={() => setFilterStatus('today')} role="button" tabIndex={0}>
@@ -754,6 +913,7 @@ function sortAppointmentsByCreated(arr) {
                filterStatus === 'confirmé' ? t('avocatDashboard.confirmedAppointments') :
                filterStatus === 'en_attente' ? t('avocatDashboard.pendingRequests') :
                filterStatus === 'refusé' ? t('avocatDashboard.rejectedAppointments') :
+               filterStatus === 'annulé' ? t('avocatDashboard.canceledAppointments') :
                t('avocatDashboard.filteredResults')}
             </h3>
             <div className="appointments-grid">
@@ -818,7 +978,6 @@ function sortAppointmentsByCreated(arr) {
             <div className="modern-section-header">
               <div className="section-header-content">
                 <h3 className="modern-section-title">
-                  <span className="section-icon">👤</span>
                   {t('avocatDashboard.personalInformation')}
                 </h3>
                 <p className="section-description">Manage your personal and contact information</p>
@@ -1010,7 +1169,6 @@ function sortAppointmentsByCreated(arr) {
                 <div className="profile-info-cards">
                   <div className="info-card">
                     <div className="info-card-header">
-                      <span className="info-icon">👤</span>
                       <h4 className="info-title">{t('avocatDashboard.fullName')}</h4>
                     </div>
                     <p className="info-value">{profileData.fullName || user.fullName || user.nom || t('avocatDashboard.notProvided')}</p>
@@ -1389,16 +1547,50 @@ function sortAppointmentsByCreated(arr) {
   }
 
   return (
+    <>
     <div className="dashboard-container">
-      {/* Existing Navbar Component */}
-      <Navbar />
+      {/* Sticky Navbar */}
+      <div className="navbar-wrapper">
+        <Navbar />
+      </div>
+
+      {/* Mobile Menu Toggle */}
+      <div className="mobile-menu-toggle">
+        <button 
+          className="menu-toggle-btn"
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          aria-label="Toggle menu"
+        >
+          <div className={`hamburger ${isMobileMenuOpen ? 'open' : ''}`}>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </button>
+      </div>
 
       <div className="main-layout">
+        {/* Mobile overlay */}
+        {isMobileMenuOpen && (
+          <div 
+            className="sidebar-overlay" 
+            onClick={() => setIsMobileMenuOpen(false)}
+          ></div>
+        )}
+
         {/* Sidebar */}
-        <div className="sidebar">
-          <div className="sidebar-header">
-            <p className="sidebar-subtitle mt-5">{t('avocatDashboard.avocatPortal')}</p>
-          </div>
+        <div className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
+          <div className="sidebar-content">
+            <div className="sidebar-header">
+              <p className="sidebar-subtitle mt-5">{t('avocatDashboard.avocatPortal')}</p>
+              <button 
+                className="close-sidebar-btn"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close menu"
+              >
+                ×
+              </button>
+            </div>
 
           <div className="user-profile">
             <div className="profile-card">
@@ -1417,28 +1609,48 @@ function sortAppointmentsByCreated(arr) {
                 <div className="profile-status">
                   <span className="status-indicator verified"></span>
                   <span className="status-text">{isVerified ? t('avocatDashboard.verified') : t('avocatDashboard.pending')}</span>
+                  <button 
+                    className="refresh-status-btn"
+                    onClick={async () => {
+                      try {
+                        const updatedUser = await userAPI.refreshUserData();
+                        if (updatedUser && updatedUser.verified !== user?.verified) {
+                          updateUser(updatedUser);
+                          alert('Verification status updated!');
+                        } else {
+                          alert('No status changes detected');
+                        }
+                      } catch (error) {
+                        alert(t('avocatDashboard.failedToRefreshStatus'));
+                      }
+                    }}
+                    title="Refresh verification status"
+                  >
+                    🔄
+                  </button>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="nav-menu">
-            <button className={`nav-item ${currentView === 'appointments' ? 'active' : ''}`} onClick={() => setCurrentView('appointments')}>
+            <button className={`nav-item ${currentView === 'appointments' ? 'active' : ''}`} onClick={() => { setCurrentView('appointments'); setIsMobileMenuOpen(false); }}>
               <span className="nav-text">{t('avocatDashboard.myConsultations')}</span>
             </button>
-            <button className={`nav-item ${currentView === 'cases' ? 'active' : ''}`} onClick={() => setCurrentView('cases')}>
+            <button className={`nav-item ${currentView === 'cases' ? 'active' : ''}`} onClick={() => { setCurrentView('cases'); setIsMobileMenuOpen(false); }}>
               <span className="nav-text">{t('avocatDashboard.myCases')}</span>
             </button>
-            <button className={`nav-item ${currentView === 'profile' ? 'active' : ''}`} onClick={() => setCurrentView('profile')}>
+            <button className={`nav-item ${currentView === 'profile' ? 'active' : ''}`} onClick={() => { setCurrentView('profile'); setIsMobileMenuOpen(false); }}>
               <span className="nav-text">{t('avocatDashboard.myInformation')}</span>
             </button>
-            <button className={`nav-item ${currentView === 'statistics' ? 'active' : ''}`} onClick={() => setCurrentView('statistics')}>
+            <button className={`nav-item ${currentView === 'statistics' ? 'active' : ''}`} onClick={() => { setCurrentView('statistics'); setIsMobileMenuOpen(false); }}>
               <span className="nav-text">{t('avocatDashboard.statistics')}</span>
             </button>
           </div>
 
           <div className="sidebar-footer">
             <button className="signout-btn" onClick={handleLogout}><span className="signout-text">{t('avocatDashboard.signOut')}</span></button>
+          </div>
           </div>
         </div>
 
@@ -1448,7 +1660,7 @@ function sortAppointmentsByCreated(arr) {
       </div>
 
       <BookingModal
-        avocat={appointmentToReschedule?.avocatId || appointmentToReschedule?.lawyerInfo || { _id: appointmentToReschedule?.avocatId }}
+        avocat={user} // Use current user (the lawyer) instead of appointment's avocatId
         open={bookingModalOpen}
         onClose={() => { setBookingModalOpen(false); setAppointmentToReschedule(null); }}
         mode="reschedule"
@@ -1463,6 +1675,7 @@ function sortAppointmentsByCreated(arr) {
           });
         }}
       />
+
 
   <style>{`
         /* Elegant design tokens */
@@ -1481,40 +1694,159 @@ function sortAppointmentsByCreated(arr) {
         .dashboard-container {
           background: var(--bg);
           min-height: 100vh;
-          font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+          font-family: var(--font-sans);
           color: var(--text);
           -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
         }
 
-        .main-layout { display:flex; min-height:calc(100vh - 80px); }
-
-        /* Sidebar */
-        .sidebar {
-          width: 300px;
-          background: linear-gradient(180deg, #0f2740 0%, #102d3d 100%);
-          color: #fff;
-          position: fixed; left:0; top:0; height:100vh; overflow:auto;
-          padding-bottom: 90px; box-shadow: var(--shadow-elev);
+        /* Sticky Navbar Wrapper */
+        .navbar-wrapper {
+          position: sticky;
+          top: 0;
+          z-index: 1000;
+          background: var(--primary-navy);
+          box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
 
-        .sidebar-header{ padding:28px 20px; text-align:center; }
-        .sidebar-subtitle{ color: rgba(255,255,255,0.85); font-weight:700; letter-spacing:0.2px; }
+        .main-layout { display:flex; flex-direction: column; min-height:calc(100vh - 80px); }
 
-        .profile-card { display:flex; gap:14px; align-items:center; padding:14px; background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent); border-radius:12px; transition: all 0.3s ease; }
-        .profile-card:hover{ background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); }
-        .profile-avatar-card{ width:64px; height:64px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:var(--gold); color:#08303a; font-weight:800; font-size:20px; transition: all 0.3s ease; }
+        /* Desktop Sidebar - Traditional vertical sidebar */
+        .sidebar {
+          position: fixed;
+          top: 80px;
+          left: 0;
+          flex direction: column;
+          width: 280px;
+          height: calc(100vh - 80px);
+          background: linear-gradient(135deg, #0f2740 0%, #102d3d 100%);
+          color: #fff;
+          box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+          z-index: 1000;
+          overflow-y: auto;
+          transition: all 0.3s ease;
+        }
+
+        .sidebar-content {
+          padding: 20px 0;
+        }
+
+        .sidebar-header{ 
+          padding: 20px; 
+          text-align: center; 
+          border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-subtitle{ 
+          color: rgba(255,255,255,0.85); 
+          font-weight: 700; 
+          letter-spacing: 0.2px; 
+          font-size: 1.1rem;
+          white-space: nowrap;
+        }
+
+        .user-profile {
+          padding: 20px;
+          border-bottom: 1px solid rgba(255,255,255,0.1);
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .profile-card { 
+          display: flex; 
+          gap: 12px; 
+          align-items: center; 
+          padding: 8px; 
+          background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent); 
+          border-radius: 12px; 
+          transition: all 0.3s ease;
+          white-space: nowrap;
+        }
+        .profile-card:hover{ 
+          background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); 
+        }
+        .profile-avatar-card{ 
+          width: 40px; 
+          height: 40px; 
+          border-radius: 12px; 
+          overflow: hidden; 
+          display: flex; 
+          align-items: center; 
+          justify-content: center; 
+          background: var(--gold); 
+          color: #08303a; 
+          font-weight: 800; 
+          font-size: 16px; 
+          transition: all 0.3s ease; 
+          flex-shrink: 0;
+        }
         .profile-avatar-card:hover{ transform: scale(1.05); }
-        .profile-card-details .profile-name{ margin:0; font-size:16px; font-weight:800; color:#fff; }
-        .profile-card-details .profile-role{ color: rgba(255,255,255,0.8); font-size:13px; margin-top:4px; }
+        .profile-card-details .profile-name{ 
+          margin: 0; 
+          font-size: 14px; 
+          font-weight: 800; 
+          color: #fff; 
+        }
+        .profile-card-details .profile-role{ 
+          color: rgba(255,255,255,0.8); 
+          font-size: 11px; 
+          margin-top: 2px; 
+        }
 
-        .nav-menu { padding:20px; display:flex; flex-direction:column; gap:6px; }
-        .nav-item{ text-align:left; padding:12px 16px; border-radius:10px; background:transparent; color:rgba(255,255,255,0.95); border:none; cursor:pointer; font-weight:700; transition: all .18s ease; }
-        .nav-item:hover{ transform:translateX(6px); color:var(--gold); background: rgba(255,255,255,0.02); }
-        .nav-item.active{ background: rgba(255,255,255,0.03); color:var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+        .nav-menu { 
+          padding: 0; 
+          display: flex; 
+          flex-direction: column; 
+          list-style: none;
+          margin: 0;
+        }
+        .nav-item{ 
+          text-align: left; 
+          padding: 15px 25px; 
+          background: transparent; 
+          color: rgba(255,255,255,0.95); 
+          border: none; 
+          cursor: pointer; 
+          font-weight: 600; 
+          transition: all .3s ease; 
+          width: 100%;
+          font-size: 15px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          border-left: 3px solid transparent;
+        }
+        .nav-item:hover{ 
+          color: var(--gold); 
+          background: rgba(255,255,255,0.05); 
+        }
+        .nav-item.active{ 
+          background: rgba(255,255,255,0.08); 
+          color: var(--gold); 
+          border-left-color: var(--gold); 
+        }
 
-        .sidebar-footer{ position: absolute; bottom: 18px; left: 18px; right:18px; }
-        .signout-btn{ width:100%; padding:12px 14px; border-radius:10px; background:transparent; border:1px solid rgba(255,255,255,0.08); color:#fff; font-weight:800; transition: all 0.2s ease; }
-        .signout-btn:hover{ background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.15); transform: translateY(-1px); }
+        .sidebar-footer{ 
+          padding: 20px; 
+          border-top: 1px solid rgba(255,255,255,0.1);
+          margin-top: auto;
+        }
+        .signout-btn{ 
+          padding: 12px 20px; 
+          border-radius: 10px; 
+          background: transparent; 
+          border: 1px solid rgba(255,255,255,0.08); 
+          color: #fff; 
+          font-weight: 700; 
+          transition: all 0.3s ease; 
+          font-size: 14px;
+          width: 100%;
+        }
+        }
+        .signout-btn:hover{ 
+          background: rgba(255,255,255,0.05); 
+          border-color: rgba(255,255,255,0.15); 
+          transform: translateY(-1px); 
+        }
 
         /* Loading Animation */
         .loading-container{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; }
@@ -1528,19 +1860,172 @@ function sortAppointmentsByCreated(arr) {
         .status-paid{ background:var(--secondary-gold); }
         .status-refused{ background:#ef4444; }
 
+        /* Refresh status button */
+        .profile-status {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        
+        .refresh-status-btn {
+          background: none;
+          border: 1px solid #e5e7eb;
+          border-radius: 6px;
+          padding: 4px 8px;
+          cursor: pointer;
+          font-size: 14px;
+          transition: all 0.2s ease;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .refresh-status-btn:hover {
+          background: #f3f4f6;
+          border-color: #d1d5db;
+          transform: rotate(90deg);
+        }
+        
+        .refresh-status-btn:active {
+          transform: rotate(180deg);
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-menu-toggle {
+          display: none;
+          position: fixed;
+          top: 70px;
+          left: 16px;
+          z-index: 1001;
+          background: var(--primary-navy);
+          border-radius: 8px;
+          padding: 4px;
+        }
+
+        .menu-toggle-btn {
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 8px;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .hamburger {
+          width: 24px;
+          height: 18px;
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        .hamburger span {
+          display: block;
+          height: 3px;
+          width: 100%;
+          background: white;
+          border-radius: 2px;
+          transition: all 0.3s ease;
+        }
+
+        .hamburger.open span:nth-child(1) {
+          transform: rotate(45deg) translate(5px, 5px);
+        }
+
+        .hamburger.open span:nth-child(2) {
+          opacity: 0;
+        }
+
+        .hamburger.open span:nth-child(3) {
+          transform: rotate(-45deg) translate(7px, -6px);
+        }
+
+        .mobile-close-btn {
+          display: none;
+          background: none;
+          border: none;
+          font-size: 24px;
+          color: white;
+          cursor: pointer;
+          padding: 4px;
+          line-height: 1;
+        }
+
+        .sidebar-overlay {
+          display: none;
+        }
+
+        .sidebar-content {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          width: 100%;
+          min-width: max-content;
+        }
+
         /* Content */
-        .content-area{ flex:1; margin-left:300px; padding:44px; padding-top:110px; min-height:100vh; transition: all 0.3s ease; }
-        .view-title{ font-family: 'Merriweather', serif; font-size:28px; color:#0b2540; margin:0 0 6px 0; transition: color 0.2s ease; }
+        .content-area{ 
+          margin-left: 280px;
+          padding: 20px; 
+          min-height: calc(100vh - 80px); 
+          background: #f8fafc;
+          transition: all 0.3s ease; 
+        }
+
+        /* Mobile overlay */
+        .sidebar-overlay {
+          display: none;
+        }
+        .view-title{ font-family: var(--font-serif); font-size:28px; color:#0b2540; margin:0 0 6px 0; transition: color 0.2s ease; }
         .view-subtitle{ color:var(--muted); margin:0 0 18px 0; transition: color 0.2s ease; }
 
   /* Cards & stats */
-  .stats-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:12px }
-  .stat-card{ background:var(--card); border-radius:10px; padding:12px; box-shadow:var(--shadow-elev); border:1px solid rgba(15,23,42,0.03); cursor:pointer; display:flex; gap:10px; align-items:center }
+  .stats-grid{ 
+    display: flex; 
+    gap: 1rem; 
+    margin-bottom: 2rem; 
+    overflow-x: auto; 
+    padding-bottom: 8px; 
+    scrollbar-width: thin; 
+    scrollbar-color: var(--gold) transparent; 
+  }
+  
+  .stats-grid::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .stats-grid::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+
+  .stats-grid::-webkit-scrollbar-thumb {
+    background: var(--gold);
+    border-radius: 3px;
+  }
+  
+  .stat-card{ 
+    background: var(--card); 
+    border-radius: var(--radius-lg); 
+    padding: 1rem 1.2rem; 
+    box-shadow: var(--shadow-elev); 
+    border: 1px solid #f3f4f6; 
+    cursor: pointer; 
+    transition: all 0.2s ease; 
+    min-width: 140px; 
+    flex-shrink: 0; 
+    display: flex; 
+    gap: 8px; 
+    align-items: center; 
+  }
   .stat-card{ transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms, border-color 220ms, background-color 220ms, color 220ms }
   .stat-card:hover{ transform: translateY(-6px); box-shadow: 0 14px 30px rgba(15,23,42,0.08) }
   .stat-card.stat-small .stat-content h4{ color:var(--accent); margin:0; font-size:1.1rem }
-  .stat-card .stat-icon{ font-size:13px; color:var(--muted); min-width:36px; transition: color 220ms }
-  .stat-card .stat-content .stat-label-small{ font-size:12px; color:var(--muted); margin:0; transition: color 220ms }
+  .stat-card .stat-icon{ font-size:11px; color:var(--muted); min-width:30px; transition: color 220ms }
+  .stat-card .stat-content .stat-label-small{ font-size:11px; color:var(--muted); margin:0; transition: color 220ms }
   .stat-card .stat-content h4{ transition: color 220ms }
   .stat-card.active-filter{ 
     border-color: rgba(0,0,0,0.06);
@@ -1554,6 +2039,744 @@ function sortAppointmentsByCreated(arr) {
         .appointments-grid{ display:grid; gap:18px; transition: all 0.3s ease; }
         .appointment-card{ background:var(--card); border-radius:12px; padding:18px; box-shadow:0 6px 20px rgba(15,23,42,0.04); border:1px solid rgba(15,23,42,0.03); transition: all 0.3s ease; }
         .appointment-card:hover{ transform: translateY(-4px); box-shadow:0 12px 32px rgba(15,23,42,0.08); }
+
+        /* Elegant Appointment Card Styles for Lawyer Dashboard */
+        .appointment-card-elegant {
+          background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+          border-radius: 16px;
+          padding: 0;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          cursor: pointer;
+          margin-bottom: 1rem;
+          overflow: hidden;
+          position: relative;
+        }
+
+        .appointment-card-elegant::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 4px;
+          background: linear-gradient(90deg, var(--gold) 0%, var(--accent) 100%);
+        }
+
+        .appointment-card-elegant:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+          border-color: var(--accent);
+        }
+
+        .appointment-card-elegant.confirmé::before {
+          background: linear-gradient(90deg, #10b981, #059669);
+        }
+
+        .appointment-card-elegant.en_attente::before {
+          background: linear-gradient(90deg, #f59e0b, #d97706);
+        }
+
+        .appointment-card-elegant.payé::before {
+          background: linear-gradient(90deg, #CFAE70, #B8941F);
+        }
+
+        .appointment-card-elegant.refusé::before {
+          background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+
+        .appointment-card-main {
+          padding: 1.5rem;
+          background: transparent;
+        }
+
+        .appointment-header-elegant {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 1.5rem;
+        }
+
+        .client-info-elegant {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .client-name-elegant {
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: #1e293b;
+          margin: 0;
+          line-height: 1.3;
+          font-family: var(--font-serif);
+        }
+
+        .client-email-elegant {
+          font-size: 0.9rem;
+          color: #64748b;
+          margin: 0;
+          font-weight: 500;
+        }
+
+        .status-pill {
+          display: inline-flex;
+          align-items: center;
+          padding: 0.375rem 1rem;
+          border-radius: 20px;
+          color: white;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          max-width: fit-content;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .appointment-timing {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.75rem;
+          min-width: 100px;
+        }
+
+        .date-display {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          background: linear-gradient(135deg, var(--accent) 0%, #1e40af 100%);
+          color: white;
+          border-radius: 12px;
+          padding: 0.75rem;
+          min-width: 70px;
+          box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3);
+        }
+
+        .date-display .day {
+          font-size: 1.5rem;
+          font-weight: 800;
+          line-height: 1;
+        }
+
+        .date-display .month {
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          opacity: 0.9;
+        }
+
+        .time-display {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.25rem;
+        }
+
+        .time-display .time {
+          font-size: 1.1rem;
+          font-weight: 700;
+          color: #1e293b;
+        }
+
+        .time-display .day-name {
+          font-size: 0.8rem;
+          color: #64748b;
+          font-weight: 500;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .appointment-actions-elegant {
+          padding: 1rem 1.5rem;
+          background: #f8fafc;
+          border-top: 1px solid #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+
+        .primary-actions {
+          display: flex;
+          gap: 1rem;
+        }
+
+        .secondary-actions {
+          display: flex;
+          gap: 0.75rem;
+          flex-wrap: wrap;
+        }
+
+        .action-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.75rem 1.25rem;
+          border: none;
+          border-radius: 10px;
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          text-decoration: none;
+          font-family: var(--font-sans);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-btn .btn-icon {
+          font-size: 1rem;
+        }
+
+        .primary-action {
+          background: linear-gradient(135deg, var(--gold) 0%, #d97706 100%);
+          color: white;
+          flex: 1;
+          justify-content: center;
+        }
+
+        .primary-action:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(217, 119, 6, 0.3);
+        }
+
+        .approve-action {
+          background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+          color: white;
+          flex: 1;
+          justify-content: center;
+        }
+
+        .approve-action:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .secondary-action {
+          background: linear-gradient(135deg, var(--accent) 0%, #1e40af 100%);
+          color: white;
+        }
+
+        .secondary-action:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(30, 64, 175, 0.3);
+        }
+
+        .danger-action {
+          background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+          color: white;
+        }
+
+        .danger-action:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .appointment-details-elegant {
+          padding: 1rem 1.5rem;
+          background: rgba(248, 250, 252, 0.5);
+          border-top: 1px solid #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+
+        .appointment-message-elegant,
+        .payment-info-elegant {
+          background: white;
+          border-radius: 8px;
+          padding: 1rem;
+          border: 1px solid #e2e8f0;
+        }
+
+        .message-title,
+        .payment-title {
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: #1e293b;
+          margin: 0 0 0.5rem 0;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .message-title::before {
+          content: '💬';
+          font-size: 1rem;
+        }
+
+        .payment-title::before {
+          content: '💳';
+          font-size: 1rem;
+        }
+
+        .message-content {
+          color: #64748b;
+          line-height: 1.5;
+          margin: 0;
+        }
+
+        .payment-details {
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+          font-size: 0.85rem;
+        }
+
+        .payment-status,
+        .payment-method,
+        .payment-confirmed {
+          color: #64748b;
+        }
+
+        .payment-status {
+          font-weight: 600;
+          color: #1e293b;
+        }
+
+        /* Responsive Design - Mobile */
+        @media (max-width: 768px) {
+          .mobile-menu-toggle {
+            display: block;
+          }
+
+          .main-layout {
+            flex-direction: column;
+          }
+
+          /* Mobile: Convert sidebar to drawer */
+          .sidebar {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 85%;
+            max-width: 320px;
+            height: 100vh;
+            background: linear-gradient(135deg, #0f2740 0%, #102d3d 100%);
+            z-index: 1001;
+            transition: left 0.3s ease;
+            overflow-y: auto;
+            box-shadow: 3px 0 15px rgba(0,0,0,0.2);
+          }
+
+          .sidebar.mobile-open {
+            left: 0;
+          }
+
+          .sidebar-content {
+            flex-direction: column;
+            height: 100%;
+            padding: 0;
+          }
+
+          .sidebar-header {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+          }
+
+          .close-sidebar-btn {
+            background: none;
+            border: none;
+            color: var(--gold);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 1001;
+            min-width: 40px;
+            min-height: 40px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+          }
+
+          .close-sidebar-btn:hover {
+            background-color: rgba(207, 174, 112, 0.1);
+          }
+
+          .user-profile {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 20px;
+          }
+
+          .sidebar-content {
+            flex-direction: column;
+            height: 100%;
+            min-width: auto;
+            align-items: stretch;
+          }
+
+          .sidebar-header {
+            border-right: none;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 28px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+
+          .sidebar-subtitle {
+            white-space: normal;
+            font-size: 1.25rem;
+          }
+
+          .mobile-close-btn {
+            display: block;
+          }
+
+          .user-profile {
+            border-right: none;
+            padding: 20px;
+            border-bottom: none;
+          }
+
+          .profile-card {
+            white-space: normal;
+            padding: 14px;
+          }
+
+          .profile-avatar-card {
+            width: 64px;
+            height: 64px;
+            font-size: 20px;
+          }
+
+          .profile-card-details .profile-name {
+            font-size: 16px;
+          }
+
+          .profile-card-details .profile-role {
+            font-size: 13px;
+            margin-top: 4px;
+          }
+
+          .nav-menu {
+            flex-direction: column;
+            padding: 16px 0;
+            gap: 0;
+            flex: 1;
+          }
+
+          .nav-item {
+            width: 100%;
+            padding: 12px 20px;
+            text-align: left;
+            border-left: 4px solid transparent;
+            white-space: normal;
+            min-width: auto;
+            color: rgba(255,255,255,0.9) !important;
+            font-size: 16px;
+            font-weight: 500;
+          }
+
+          .nav-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--gold) !important;
+          }
+
+          .nav-item.active {
+            border-left-color: var(--gold);
+            background: rgba(207,174,112,0.15);
+            color: var(--gold) !important;
+          }
+
+          .sidebar-footer {
+            border-left: none;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 18px;
+            position: relative;
+          }
+
+          .signout-btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            white-space: normal;
+          }
+
+          .sidebar-overlay {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+          }
+
+          .content-area {
+            margin-left: 0;
+            margin-top: 80px;
+            padding: 15px;
+          }
+
+          .nav-item:hover {
+            transform: translateX(6px);
+          }
+
+          .nav-item.active {
+            border-bottom: none;
+            box-shadow: inset 3px 0 0 var(--gold);
+          }
+
+          .sidebar-footer {
+            border-left: none;
+            padding: 18px;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+          }
+
+          .signout-btn {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 14px;
+            white-space: normal;
+          }
+
+          .sidebar-overlay {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+          }
+
+          .sidebar.mobile-open .sidebar-overlay {
+            opacity: 1;
+          }
+
+          .content-area {
+            margin-left: 0;
+            padding: 20px;
+            padding-top: 80px;
+            min-height: calc(100vh - 80px);
+          }
+
+          /* Profile Section Mobile Improvements */
+          .profile-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+          }
+
+          .form-group {
+            margin-bottom: 1rem;
+          }
+
+          .form-input, .form-textarea, .form-select {
+            padding: 1rem;
+            font-size: 16px; /* Prevents zoom on iOS */
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+          }
+
+          .form-input:focus, .form-textarea:focus, .form-select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(207, 174, 112, 0.1);
+          }
+
+          .form-label {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: #374151;
+          }
+
+          .btn, .modern-btn {
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            border-radius: 12px;
+            min-height: 48px; /* Better touch targets */
+            font-weight: 600;
+          }
+
+          .card {
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+          }
+
+          .card-header {
+            padding: 1.5rem;
+          }
+
+          .card-content {
+            padding: 1.5rem;
+          }
+
+          .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+          }
+
+          /* Avatar Upload Mobile Improvements */
+          .avatar-upload-section {
+            text-align: center;
+            padding: 1rem;
+          }
+
+          .avatar-preview {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1rem;
+          }
+
+          .avatar-upload-btn {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+          }
+
+          /* Working Hours Mobile Improvements */
+          .working-hours-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+          }
+
+          .working-hours-day {
+            padding: 1rem;
+            border-radius: 12px;
+          }
+
+          /* Language Selection Mobile */
+          .language-selection {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+          }
+
+          .language-checkbox {
+            min-width: 120px;
+            padding: 0.75rem;
+          }
+        }
+
+        /* Extra Mobile Responsive Improvements */
+        @media (max-width: 480px) {
+          .content-area {
+            padding: 16px;
+            padding-top: 75px;
+          }
+
+          .sidebar {
+            width: 260px;
+            left: -100%;
+          }
+
+          .sidebar-header {
+            padding: 16px;
+          }
+
+          .sidebar-subtitle {
+            font-size: 1.1rem;
+          }
+
+          /* Extra small screen form improvements */
+          .form-input, .form-textarea, .form-select {
+            padding: 0.875rem;
+            font-size: 16px;
+          }
+
+          .btn, .modern-btn {
+            padding: 0.875rem 1.25rem;
+            font-size: 0.95rem;
+          }
+
+          .card-header, .card-content {
+            padding: 1rem;
+          }
+
+          .view-title {
+            font-size: 1.5rem;
+          }
+
+          .avatar-preview {
+            width: 100px;
+            height: 100px;
+          }
+        }
+
+          /* Close overlay when clicked */
+          .sidebar:not(.mobile-open) .sidebar-overlay {
+            pointer-events: none;
+          }
+        }
+
+        /* Mobile responsiveness for elegant cards */
+        @media (max-width: 768px) {
+          .appointment-header-elegant {
+            flex-direction: column;
+            gap: 1rem;
+          }
+
+          .appointment-timing {
+            flex-direction: row;
+            justify-content: space-between;
+            width: 100%;
+            align-items: center;
+          }
+
+          .appointment-actions-elegant {
+            padding: 1rem;
+          }
+
+          .primary-actions {
+            flex-direction: column;
+            gap: 0.75rem;
+          }
+
+          .secondary-actions {
+            justify-content: space-between;
+          }
+
+          .date-display {
+            padding: 0.5rem;
+            min-width: 60px;
+          }
+
+          .date-display .day {
+            font-size: 1.25rem;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .appointment-card-elegant {
+            margin: 0 -0.5rem 1rem -0.5rem;
+            border-radius: 12px;
+          }
+
+          .appointment-card-main {
+            padding: 1rem;
+          }
+
+          .client-name-elegant {
+            font-size: 1.1rem;
+          }
+
+          .secondary-actions {
+            flex-direction: column;
+            gap: 0.5rem;
+          }
+
+          .action-btn {
+            justify-content: center;
+          }
+        }
 
         /* Profile & forms */
         .profile-section{ background:var(--card); border-radius:var(--radius-lg); padding:26px; box-shadow:var(--shadow-elev); border:1px solid rgba(15,23,42,0.03); transition: all 0.3s ease; }
@@ -1613,7 +2836,7 @@ function sortAppointmentsByCreated(arr) {
           font-weight: 800; 
           margin: 0 0 8px 0; 
           color: white;
-          font-family: 'Merriweather', serif;
+          font-family: var(--font-serif);
         }
         .hero-specialization{ 
           font-size: 18px; 
@@ -2168,7 +3391,19 @@ function sortAppointmentsByCreated(arr) {
           .hero-location, .hero-experience{ font-size: 12px; }
           .section-card{ padding: 16px; margin-bottom: 16px; }
           .section-title{ font-size: 1.1rem; }
-          .stats-grid{ grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+          .stats-grid{ 
+            gap: 0.8rem; 
+            margin-bottom: 1.5rem; 
+          }
+          
+          .stat-card {
+            min-width: 120px;
+            padding: 0.8rem 1rem;
+          }
+    grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+} }
           .stat-card{ padding: 12px; }
           .stat-number{ font-size: 1.4rem; }
           .stat-label{ font-size: 11px; }
@@ -2188,7 +3423,7 @@ function sortAppointmentsByCreated(arr) {
           .hero-location, .hero-experience{ font-size: 11px; }
           .section-card{ padding: 12px; margin-bottom: 12px; }
           .section-title{ font-size: 1rem; margin-bottom: 12px; }
-          .stats-grid{ grid-template-columns: repeat(2, 1fr); gap: 8px; }
+          .stats-grid{ display: flex; flex-wrap: wrap; gap: 6px; }
           .stat-card{ padding: 10px; }
           .stat-number{ font-size: 1.2rem; }
           .stat-label{ font-size: 10px; }
@@ -2211,10 +3446,391 @@ function sortAppointmentsByCreated(arr) {
         /* Small phones */
         @media (max-width: 375px) {
           .content-area{ padding: 8px; }
+        }
+
+        /* Appointment Details Modal Styles */
+        .appointment-details-modal {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          width: 100vw;
+          height: 100vh;
+          background: rgba(0, 0, 0, 0.6);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 999999;
+          padding: 1rem;
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          isolation: isolate;
+          overflow-y: auto;
+        }
+
+        .appointment-details-modal-content {
+          background: white;
+          border-radius: var(--radius-lg);
+          max-width: 600px;
+          width: 100%;
+          max-height: 85vh;
+          min-height: 400px;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 
+            0 25px 50px -12px rgba(0, 0, 0, 0.25),
+            0 0 0 1px rgba(0, 0, 0, 0.05);
+          position: relative;
+          z-index: 10000;
+          margin: auto;
+          transform: scale(1);
+          animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+          from {
+            opacity: 0;
+            transform: scale(0.95) translateY(-20px);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+          }
+        }
+
+        .appointment-details-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 1.5rem;
+          border-bottom: 1px solid #f3f4f6;
+        }
+
+        .appointment-details-modal-header h3 {
+          margin: 0;
+          font-size: 1.5rem;
+          color: var(--text);
+        }
+
+        .close-btn {
+          background: none;
+          border: none;
+          font-size: 1.5rem;
+          cursor: pointer;
+          color: var(--muted);
+          padding: 0.5rem;
+          border-radius: 4px;
+          transition: all 0.2s ease;
+        }
+
+        .close-btn:hover {
+          background: #f3f4f6;
+        }
+
+        .appointment-details-modal-body {
+          padding: 1.5rem;
+          overflow-y: auto;
+          flex: 1;
+        }
+
+        .appointment-details-section {
+          margin-bottom: 2rem;
+        }
+
+        .appointment-details-section h4 {
+          margin: 0 0 1rem 0;
+          font-size: 1.1rem;
+          color: var(--text);
+          font-weight: 700;
+        }
+
+        .lawyer-info-card {
+          display: flex;
+          gap: 1rem;
+          background: #f9fafb;
+          padding: 1rem;
+          border-radius: var(--radius-md);
+          border: 1px solid #f3f4f6;
+        }
+
+        .lawyer-avatar {
+          width: 60px;
+          height: 60px;
+          border-radius: 50%;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+
+        .lawyer-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .lawyer-details {
+          flex: 1;
+        }
+
+        .lawyer-details h5 {
+          margin: 0 0 0.5rem 0;
+          font-size: 1.2rem;
+          color: var(--text);
+        }
+
+        .lawyer-details p {
+          margin: 0.25rem 0;
+          color: var(--muted);
+          font-size: 0.9rem;
+        }
+
+        .avatar-placeholder {
+          width: 100%;
+          height: 100%;
+          background: var(--accent);
+          color: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.5rem;
+          font-weight: 700;
+        }
+
+        .client-details {
+          flex: 1;
+        }
+
+        .client-details h5 {
+          margin: 0 0 0.5rem 0;
+          font-size: 1.2rem;
+          color: var(--text);
+          font-weight: 700;
+        }
+
+        .client-details p {
+          margin: 0 0 0.25rem 0;
+          color: var(--muted);
+          font-size: 0.9rem;
+        }
+
+        .appointment-info-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 1rem;
+        }
+
+        .payment-info-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 1rem;
+        }
+
+        .info-item {
+          display: flex;
+          justify-content: space-between;
+          padding: 0.75rem;
+          background: #f9fafb;
+          border-radius: var(--radius-md);
+          border: 1px solid #f3f4f6;
+        }
+
+        .info-label {
+          font-weight: 600;
+          color: var(--muted);
+        }
+
+        .info-value {
+          font-weight: 600;
+          color: var(--text);
+        }
+
+        .status-value {
+          font-weight: 700;
+          text-transform: uppercase;
+          font-size: 0.9rem;
+          letter-spacing: 0.5px;
+        }
+
+        .message-content, .note-content {
+          background: #f9fafb;
+          padding: 1rem;
+          border-radius: var(--radius-md);
+          border: 1px solid #f3f4f6;
+        }
+
+        .message-content p, .note-content p {
+          margin: 0;
+          color: var(--text);
+          line-height: 1.6;
+        }
+
+        .documents-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .document-item {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          padding: 0.75rem;
+          background: #f9fafb;
+          border-radius: var(--radius-md);
+          border: 1px solid #f3f4f6;
+        }
+
+        .document-icon {
+          font-size: 1.25rem;
+          flex-shrink: 0;
+        }
+
+        .document-name {
+          flex: 1;
+          color: var(--text);
+          font-weight: 500;
+        }
+
+        .document-download {
+          color: var(--accent);
+          text-decoration: none;
+          font-weight: 600;
+          font-size: 0.9rem;
+          padding: 0.5rem 1rem;
+          border: 1px solid var(--accent);
+          border-radius: 6px;
+          transition: all 0.2s ease;
+        }
+
+        .document-download:hover {
+          background: var(--accent);
+          color: white;
+        }
+
+        .appointment-details-modal-footer {
+          padding: 1.5rem;
+          border-top: 1px solid #f3f4f6;
+          display: flex;
+          justify-content: flex-end;
+          gap: 1rem;
+          flex-shrink: 0;
+        }
+
+        .appointment-details-modal-footer .action-btn {
+          padding: 0.75rem 1.5rem;
+          border: none;
+          border-radius: 6px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .appointment-details-modal-footer .primary-action,
+        .appointment-details-modal-footer .approve-action {
+          background: var(--gold);
+          color: white;
+        }
+
+        .appointment-details-modal-footer .secondary-action {
+          background: var(--accent);
+          color: white;
+        }
+
+        .appointment-details-modal-footer .danger-action {
+          background: #ef4444;
+          color: white;
+        }
+
+        .appointment-details-modal-footer .action-btn:hover {
+          opacity: 0.9;
+          transform: translateY(-1px);
+        }
+
+        .pay-now-btn-modal,
+        .cancel-btn-modal,
+        .reschedule-btn-modal {
+          padding: 0.75rem 1.5rem;
+          border: none;
+          border-radius: 6px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .pay-now-btn-modal {
+          background: var(--gold);
+          color: white;
+        }
+
+        .cancel-btn-modal {
+          background: #ef4444;
+          color: white;
+        }
+
+        .reschedule-btn-modal {
+          background: var(--accent);
+          color: white;
+        }
+
+        .pay-now-btn-modal:hover,
+        .cancel-btn-modal:hover,
+        .reschedule-btn-modal:hover {
+          opacity: 0.9;
+          transform: translateY(-1px);
+        }
+
+        /* Mobile responsiveness for appointment details modal */
+        @media (max-width: 768px) {
+          .appointment-details-modal {
+            padding: 0.5rem;
+          }
+
+          .appointment-details-modal-content {
+            margin: 1rem;
+            max-height: calc(100vh - 2rem);
+          }
+
+          .appointment-info-grid,
+          .payment-info-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .client-info-card {
+            flex-direction: column;
+            text-align: center;
+          }
+
+          .client-avatar {
+            margin: 0 auto;
+          }
+
+          .appointment-details-modal-footer {
+            flex-wrap: wrap;
+            justify-content: center;
+          }
+
+          .appointment-details-modal-footer .action-btn {
+            flex: 1;
+            min-width: 120px;
+          }
+        }
+
+        /* Cursor pointer for clickable appointment cards */
+        .appointment-card-main {
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .appointment-card-main:hover {
+          background: rgba(207, 174, 112, 0.02);
+        }
           .hero-card, .section-card{ padding: 10px; margin-bottom: 10px; }
           .hero-name{ font-size: 1.1rem; }
           .section-title{ font-size: 0.9rem; margin-bottom: 10px; }
-          .stats-grid{ grid-template-columns: 1fr; gap: 6px; }
+          .stats-grid{ display: flex; flex-wrap: wrap; gap: 6px; }
           .stat-card{ padding: 8px; }
           .modern-btn{ padding: 6px 10px; font-size: 10px; }
           .sidebar-nav-item{ padding: 4px 8px; font-size: 10px; }
@@ -2226,7 +3842,7 @@ function sortAppointmentsByCreated(arr) {
         /* Landscape phone orientation adjustments */
         @media (max-width: 768px) and (orientation: landscape) {
           .hero-content{ flex-direction: row; text-align: left; }
-          .stats-grid{ grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+          .stats-grid{ display: flex; flex-wrap: wrap; gap: 8px; }
           .working-hours-grid{ grid-template-columns: repeat(2, 1fr); }
         }
 
@@ -2247,8 +3863,305 @@ function sortAppointmentsByCreated(arr) {
             flex: 1; 
           }
         }
+
+        /* Arabic RTL Support */
+        [dir="rtl"] .main-layout {
+          direction: rtl;
+        }
+
+        [dir="rtl"] .sidebar {
+          left: auto;
+          right: 0;
+        }
+
+        [dir="rtl"] .content-area {
+          margin-left: 0;
+          margin-right: 300px;
+        }
+
+        [dir="rtl"] .sidebar-nav-item {
+          text-align: right;
+          border-left: none;
+          border-right: 4px solid transparent;
+        }
+
+        [dir="rtl"] .sidebar-nav-item.active {
+          border-right-color: var(--gold);
+        }
+
+        [dir="rtl"] .hero-content {
+          text-align: right;
+        }
+
+        [dir="rtl"] .profile-info {
+          flex-direction: row-reverse;
+        }
+
+        [dir="rtl"] .appointment-actions {
+          flex-direction: row-reverse;
+        }
+
+        [dir="rtl"] .appointment-details {
+          text-align: right;
+        }
+
+        @media (max-width: 768px) {
+          [dir="rtl"] .content-area {
+            margin-right: 0;
+          }
+        }
   `}</style>
     </div>
+
+    {/* Appointment Details Modal - Outside dashboard container for proper overlay */}
+    {appointmentDetailsModalOpen && selectedAppointmentDetails && createPortal(
+      <div className="appointment-details-modal" onClick={() => setAppointmentDetailsModalOpen(false)}>
+        <div className="appointment-details-modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="appointment-details-modal-header">
+            <h3>{t('avocatDashboard.appointmentDetails')}</h3>
+            <button className="close-btn" onClick={() => setAppointmentDetailsModalOpen(false)}>×</button>
+          </div>
+          
+          <div className="appointment-details-modal-body">
+            <div className="appointment-details-section">
+              <h4>{t('avocatDashboard.clientInformation')}</h4>
+              <div className="lawyer-info-card">
+                <div className="lawyer-avatar">
+                  {selectedAppointmentDetails.clientId?.avatarUrl ? (
+                    <img src={selectedAppointmentDetails.clientId.avatarUrl} alt="Client" />
+                  ) : (
+                    <span className="avatar-placeholder">
+                      {(selectedAppointmentDetails.clientId?.fullName || selectedAppointmentDetails.clientNom || 'C').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="lawyer-details">
+                  <h5>{selectedAppointmentDetails.clientId?.fullName || selectedAppointmentDetails.clientId?.nom || selectedAppointmentDetails.clientInfo?.nom || selectedAppointmentDetails.clientNom || t('avocatDashboard.client')}</h5>
+                  <p>{selectedAppointmentDetails.clientId?.specialization || 'Client'}</p>
+                  <p>{selectedAppointmentDetails.clientId?.email || selectedAppointmentDetails.clientInfo?.email || selectedAppointmentDetails.clientEmail || t('avocatDashboard.noEmail')}</p>
+                  {selectedAppointmentDetails.clientId?.phone && (
+                    <p>{selectedAppointmentDetails.clientId.phone}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="appointment-details-section">
+              <h4>{t('avocatDashboard.appointmentInformation')}</h4>
+              <div className="appointment-info-grid">
+                <div className="info-item">
+                  <span className="info-label">{t('avocatDashboard.date')}:</span>
+                  <span className="info-value">
+                    {selectedAppointmentDetails.date ? 
+                      new Date(selectedAppointmentDetails.date).toLocaleDateString('en-US', { 
+                        weekday: 'long', 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                      }) : 'Date not available'
+                    }
+                  </span>
+                </div>
+                <div className="info-item">
+                  <span className="info-label">{t('avocatDashboard.time')}:</span>
+                  <span className="info-value">{selectedAppointmentDetails.heure || 'Time not available'}</span>
+                </div>
+                <div className="info-item">
+                  <span className="info-label">{t('avocatDashboard.status')}:</span>
+                  <span className="info-value status-value" style={{ color: (() => {
+                    switch (selectedAppointmentDetails.statut) {
+                      case 'confirmé': return '#10b981';
+                      case 'en_attente': return '#f59e0b';
+                      case 'payé': return '#CFAE70';
+                      case 'refusé': return '#ef4444';
+                      default: return '#6b7280';
+                    }
+                  })() }}>
+                    {(() => {
+                      switch (selectedAppointmentDetails.statut) {
+                        case 'confirmé': return t('avocatDashboard.statusConfirmed');
+                        case 'en_attente': return t('avocatDashboard.statusWaiting');
+                        case 'payé': return t('avocatDashboard.statusPaid');
+                        case 'refusé': return t('avocatDashboard.statusRejected');
+                        default: return selectedAppointmentDetails.statut;
+                      }
+                    })()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {selectedAppointmentDetails.message && (
+              <div className="appointment-details-section">
+                <h4>{t('avocatDashboard.clientMessage')}</h4>
+                <div className="message-content">
+                  <p>{selectedAppointmentDetails.message}</p>
+                </div>
+              </div>
+            )}
+
+            {selectedAppointmentDetails.note && (
+              <div className="appointment-details-section">
+                <h4>{t('avocatDashboard.yourNotes')}</h4>
+                <div className="note-content">
+                  <p>{selectedAppointmentDetails.note}</p>
+                </div>
+              </div>
+            )}
+
+            {selectedAppointmentDetails.caseFiles && selectedAppointmentDetails.caseFiles.length > 0 && (
+              <div className="appointment-details-section">
+                <h4>{t('avocatDashboard.clientFiles')}</h4>
+                <div className="documents-list">
+                  {selectedAppointmentDetails.caseFiles.map((doc, index) => (
+                    <FileViewer 
+                      key={index}
+                      file={doc.url || doc}
+                      fileName={doc.filename || `Document ${index + 1}`}
+                      showPreview={true}
+                      className="appointment-document"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedAppointmentDetails.lawyerFiles && selectedAppointmentDetails.lawyerFiles.length > 0 && (
+              <div className="appointment-details-section">
+                <h4>{t('avocatDashboard.yourFiles')}</h4>
+                <div className="documents-list">
+                  {selectedAppointmentDetails.lawyerFiles.map((doc, index) => (
+                    <FileViewer 
+                      key={index}
+                      file={doc.url || doc}
+                      fileName={doc.name || `Legal Document ${index + 1}`}
+                      showPreview={true}
+                      className="appointment-document"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Payment Information */}
+            {selectedAppointmentDetails.paymentStatus && (
+              <div className="appointment-details-section">
+                <h4>{t('avocatDashboard.paymentInfo')}</h4>
+                <div className="appointment-info-grid">
+                  <div className="info-item">
+                    <span className="info-label">{t('avocatDashboard.paymentStatus.status')}:</span>
+                    <span className="info-value">
+                      {t(`avocatDashboard.paymentStatus.${selectedAppointmentDetails.paymentStatus}`)}
+                    </span>
+                  </div>
+                  {selectedAppointmentDetails.paymentMethod && (
+                    <div className="info-item">
+                      <span className="info-label">{t('avocatDashboard.method')}:</span>
+                      <span className="info-value">
+                        {t(`avocatDashboard.paymentMethod.${selectedAppointmentDetails.paymentMethod}`)}
+                      </span>
+                    </div>
+                  )}
+                  {selectedAppointmentDetails.paymentDate && (
+                    <div className="info-item">
+                      <span className="info-label">{t('avocatDashboard.confirmedOn')}:</span>
+                      <span className="info-value">
+                        {new Date(selectedAppointmentDetails.paymentDate).toLocaleDateString()}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="appointment-details-modal-footer">
+            {selectedAppointmentDetails.statut === 'en_attente' && (
+              <>
+                <button 
+                  className="pay-now-btn-modal"
+                  onClick={() => {
+                    setAppointmentDetailsModalOpen(false);
+                    handleApproveAppointment(selectedAppointmentDetails._id);
+                  }}
+                >
+                  {t('avocatDashboard.approve')}
+                </button>
+                <button 
+                  className="cancel-btn-modal"
+                  onClick={() => {
+                    setAppointmentDetailsModalOpen(false);
+                    handleRejectAppointment(selectedAppointmentDetails._id);
+                  }}
+                >
+                  {t('avocatDashboard.reject')}
+                </button>
+              </>
+            )}
+
+            {selectedAppointmentDetails.statut === 'payé' && (
+              <>
+                <button 
+                  className="pay-now-btn-modal"
+                  onClick={() => {
+                    setAppointmentDetailsModalOpen(false);
+                    handleApproveAppointment(selectedAppointmentDetails._id);
+                  }}
+                >
+                  {t('avocatDashboard.confirmAppointment')}
+                </button>
+                <button 
+                  className="cancel-btn-modal"
+                  onClick={() => {
+                    setAppointmentDetailsModalOpen(false);
+                    handleRejectAppointment(selectedAppointmentDetails._id);
+                  }}
+                >
+                  {t('avocatDashboard.reject')}
+                </button>
+              </>
+            )}
+
+            {selectedAppointmentDetails.statut === 'confirmé' && (
+              <button 
+                className="reschedule-btn-modal"
+                onClick={() => {
+                  setAppointmentDetailsModalOpen(false);
+                  handleMarkAsPaid(selectedAppointmentDetails._id);
+                }}
+              >
+                {t('avocatDashboard.markAsPaid')}
+              </button>
+            )}
+
+            {(selectedAppointmentDetails.statut === 'confirmé' || selectedAppointmentDetails.statut === 'en_attente' || selectedAppointmentDetails.statut === 'payé') && (
+              <>
+                <button 
+                  className="reschedule-btn-modal"
+                  onClick={() => {
+                    setAppointmentDetailsModalOpen(false);
+                    handleRescheduleAppointment(selectedAppointmentDetails._id);
+                  }}
+                >
+                  {t('avocatDashboard.reschedule')}
+                </button>
+                <button 
+                  className="cancel-btn-modal"
+                  onClick={() => {
+                    setAppointmentDetailsModalOpen(false);
+                    handleCancelAppointment(selectedAppointmentDetails._id);
+                  }}
+                >
+                  {t('avocatDashboard.cancel')}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>,
+      document.body
+    )}
+    </>
   );
 };
 

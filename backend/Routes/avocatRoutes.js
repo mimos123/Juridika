@@ -25,6 +25,26 @@ router.get('/dashboard', requireAuth, requireAvocat, (req, res) => {
     });
 });
 
+// Get current user info (to refresh verification status)
+router.get('/me', requireAuth, requireAvocat, async (req, res) => {
+    try {
+        const Avocat = require('../Model/Avocat');
+        const avocat = await Avocat.findById(req.user._id).select('-password');
+        
+        if (!avocat) {
+            return res.status(404).json({ error: 'Avocat not found' });
+        }
+
+        res.json({
+            success: true,
+            user: avocat
+        });
+    } catch (error) {
+        console.error('Error fetching avocat profile:', error);
+        res.status(500).json({ error: 'Failed to fetch profile' });
+    }
+});
+
 // njib avocat profile (verified avocats barkha)
 router.get('/profile', requireAuth, requireAvocat, async (req, res) => {
     try {

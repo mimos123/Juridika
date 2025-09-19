@@ -22,16 +22,19 @@ async function generateSlots(avocatId, day) {
 
   // Find all working periods for the specific day (supports multiple shifts per day)
   const workingPeriods = avocat.workingHours.filter(
-    wh => wh.day.toLowerCase() === day.toLowerCase()
+    wh => wh.day.toLowerCase() === day.toLowerCase() && wh.isOpen !== false
   );
   
-  if (workingPeriods.length === 0) return [];
+  if (workingPeriods.length === 0) {
+    console.log(`❌ No working hours found for ${day} (day is closed or not configured)`);
+    return [];
+  }
 
   const slots = [];
   
   console.log(`🕐 Generating slots for ${day}:`, {
     avocatId,
-    workingPeriods: workingPeriods.map(wp => `${wp.start} - ${wp.end}`)
+    workingPeriods: workingPeriods.map(wp => `${wp.start} - ${wp.end} (isOpen: ${wp.isOpen})`)
   });
   
   // Generate slots for each working period
@@ -39,7 +42,7 @@ async function generateSlots(avocatId, day) {
     const startMinutes = timeToMinutes(workingPeriod.start);
     const endMinutes = timeToMinutes(workingPeriod.end);
     
-    console.log(`� Period ${periodIndex + 1}: ${workingPeriod.start} - ${workingPeriod.end} (${startMinutes}-${endMinutes} minutes)`);
+    console.log(`📅 Period ${periodIndex + 1}: ${workingPeriod.start} - ${workingPeriod.end} (${startMinutes}-${endMinutes} minutes)`);
     
     // Generate 30-minute slots for this period
     // Fixed: Include slots that END exactly at the working end time
@@ -309,7 +312,7 @@ exports.getClientRendezVous = async (req, res) => {
 exports.updateRendezVous = async (req, res) => {
   try {
     const { id } = req.params;
-  const { date, heure, type, statut, services, caseFiles } = req.body;
+  const { date, heure, type, statut, services, caseFiles, notes } = req.body;
 
     if (!id) return res.status(400).json({ message: 'Appointment id is required' });
 
@@ -351,7 +354,7 @@ exports.updateRendezVous = async (req, res) => {
 
     // Check for conflicts: another appointment for same avocat at same date/time (exclude current id)
     const conflict = await RendezVous.findOne({
-      _id: { $ne: mongoose.Types.ObjectId(id) },
+      _id: { $ne: new mongoose.Types.ObjectId(id) },
       avocatId: rendezvous.avocatId,
       date: { $gte: startOfDay, $lte: endOfDay },
       heure: heure || rendezvous.heure,
@@ -367,6 +370,7 @@ exports.updateRendezVous = async (req, res) => {
     if (heure) rendezvous.heure = heure;
     if (type) rendezvous.type = type;
     if (statut) rendezvous.statut = statut;
+    if (notes !== undefined) rendezvous.notes = notes;
     // Update services and caseFiles when provided
     if (services && Array.isArray(services)) {
       rendezvous.services = services.map(s => ({

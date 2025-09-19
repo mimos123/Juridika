@@ -14,6 +14,8 @@ const requireAuth = async (req, res, next) => {
 
     const token = authorization.split(' ')[1];
     console.log('Token extracted:', token ? 'Yes' : 'No');
+    console.log('Raw token:', token);
+    console.log('Token length:', token ? token.length : 0);
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);

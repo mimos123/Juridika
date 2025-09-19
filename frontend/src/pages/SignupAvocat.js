@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useValidation } from '../hooks/useValidation';
 import Loader from '../components/Loader';
@@ -145,9 +145,13 @@ const SignupAvocat = () => {
                 console.log('[Validation] Email validation failed');
                 isValid = false;
             }
-            if (!validateField('phone', formData.phone, { required: false, type: 'phone', minLength: 8, maxLength: 8 })) {
-                console.log('[Validation] Phone validation failed');
-                isValid = true; // Phone is optional
+            // Validate phone with +216 prefix if phone is provided
+            if (formData.phone && formData.phone.trim()) {
+                const fullPhoneNumber = `+216${formData.phone}`;
+                if (!validateField('phone', fullPhoneNumber, { required: false, type: 'phone' })) {
+                    console.log('[Validation] Phone validation failed');
+                    isValid = false;
+                }
             }
             if (!validateField('ville', formData.ville, { required: true, type: 'text' })) {
                 console.log('[Validation] City validation failed');
@@ -290,7 +294,7 @@ const SignupAvocat = () => {
         // Remove all non-digits
         value = value.replace(/\D/g, '');
         
-        // Limit to 8 digits
+        // Limit to exactly 8 digits
         if (value.length > 8) {
             value = value.slice(0, 8);
         }
@@ -477,8 +481,9 @@ const SignupAvocat = () => {
                         />
                         <div className="field-error">{errors.diplome || ''}</div>
                         
-                        <div className="input-label" style={{color: '#1b263b', fontWeight: 'bold', marginBottom: '8px', display: 'block'}}>
-                            {t('signupSelect.uploadVerificationDocument', { defaultValue: 'رفع وثيقة التحقق (PDF/JPG/PNG) *' })}
+
+                        <div className="input-label">
+                            {t('signupSelect.uploadVerificationDocument')} *
                         </div>
                         <div 
                             className={`file-upload-container drag-drop-area ${isDragOver ? 'drag-over' : ''} ${errors.documentsVerif ? 'error' : ''}`}
@@ -589,7 +594,8 @@ const SignupAvocat = () => {
             form.append('email', formData.email);
             form.append('password', formData.password);
             form.append('fullName', formData.fullName);
-            form.append('phone', `${formData.phone}`);
+            // Construct full phone number with +216 prefix for backend
+            form.append('phone', `+216${formData.phone}`);
             form.append('ville', formData.ville);
             form.append('district', formData.district);
             form.append('specialites', formData.specialites);
@@ -688,11 +694,7 @@ const SignupAvocat = () => {
                                 </button>
                             </div>
 
-                            <div className="auth-links">
-                                <Link to="/" className="auth-link">
-                                    {t('signupSelect.backToHome')}
-                                </Link>
-                            </div>
+                        
                             
                             <div className="terms">
                                 <span>{t('signupSelect.termsAndPrivacy')}</span>

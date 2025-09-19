@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import AnimatedErrorBanner from '../components/AnimatedErrorBanner';
 import { IoLocationSharp, IoMail, IoCall } from 'react-icons/io5';
 import { GiGraduateCap } from 'react-icons/gi';
-import mapToKey from '../utils/i18nMapping';
+import { mapToKey } from '../utils/i18nMapping';
 
 const LawyerProfile = () => {
     const { id } = useParams();
@@ -26,16 +26,9 @@ const LawyerProfile = () => {
                 setLoading(true);
                 setError(null); // Clear previous errors
                 
-                // Get the API base URL - works for both local development and mobile testing
+                // Get the API base URL
                 const getApiUrl = () => {
-                    // If running on mobile device testing, use your computer's IP
-                    // Replace 'localhost' with your computer's IP address for mobile testing
-                    const baseUrl = process.env.NODE_ENV === 'development' 
-                        ? (window.location.hostname === 'localhost' 
-                            ? 'http://localhost:4000' 
-                            : `http://${window.location.hostname}:4000`)
-                        : 'http://localhost:4000';
-                    return baseUrl;
+                    return 'http://localhost:4000';
                 };
 
                 const response = await fetch(`${getApiUrl()}/api/auth/avocats/${id}`, {
@@ -464,6 +457,7 @@ const LawyerProfile = () => {
                 onClose={() => setBookingOpen(false)}
             />
             <style>{`
+                * { box-sizing: border-box; }
                 :root { 
                   --navy:#1B263B; 
                   --charcoal:#2D2D2D; 
@@ -479,14 +473,17 @@ const LawyerProfile = () => {
                 .lawyer-profile { 
                   min-height:100vh; 
                   background:var(--light); 
-                  font-family:'Inter','Merriweather',sans-serif; 
-                  color:var(--charcoal); 
+                  font-family: var(--font-sans); 
+                  color:var(--charcoal);
+                  width: 100%;
+                  overflow-x: hidden;
                 }
                 
                 .container { 
                   max-width:1200px; 
                   margin:0 auto; 
-                  padding:0 20px; 
+                  padding:0 20px;
+                  width: 100%;
                 }
 
                 /* Loading and Error States */
@@ -563,7 +560,9 @@ const LawyerProfile = () => {
                 .breadcrumb { 
                   background: rgba(255,255,255,0.95); 
                   padding:12px 0; 
-                  border-bottom:2px solid var(--gold); 
+                  border-bottom:2px solid var(--gold);
+                  width: 100%;
+                  overflow-x: hidden;
                 }
                 
                 .breadcrumb-link { 
@@ -571,6 +570,8 @@ const LawyerProfile = () => {
                   font-weight:700; 
                   cursor:pointer;
                   transition: var(--transition);
+                  word-wrap: break-word;
+                  overflow-wrap: break-word;
                 }
                 
                 .breadcrumb-link:hover { 
@@ -585,6 +586,8 @@ const LawyerProfile = () => {
                 .breadcrumb-current {
                   color: var(--charcoal);
                   font-weight: 600;
+                  word-wrap: break-word;
+                  overflow-wrap: break-word;
                 }
 
                 /* Profile Header */
@@ -593,20 +596,25 @@ const LawyerProfile = () => {
                   background:var(--white); 
                   padding:36px 0; 
                   border-bottom:2px solid var(--gold); 
-                  box-shadow:0 6px 30px var(--shadow-light); 
+                  box-shadow:0 6px 30px var(--shadow-light);
+                  overflow-x: hidden;
                 }
                 
                 .header-content { 
                   display:flex; 
                   gap:30px; 
-                  align-items:center; 
+                  align-items:center;
+                  width: 100%;
+                  max-width: 100%;
                 }
                 
                 .lawyer-main-info { 
                   display:flex; 
                   gap:28px; 
                   align-items:center; 
-                  width:100%; 
+                  width:100%;
+                  min-width: 0;
+                  flex-wrap: wrap;
                 }
 
                 .lawyer-avatar-large { 
@@ -663,8 +671,11 @@ const LawyerProfile = () => {
                   font-weight:800; 
                   color:var(--navy); 
                   margin:0 0 8px 0; 
-                  font-family:'Merriweather',serif;
+                  font-family: var(--font-serif);
                   line-height: 1.2;
+                  word-wrap: break-word;
+                  overflow-wrap: break-word;
+                  max-width: 100%;
                 }
                 
                 .lawyer-specialty-large { 
@@ -672,6 +683,8 @@ const LawyerProfile = () => {
                   font-weight:700; 
                   margin:6px 0; 
                   font-size: 1.1rem;
+                  word-wrap: break-word;
+                  overflow-wrap: break-word;
                 }
                 
                 .lawyer-location-large { 
@@ -679,6 +692,8 @@ const LawyerProfile = () => {
                   font-weight:600;
                   display: flex;
                   align-items: center;
+                  word-wrap: break-word;
+                  overflow-wrap: break-word;
                   gap: 6px;
                   margin: 8px 0;
                 }
@@ -701,24 +716,30 @@ const LawyerProfile = () => {
 
                 /* Main Content Grid */
                 .main-content { 
-                  padding:36px 0; 
+                  padding:36px 0;
+                  width: 100%;
                 }
                 
                 .content-grid { 
                   display:grid; 
                   grid-template-columns:2fr 1fr; 
-                  gap:36px; 
+                  gap:36px;
+                  width: 100%;
+                  max-width: 100%;
                 }
 
                 .main-info {
                   display: flex;
                   flex-direction: column;
                   gap: 24px;
+                  min-width: 0;
+                  overflow-wrap: break-word;
                 }
 
                 .sidebar-info {
                   display: flex;
                   flex-direction: column;
+                  min-width: 0;
                   gap: 20px;
                 }
 
@@ -742,7 +763,7 @@ const LawyerProfile = () => {
                   margin:0 0 18px; 
                   padding-bottom:12px; 
                   border-bottom:2px solid var(--gold);
-                  font-family: 'Merriweather', serif;
+                  font-family: var(--font-serif);
                 }
 
                 .info-section h3 {
@@ -768,6 +789,8 @@ const LawyerProfile = () => {
                   border-radius:10px; 
                   border:1px solid var(--gold);
                   transition: var(--transition);
+                  min-width: 0;
+                  overflow-wrap: break-word;
                 }
 
                 .contact-item:hover {
@@ -1037,6 +1060,7 @@ const LawyerProfile = () => {
                 @media (max-width: 1024px) {
                   .container {
                     padding: 0 16px;
+                    max-width: calc(100vw - 32px);
                   }
 
                   .lawyer-name-large {
@@ -1045,6 +1069,7 @@ const LawyerProfile = () => {
 
                   .content-grid {
                     gap: 24px;
+                    max-width: 100%;
                   }
 
                   .lawyer-avatar-large {
@@ -1064,29 +1089,36 @@ const LawyerProfile = () => {
                 @media (max-width: 768px) {
                   .container {
                     padding: 0 12px;
+                    max-width: calc(100vw - 24px);
                   }
 
                   /* Single column layout */
                   .content-grid { 
                     grid-template-columns: 1fr;
                     gap: 20px;
+                    max-width: 100%;
                   }
 
                   /* Header adjustments */
                   .profile-header {
                     padding: 24px 0;
+                    overflow-x: hidden;
                   }
 
                   .header-content { 
                     flex-direction: column; 
                     text-align: center; 
-                    gap: 20px; 
+                    gap: 20px;
+                    width: 100%;
+                    max-width: 100%;
                   }
 
                   .lawyer-main-info {
                     flex-direction: column;
                     text-align: center;
                     gap: 16px;
+                    width: 100%;
+                    max-width: 100%;
                   }
 
                   .lawyer-name-large { 
@@ -1177,6 +1209,7 @@ const LawyerProfile = () => {
                 @media (max-width: 480px) {
                   .container {
                     padding: 0 8px;
+                    max-width: calc(100vw - 16px);
                   }
 
                   .main-content {
@@ -1252,6 +1285,7 @@ const LawyerProfile = () => {
                 @media (max-width: 375px) {
                   .container {
                     padding: 0 6px;
+                    max-width: calc(100vw - 12px);
                   }
 
                   .lawyer-avatar-large {

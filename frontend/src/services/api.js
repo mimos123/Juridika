@@ -91,6 +91,9 @@ export const authAPI = {
   // Change password
   changePassword: (passwordData) => api.put('/api/auth/change-password', passwordData),
 
+  // Get lawyer working hours
+  getLawyerWorkingHours: (lawyerId) => api.get(`/api/auth/working-hours/${lawyerId}`),
+
   // Update lawyer working hours
   updateLawyerWorkingHours: (lawyerId, workingHours) => api.put(`/api/auth/working-hours/${lawyerId}`, { workingHours }),
 
@@ -168,6 +171,57 @@ export const rendezVousAPI = {
   markAsPaid: (id, paymentData) =>
     api.patch(`/api/rendezvous/mark-paid/${id}`, paymentData),
 };
+
+// User profile API
+export const userAPI = {
+  // Refresh current user data (for lawyers to check verification status)
+  refreshUserData: async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const userType = user.userType || user.role || 'unknown';
+      
+      console.log('Refreshing user data for:', userType);
+      console.log('Current user in localStorage:', user);
+      console.log('User keys:', Object.keys(user));
+      
+      let response;
+      
+      // Check if this is a lawyer (avocat)
+      if (userType === 'avocat' || user.specialites || user.diplome || user.verified !== undefined) {
+        console.log('Detected as lawyer, calling /api/avocat/me...');
+        response = await api.get('/api/avocat/me');
+        console.log('Response from /api/avocat/me:', response.data);
+      } else if (userType === 'client' || userType === 'admin') {
+        console.log('Detected as client/admin, calling /api/client/me...');
+        response = await api.get('/api/client/me'); // We'll add this endpoint if needed
+      } else {
+        console.error('Cannot determine user type. User object:', user);
+        throw new Error(`Unknown user type: ${userType}. Available keys: ${Object.keys(user).join(', ')}`);
+      }
+      
+      if (response.data.success) {
+        // Update user data in localStorage
+        const updatedUser = {
+          ...user,
+          ...response.data.user,
+          userType: userType === 'unknown' ? 'avocat' : userType // Default to avocat for lawyers
+        };
+        
+        console.log('Updated user data:', updatedUser);
+        console.log('Verification status changed from', user.verified, 'to', updatedUser.verified);
+        
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        return updatedUser;
+      }
+      
+      return user;
+    } catch (error) {
+      console.error('Error refreshing user data:', error);
+      return JSON.parse(localStorage.getItem('user') || '{}');
+    }
+  }
+};
+
 // Case management API
 export const caseAPI = {
   createCase: (formData) => {

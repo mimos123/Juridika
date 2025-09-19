@@ -112,6 +112,124 @@ router.patch('/profile-temp', async (req, res) => {
 // Change password route
 router.put('/change-password', requireAuth, changePassword);
 
+// Working hours routes
+router.get('/working-hours/:lawyerId', requireAuth, async (req, res) => {
+    try {
+        const Avocat = require('../Model/Avocat');
+        const { lawyerId } = req.params;
+        
+        // Check if user is requesting their own data or is admin
+        if (req.user._id.toString() !== lawyerId && req.user.role !== 'admin') {
+            return res.status(403).json({ error: 'Access denied' });
+        }
+        
+        const avocat = await Avocat.findById(lawyerId).select('workingHours');
+        
+        if (!avocat) {
+            return res.status(404).json({ error: 'Lawyer not found' });
+        }
+        
+        // Convert array format to object format for frontend
+        const convertArrayToObject = (workingHoursArray) => {
+            const obj = {};
+            const daysMapping = {
+                'Monday': 'monday',
+                'Tuesday': 'tuesday', 
+                'Wednesday': 'wednesday',
+                'Thursday': 'thursday',
+                'Friday': 'friday',
+                'Saturday': 'saturday',
+                'Sunday': 'sunday'
+            };
+            
+            workingHoursArray.forEach(item => {
+                const dayKey = daysMapping[item.day] || item.day.toLowerCase();
+                obj[dayKey] = {
+                    start: item.start,
+                    end: item.end,
+                    isOpen: item.isOpen !== undefined ? item.isOpen : true
+                };
+            });
+            
+            return obj;
+        };
+        
+        // Default working hours if none exist
+        const defaultWorkingHours = {
+            monday: { start: '09:00', end: '17:00', isOpen: true },
+            tuesday: { start: '09:00', end: '17:00', isOpen: true },
+            wednesday: { start: '09:00', end: '17:00', isOpen: true },
+            thursday: { start: '09:00', end: '17:00', isOpen: true },
+            friday: { start: '09:00', end: '17:00', isOpen: true },
+            saturday: { start: '09:00', end: '13:00', isOpen: false },
+            sunday: { start: '09:00', end: '17:00', isOpen: false }
+        };
+        
+        let workingHours = defaultWorkingHours;
+        if (avocat.workingHours && avocat.workingHours.length > 0) {
+            workingHours = convertArrayToObject(avocat.workingHours);
+        }
+        
+        res.json({ workingHours });
+    } catch (error) {
+        console.error('Error fetching working hours:', error);
+        res.status(500).json({ error: 'Failed to fetch working hours' });
+    }
+});
+
+router.put('/working-hours/:lawyerId', requireAuth, async (req, res) => {
+    try {
+        const Avocat = require('../Model/Avocat');
+        const { lawyerId } = req.params;
+        const { workingHours } = req.body;
+        
+        // Check if user is updating their own data or is admin
+        if (req.user._id.toString() !== lawyerId && req.user.role !== 'admin') {
+            return res.status(403).json({ error: 'Access denied' });
+        }
+        
+        // Convert object format to array format for database
+        const convertObjectToArray = (workingHoursObj) => {
+            const daysMapping = {
+                'monday': 'Monday',
+                'tuesday': 'Tuesday',
+                'wednesday': 'Wednesday', 
+                'thursday': 'Thursday',
+                'friday': 'Friday',
+                'saturday': 'Saturday',
+                'sunday': 'Sunday'
+            };
+            
+            return Object.keys(workingHoursObj).map(dayKey => ({
+                day: daysMapping[dayKey] || dayKey,
+                start: workingHoursObj[dayKey].start,
+                end: workingHoursObj[dayKey].end,
+                isOpen: workingHoursObj[dayKey].isOpen !== undefined ? workingHoursObj[dayKey].isOpen : true
+            }));
+        };
+        
+        const workingHoursArray = convertObjectToArray(workingHours);
+        
+        const updatedAvocat = await Avocat.findByIdAndUpdate(
+            lawyerId,
+            { workingHours: workingHoursArray },
+            { new: true }
+        ).select('workingHours');
+        
+        if (!updatedAvocat) {
+            return res.status(404).json({ error: 'Lawyer not found' });
+        }
+        
+        res.json({
+            message: 'Working hours updated successfully',
+            workingHours: updatedAvocat.workingHours
+        });
+    } catch (error) {
+        console.error('Error updating working hours:', error);
+        res.status(500).json({ error: 'Failed to update working hours' });
+    }
+});
+
 // Public route to get all verified avocats
 router.get('/avocats', async (req, res) => {
     try {

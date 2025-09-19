@@ -11,8 +11,9 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --max-width: 1200px;
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --font-serif: 'Merriweather', Georgia, 'Times New Roman', serif;
+  --font-arabic: 'Tajawal', 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
 }
 
 /* Global base */
@@ -22,11 +23,68 @@ html, body, #root {
 body{
   margin: 0;
   font-family: var(--font-sans);
+  font-size: 25px;
   color: var(--primary-charcoal);
   background: var(--neutral-light);
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
   line-height: 1.5;
+}
+
+/* Arabic Language Support with Tajawal */
+html[lang="ar"], 
+html[dir="rtl"],
+html.lang-ar {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] body,
+html[dir="rtl"] body,
+html.lang-ar body {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] h4,
+html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] h4,
+html.lang-ar h1, html.lang-ar h2, html.lang-ar h3, html.lang-ar h4 {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] p, html[lang="ar"] label, html[lang="ar"] .body-text,
+html[dir="rtl"] p, html[dir="rtl"] label, html[dir="rtl"] .body-text,
+html.lang-ar p, html.lang-ar label, html.lang-ar .body-text {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] .btn, html[lang="ar"] button,
+html[dir="rtl"] .btn, html[dir="rtl"] button,
+html.lang-ar .btn, html.lang-ar button {
+  font-family: var(--font-arabic);
+}
+
+/* Additional Arabic font coverage for all UI elements */
+html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea,
+html[dir="rtl"] input, html[dir="rtl"] select, html[dir="rtl"] textarea,
+html.lang-ar input, html.lang-ar select, html.lang-ar textarea {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] div, html[lang="ar"] span, html[lang="ar"] a,
+html[dir="rtl"] div, html[dir="rtl"] span, html[dir="rtl"] a,
+html.lang-ar div, html.lang-ar span, html.lang-ar a {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] .card, html[lang="ar"] .panel, html[lang="ar"] .modal,
+html[dir="rtl"] .card, html[dir="rtl"] .panel, html[dir="rtl"] .modal,
+html.lang-ar .card, html.lang-ar .panel, html.lang-ar .modal {
+  font-family: var(--font-arabic);
+}
+
+html[lang="ar"] nav, html[lang="ar"] footer, html[lang="ar"] header,
+html[dir="rtl"] nav, html[dir="rtl"] footer, html[dir="rtl"] header,
+html.lang-ar nav, html.lang-ar footer, html.lang-ar header {
+  font-family: var(--font-arabic);
 }
 
 /* Typography */

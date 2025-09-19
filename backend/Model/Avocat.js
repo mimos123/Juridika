@@ -59,9 +59,10 @@ const avocatSchema = new Schema({
     },
 
     workingHours: [{
-        day: { type: String, required: true }, // e.g., 'Monday'
-        start: { type: String, required: true }, // e.g., '09:00'
-        end: { type: String, required: true } // e.g., '17:00'
+        day: { type: String, required: true }, // e.g., 'Monday', 'Tuesday'
+        start: { type: String, required: true }, // e.g., '08:30'
+        end: { type: String, required: true }, // e.g., '16:30'
+        isOpen: { type: Boolean, default: true }
     }],
 
     documentsVerif:{
@@ -93,13 +94,15 @@ avocatSchema.statics.signup = async function(
         throw Error('Email already exists');
     }
     
-    // Default working hours: 8 AM to 5 PM, Monday to Friday
+    // Default working hours: 9 AM to 5 PM, Monday to Friday
     const defaultWorkingHours = [
-        { day: 'Monday', start: '08:00', end: '17:00' },
-        { day: 'Tuesday', start: '08:00', end: '17:00' },
-        { day: 'Wednesday', start: '08:00', end: '17:00' },
-        { day: 'Thursday', start: '08:00', end: '17:00' },
-        { day: 'Friday', start: '08:00', end: '17:00' }
+        { day: 'Monday', start: '09:00', end: '17:00', isOpen: true },
+        { day: 'Tuesday', start: '09:00', end: '17:00', isOpen: true },
+        { day: 'Wednesday', start: '09:00', end: '17:00', isOpen: true },
+        { day: 'Thursday', start: '09:00', end: '17:00', isOpen: true },
+        { day: 'Friday', start: '09:00', end: '17:00', isOpen: true },
+        { day: 'Saturday', start: '09:00', end: '13:00', isOpen: false },
+        { day: 'Sunday', start: '09:00', end: '17:00', isOpen: false }
     ];
    
     const salt = await bcrypt.genSalt(10);

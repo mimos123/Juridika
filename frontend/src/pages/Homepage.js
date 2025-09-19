@@ -162,56 +162,61 @@ const Homepage = () => {
       <Footer />
 
   <style>{`
+        * { box-sizing: border-box; }
         :root{ --bg:#f7fafc; --navy:#0f1724; --accent:#0ea5e9; --card:#ffffff }
-        .new-hero{ background: linear-gradient(180deg, #0b1220 0%, #0f1724 60%); color: white; padding:64px 20px; }
-        .hero-inner{ max-width:1200px; margin:0 auto; display:flex; gap:32px; align-items:center; }
-        .hero-left{ flex:1 }
-        .hero-left h1{ font-size:2.6rem; margin:0 0 12px; font-weight:800 }
+        .homepage { width: 100%; overflow-x: hidden; }
+        .new-hero{ background: linear-gradient(180deg, #0b1220 0%, #0f1724 60%); color: white; padding:64px 20px; width: 100%; }
+        .hero-inner{ max-width:1200px; margin:0 auto; display:flex; gap:32px; align-items:center; width: 100%; }
+        .hero-left{ flex:1; min-width: 0; }
+        .hero-left h1{ font-size:2.6rem; margin:0 0 12px; font-weight:800; word-wrap: break-word; }
         .lead{ color:rgba(255,255,255,0.85); margin:0 0 20px }
-        .compact-search{ display:flex; gap:10px; align-items:center; margin-bottom:14px }
-        .compact-input{ flex:1; padding:12px 14px; border-radius:10px; border:none }
-        .compact-select{ width:180px; padding:12px 14px; border-radius:10px; border:none }
-        .primary-cta{ background:var(--accent); color:#06202b; padding:12px 18px; border-radius:10px; border:none; font-weight:700 }
-        .hero-actions{ display:flex; gap:10px }
+        .compact-search{ display:flex; gap:10px; align-items:center; margin-bottom:14px; width: 100%; flex-wrap: wrap; }
+        .compact-input{ flex:1; padding:12px 14px; border-radius:10px; border:none; min-width: 0; max-width: 100%; }
+        .compact-select{ width:180px; padding:12px 14px; border-radius:10px; border:none; max-width: 100%; }
+        .primary-cta{ background:var(--accent); color:#06202b; padding:12px 18px; border-radius:10px; border:none; font-weight:700; white-space: nowrap; }
+        .hero-actions{ display:flex; gap:10px; flex-wrap: wrap; }
         .ghost{ background:transparent; border:1px solid rgba(255,255,255,0.14); color:rgba(255,255,255,0.9); padding:8px 12px; border-radius:8px }
-        .hero-right img{ max-width:420px; border-radius:12px; box-shadow:0 24px 60px rgba(2,6,23,0.6) }
+        .hero-right{ flex: 0 0 auto; }
+        .hero-right img{ max-width:420px; width: 100%; height: auto; border-radius:12px; }
 
-        .highlights{ padding:48px 20px; background:var(--bg) }
-        .grid{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px }
-        .card{ background:var(--card); padding:20px; border-radius:12px; box-shadow:0 6px 24px rgba(2,6,23,0.06); text-align:left }
-        .card h3{ margin:0 0 8px }
+        .highlights{ padding:48px 20px; background:var(--bg); width: 100%; }
+        .grid{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px; width: 100%; }
+        .card{ background:var(--card); padding:20px; border-radius:12px; box-shadow:0 6px 24px rgba(2,6,23,0.06); text-align:left; min-width: 0; }
+        .card h3{ margin:0 0 8px; word-wrap: break-word; }
 
-        .stats-testimonial{ max-width:1100px; margin:36px auto; display:flex; gap:24px; align-items:center; padding:24px }
-        .stats{ display:flex; gap:18px; flex:1 }
-        .stat{ background:var(--card); padding:18px; border-radius:10px; text-align:center; min-width:120px }
+        .stats-testimonial{ max-width:1100px; margin:36px auto; display:flex; gap:24px; align-items:center; padding:24px; width: 100%; }
+        .stats{ display:flex; gap:18px; flex:1; flex-wrap: wrap; }
+        .stat{ background:var(--card); padding:18px; border-radius:10px; text-align:center; min-width:120px; flex: 1; }
         .stat strong{ display:block; font-size:1.4rem }
-        .testimonial{ flex:2; background:linear-gradient(90deg,#fff,#f3f9ff); padding:20px; border-radius:12px }
+        .testimonial{ flex:2; background:linear-gradient(90deg,#fff,#f3f9ff); padding:20px; border-radius:12px; min-width: 0; }
 
         @media (max-width: 1024px) {
           .hero-inner{ gap: 24px; padding: 0 16px; }
           .hero-left h1{ font-size: 2.2rem; }
           .compact-search{ flex-wrap: wrap; gap: 8px; }
-          .compact-input{ min-width: 200px; }
-          .compact-select{ width: 160px; }
+          .compact-input{ min-width: 0; flex: 1 1 200px; }
+          .compact-select{ width: 160px; min-width: 0; flex: 0 0 auto; }
           .grid{ grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
           .stats-testimonial{ padding: 20px; gap: 20px; }
         }
 
         @media (max-width: 768px) {
-          .hero-inner{ flex-direction: column-reverse; text-align: center; gap: 20px; }
+          .hero-inner{ flex-direction: column-reverse; text-align: center; gap: 20px; padding: 0 12px; }
+          .hero-left{ width: 100%; }
           .hero-left h1{ font-size: 1.8rem; line-height: 1.2; }
           .lead{ font-size: 0.95rem; margin: 0 0 16px; }
+          .hero-right{ width: 100%; }
           .hero-right img{ max-width: 280px; width: 100%; height: auto; }
-          .compact-search{ flex-direction: column; width: 100%; }
-          .compact-input, .compact-select{ width: 100%; max-width: none; }
+          .compact-search{ flex-direction: column; width: 100%; gap: 8px; }
+          .compact-input, .compact-select{ width: 100%; max-width: none; flex: none; }
           .compact-select{ display: block; }
-          .hero-actions{ flex-direction: column; gap: 8px; }
+          .hero-actions{ flex-direction: column; gap: 8px; width: 100%; }
           .primary-cta, .ghost{ width: 100%; padding: 12px; text-align: center; }
-          .new-hero{ padding: 40px 16px; }
-          .highlights{ padding: 32px 16px; }
+          .new-hero{ padding: 40px 12px; }
+          .highlights{ padding: 32px 12px; }
           .grid{ grid-template-columns: 1fr; gap: 12px; }
           .card{ padding: 16px; }
-          .stats-testimonial{ flex-direction: column; margin: 24px auto; padding: 16px; }
+          .stats-testimonial{ flex-direction: column; margin: 24px auto; padding: 12px; width: calc(100% - 24px); }
           .stats{ flex-direction: column; gap: 12px; width: 100%; }
           .stat{ min-width: auto; width: 100%; }
           .testimonial{ flex: none; width: 100%; margin-top: 16px; padding: 16px; }

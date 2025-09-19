@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { caseAPI } from '../services/api';
+import FileViewer from './FileViewer';
 
 // Helper: get a created timestamp from common fields (fall back to appointment date)
 function getCreatedTime(obj) {
@@ -69,12 +70,17 @@ export default function CasesManager({ appointments = [], user }){
   // Helper to determine if the current user is a lawyer (avocat).
   // Backend sometimes returns user.userType as 'Avocat' (capitalized) or role as 'avocat'.
   const isLawyer = (u) => {
-    if (!u) return false;
+    if (!u) {
+      return false;
+    }
+    
     const candidates = [u.userType, u.role, u.type];
     for (const v of candidates) {
       if (!v) continue;
       const s = String(v).toLowerCase();
-      if (s.includes('avocat') || s.includes('lawyer')) return true;
+      if (s.includes('avocat') || s.includes('lawyer')) {
+        return true;
+      }
     }
     return false;
   };
@@ -185,9 +191,28 @@ export default function CasesManager({ appointments = [], user }){
           <p className="view-subtitle">{t('casesManager.subtitle')}</p>
         </div>
         <div>
-          {isLawyer(user) && (
-            <button className="edit-btn" onClick={() => setShowCreate(true)}>{t('casesManager.createCase')}</button>
-          )}
+          {/* {isLawyer(user) && ( */}
+            <button 
+              className="edit-btn" 
+              onClick={() => setShowCreate(true)}
+              style={{
+                background: '#CFAE70 !important',
+                color: '#1B263B !important',
+                border: 'none !important',
+                padding: '12px 24px !important',
+                borderRadius: '8px !important',
+                fontWeight: '600 !important',
+                fontSize: '14px !important',
+                cursor: 'pointer !important',
+                display: 'inline-block !important',
+                minWidth: '120px !important',
+                visibility: 'visible !important',
+                opacity: '1 !important'
+              }}
+            >
+              {t('casesManager.createCase')}
+            </button>
+          {/* )} */}
         </div>
       </div>
 
@@ -207,16 +232,27 @@ export default function CasesManager({ appointments = [], user }){
                 {cs.files && cs.files.length>0 && (
                   <div>
                     <strong>Files:</strong>
-                    <ul>
+                    <div className="case-files-grid">
                       {cs.files.map((f,i)=> (
-                        <li key={i} style={{display:'flex', alignItems:'center', gap:8}}>
-              <a href={f} target="_blank" rel="noreferrer">{getFilename(f)}</a>
+                        <div key={i} className="case-file-wrapper">
+                          <FileViewer
+                            file={f}
+                            fileName={getFilename(f)}
+                            showPreview={true}
+                            className="case-file-viewer"
+                          />
                           {isLawyer(user) && (
-                <button className="cancel-btn" style={{padding:'6px 8px'}} onClick={(ev)=>{ ev.stopPropagation(); handleDeleteFile(cs._id, f); }}>{t('casesManager.delete')}</button>
+                            <button 
+                              className="delete-file-btn" 
+                              onClick={(ev)=>{ ev.stopPropagation(); handleDeleteFile(cs._id, f); }}
+                              title={t('casesManager.delete')}
+                            >
+                              ×
+                            </button>
                           )}
-                        </li>
+                        </div>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 )}
               </div>
@@ -287,16 +323,27 @@ export default function CasesManager({ appointments = [], user }){
             <div>
               <h4>Files</h4>
               {activeCase.files && activeCase.files.length===0 && <p>No files</p>}
-              <ul>
+              <div className="case-files-grid">
                 {activeCase.files && activeCase.files.map((f,i)=> (
-                  <li key={i} style={{display:'flex', alignItems:'center', gap:8}}>
-                    <a href={f} target="_blank" rel="noreferrer">{getFilename(f)}</a>
+                  <div key={i} className="case-file-wrapper">
+                    <FileViewer
+                      file={f}
+                      fileName={getFilename(f)}
+                      showPreview={true}
+                      className="case-file-viewer"
+                    />
                     {isLawyer(user) && (
-                      <button className="cancel-btn" onClick={()=> handleDeleteFile(activeCase._id, f)}>Delete</button>
+                      <button 
+                        className="delete-file-btn" 
+                        onClick={()=> handleDeleteFile(activeCase._id, f)}
+                        title="Delete File"
+                      >
+                        ×
+                      </button>
                     )}
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
 
             {isLawyer(user) ? (
@@ -360,6 +407,76 @@ export default function CasesManager({ appointments = [], user }){
           </div>
         </div>
       )}
+      
+      <style jsx>{`
+        .case-files-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 16px;
+          margin-top: 12px;
+        }
+        
+        .case-file-wrapper {
+          position: relative;
+        }
+        
+        .case-file-viewer {
+          margin: 0;
+        }
+        
+        .delete-file-btn {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          background: #dc3545;
+          color: white;
+          border: none;
+          border-radius: 50%;
+          width: 24px;
+          height: 24px;
+          font-size: 16px;
+          line-height: 1;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+          transition: all 0.2s;
+        }
+        
+        .delete-file-btn:hover {
+          background: #c82333;
+          transform: scale(1.1);
+        }
+        
+        .cases-view .edit-btn {
+          background: #CFAE70 !important;
+          color: #1B263B !important;
+          border: none !important;
+          padding: 12px 24px !important;
+          border-radius: 8px !important;
+          font-weight: 600 !important;
+          font-size: 14px !important;
+          cursor: pointer !important;
+          transition: all 0.2s ease !important;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+          display: inline-block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+        }
+        
+        .cases-view .edit-btn:hover {
+          background: #B8965C !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 4px 8px rgba(0,0,0,0.15) !important;
+        }
+        
+        @media (max-width: 768px) {
+          .case-files-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
     </div>
   );
 }

@@ -210,7 +210,7 @@ const Navbar = () => {
           .nav-link {
             padding: 16px 0;
             border-radius: 0;
-            font-size: 1.1rem;
+            font-size: 18px;
             text-align: center;
             color: #FFFFFF;
             width: 100%;
@@ -239,7 +239,7 @@ const Navbar = () => {
           .translate-button {
             border-radius: 12px;
             padding: 12px 20px;
-            font-size: 12px;
+            font-size: 15px;
             width: 100%;
             max-width: 200px;
             justify-content: center;
@@ -310,7 +310,7 @@ const Navbar = () => {
           }
           .translate-button, .ghost-button {
             padding: 10px 16px;
-            font-size: 13px;
+            font-size: 15px;
           }
         }
         .nav-glass {
@@ -394,10 +394,11 @@ const Navbar = () => {
           border: none;
           border-radius: 16px;
           color: #FFFFFF;
-          font-size: 11px;
+          font-size: 16px;
           font-weight: bold;
           padding: 10px 35px;
           letter-spacing: 1px;
+          margin-left: 9px;
           text-transform: uppercase;
           transition: all 0.3s ease;
           cursor: pointer;
@@ -421,7 +422,7 @@ const Navbar = () => {
           border: none;
           border-radius: 16px;
           color: #FFFFFF;
-          font-size: 11px;
+          font-size: 15px;
           font-weight: bold;
           padding: 10px 35px;
           letter-spacing: 1px;
@@ -441,7 +442,7 @@ const Navbar = () => {
           border: none;
           border-radius: 20px;
           color: #1B263B;
-          font-size: 11px;
+          font-size: 15px;
           font-weight: bold;
           padding: 8px 16px;
           letter-spacing: 0.5px;

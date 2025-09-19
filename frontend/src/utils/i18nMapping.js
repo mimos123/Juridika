@@ -7,11 +7,34 @@ const removeDiacritics = (str) => {
 };
 
 const specialtyMap = {
-  'civil law': 'civilLaw', 'droit civil': 'droitCivil', 'droitcivil': 'droitCivil',
-  'criminal law': 'criminalLaw', 'droit penal': 'droitPenal', 'droit pénal': 'droitPenal', 'droitpenal': 'droitPenal',
-  'corporate law': 'corporateLaw', 'droit commercial': 'droitCommercial', 'droitcommercial': 'droitCommercial',
-  'family law': 'familyLaw', 'intellectual property': 'intellectualProperty',
-  'labor law': 'laborLaw', 'tax law': 'taxLaw', 'real estate law': 'realEstateLaw'
+  // French specialties (common database values)
+  'droit civil': 'droitCivil', 'droitcivil': 'droitCivil', 'civil': 'droitCivil',
+  'droit penal': 'droitPenal', 'droit pénal': 'droitPenal', 'droitpenal': 'droitPenal', 'penal': 'droitPenal', 'pénal': 'droitPenal',
+  'droit commercial': 'droitCommercial', 'droitcommercial': 'droitCommercial', 'commercial': 'droitCommercial',
+  'droit du travail': 'droitTravail', 'droit travail': 'droitTravail', 'droittravail': 'droitTravail', 'travail': 'droitTravail',
+  'droit fiscal': 'droitFiscal', 'droitfiscal': 'droitFiscal', 'fiscal': 'droitFiscal',
+  'droit immobilier': 'droitImmobilier', 'droitimmobilier': 'droitImmobilier', 'immobilier': 'droitImmobilier',
+  
+  // English specialties
+  'civil law': 'civilLaw', 'civillaw': 'civilLaw',
+  'criminal law': 'criminalLaw', 'criminallaw': 'criminalLaw',
+  'corporate law': 'corporateLaw', 'corporatelaw': 'corporateLaw',
+  'family law': 'familyLaw', 'familylaw': 'familyLaw',
+  'intellectual property': 'intellectualProperty', 'intellectualproperty': 'intellectualProperty',
+  'labor law': 'laborLaw', 'laborlaw': 'laborLaw',
+  'tax law': 'taxLaw', 'taxlaw': 'taxLaw',
+  'real estate law': 'realEstateLaw', 'realestatelaw': 'realEstateLaw',
+  
+  // Alternative spellings and variations
+  'business law': 'corporateLaw', 'corporate': 'corporateLaw',
+  'employment law': 'laborLaw', 'employment': 'laborLaw',
+  'property law': 'realEstateLaw', 'property': 'realEstateLaw',
+  'business & corporate law': 'corporateLaw',
+  'property & real estate': 'realEstateLaw',
+  'personal injury': 'personalInjury',
+  'administrative law': 'administrativeLaw',
+  'contract law': 'contractLaw',
+  'immigration law': 'immigrationLaw'
 };
 
 const cityMap = {

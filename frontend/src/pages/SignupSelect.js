@@ -54,7 +54,6 @@ const SignupSelect = () => {
 
   const { signupAvocat, signupClient, login, loading, error, clearError } = useAuth();
   const navigate = useNavigate();
-  const [loginError, setLoginError] = useState('');
 
   const [signupData, setSignupData] = useState({
     firstName: '',
@@ -69,8 +68,6 @@ const SignupSelect = () => {
   useEffect(() => {
     // clear auth context error
     clearError();
-    // clear local login error
-    setLoginError('');
     // clear validation errors for all fields
     Object.keys(errors || {}).forEach(f => {
       clearValidationError(f);
@@ -89,14 +86,16 @@ const SignupSelect = () => {
     let next = '';
     // choose the most relevant message depending on active form
     if (currentForm === 'signin') {
-      next = loginError || error || '';
+      next = error || '';
     } else if (currentForm === 'signup') {
       next = error || '';
     } else if (currentForm === 'lawyer') {
       next = error || '';
     } else {
-      next = loginError || error || '';
+      next = error || '';
     }
+
+    console.log('Error visibility useEffect:', { currentForm, error, next, visibleError });
 
     if (next) {
       clearingRef.current = false;
@@ -112,7 +111,7 @@ const SignupSelect = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loginError, error, currentForm]);
+  }, [error, currentForm]);
 
   const totalAvocatSteps = 3;
   const [avocatStep, setAvocatStep] = useState(1);
@@ -209,12 +208,18 @@ const SignupSelect = () => {
   };
 
   const handleAvocatPhoneChange = (e) => {
-    let val = e.target.value.replace(/\D/g, '');
-    if (val.length > 8) val = val.slice(0,8);
+    let val = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+    
+    // Limit to exactly 8 digits
+    if (val.length > 8) {
+      val = val.slice(0, 8);
+    }
+    
     setAvocatData(prev => {
       if (prev.phone === val) return prev;
       return { ...prev, phone: val };
     });
+    
     if (errors.phone) clearValidationError('phone');
   };
 
@@ -331,11 +336,17 @@ const SignupSelect = () => {
                 onChange={handleAvocatChange}
                 error={errors.diplome}
               />
-              <div className={`file-upload-container ${errors.documentsVerif ? 'error' : ''}`}>
-                <input type="file" id="documentsVerif" name="documentsVerif" accept=".pdf,.jpg,.jpeg,.png" onChange={handleAvocatChange} className="file-input-hidden" />
-                <label htmlFor="documentsVerif" className="file-upload-label">{avocatData.documentsVerif ? `\u2713 ${avocatData.documentsVerif.name}` : t('signupSelect.uploadVerificationDocument')}</label>
+              <div className="input-group">
+                <label className="input-label">{t('signupSelect.uploadVerificationDocument')} *</label>
+                <div className={`file-upload-container ${errors.documentsVerif ? 'error' : ''}`}>
+                  <input type="file" id="documentsVerif" name="documentsVerif" accept=".pdf,.jpg,.jpeg,.png" onChange={handleAvocatChange} className="file-input-hidden" />
+                  <label htmlFor="documentsVerif" className="file-upload-label">
+                    {avocatData.documentsVerif ? `✓ ${avocatData.documentsVerif.name}` : t('signupSelect.uploadVerificationDocument')}
+                  </label>
+                </div>
                 <div className="field-error">{errors.documentsVerif || ''}</div>
               </div>
+            
             </>
           );
         case 3:
@@ -385,7 +396,6 @@ const SignupSelect = () => {
           {avocatStep > 1 && <button type="button" onClick={avocatPrev} className="auth-button secondary mt-4">{t('signupSelect.back')}</button>}
           <button type="submit" className="auth-button primary mt-4" disabled={loading || !isStepValidAvocat} title={!isStepValidAvocat ? t('signupSelect.completeRequiredFields') : undefined}>{loading ? t('signupSelect.processing') : avocatStep === totalAvocatSteps ? t('signupSelect.createAccount') : t('signupSelect.next')}</button>
         </div>
-        <div className="auth-links"><Link to="/" className="auth-link">{t('signupSelect.backToHome')}</Link></div>
         <div className="terms"><span>{t('signupSelect.termsAndPrivacy')}</span></div>
       </>
     );
@@ -398,7 +408,6 @@ const SignupSelect = () => {
     setLoginData(prev => ({ ...prev, [name]: value }));
     if (errors[name]) clearValidationError(name);
     if (error) clearError();
-    if (loginError) setLoginError('');
   };
 
   useEffect(() => {
@@ -418,24 +427,12 @@ const SignupSelect = () => {
     if (name === 'phone') {
       let formattedPhone = value;
       
-      // Remove any non-digit characters except +
-      formattedPhone = formattedPhone.replace(/[^\d+]/g, '');
+      // Remove any non-digit characters
+      formattedPhone = formattedPhone.replace(/\D/g, '');
       
-      // If user starts typing numbers without +216, add it
-      if (formattedPhone && !formattedPhone.startsWith('+216')) {
-        if (formattedPhone.startsWith('216')) {
-          formattedPhone = '+' + formattedPhone;
-        } else if (/^\d/.test(formattedPhone)) {
-          formattedPhone = '+216' + formattedPhone;
-        }
-      }
-      
-      // Limit to +216 + 8 digits maximum
-      if (formattedPhone.startsWith('+216')) {
-        const digits = formattedPhone.substring(4);
-        if (digits.length > 8) {
-          formattedPhone = '+216' + digits.substring(0, 8);
-        }
+      // Limit to exactly 8 digits (no +216 prefix in input, it's displayed separately)
+      if (formattedPhone.length > 8) {
+        formattedPhone = formattedPhone.substring(0, 8);
       }
       
       // Only update if value actually changed to avoid unnecessary re-renders that may reset caret
@@ -469,7 +466,9 @@ const SignupSelect = () => {
     if (!validateField('email', signupData.email, { required: true, type: 'email' })) isValid = false;
     if (!validateField('password', signupData.password, { required: true, type: 'password' })) isValid = false;
     if (!validatePasswordMatch(signupData.password, signupData.confirmPassword)) isValid = false;
-    if (!validateField('phone', signupData.phone, { required: true, type: 'phone' })) isValid = false;
+    // Construct full phone number with +216 prefix for validation
+    const fullPhoneNumber = `+216${signupData.phone}`;
+    if (!validateField('phone', fullPhoneNumber, { required: true, type: 'phone' })) isValid = false;
     return isValid;
   };
 
@@ -477,7 +476,8 @@ const SignupSelect = () => {
     e.preventDefault();
     if (!validateLogin()) return;
     
-    setLoginError('');
+    // Clear all errors before attempting login
+    clearError(); // Clear auth context error
     
     try {
       // Remove userType to let backend auto-detect user type
@@ -494,8 +494,10 @@ const SignupSelect = () => {
         navigate('/avocat/dashboard');
       }
     } catch (err) {
-      // Show generic error message for security (use translation)
-      setLoginError(t('signupSelect.emailOrPasswordIncorrect'));
+      console.error('Login error caught in SignupSelect:', err);
+      console.log('Auth context error after login failure:', error);
+      // The error is already handled by AuthContext and will be displayed via the error state
+      // Don't set loginError here as it will conflict with the auth context error
     }
   };
 
@@ -507,7 +509,7 @@ const SignupSelect = () => {
         fullName: `${signupData.firstName} ${signupData.lastName}`,
         email: signupData.email,
         password: signupData.password,
-        phone: signupData.phone,
+        phone: `+216${signupData.phone}`,
       });
       navigate('/client/dashboard');
     } catch (err) {
@@ -563,7 +565,7 @@ const SignupSelect = () => {
 
                 {/* Animated error banner: toggles .visible when visibleError is present */}
                 <div className={`error-message ${visibleError ? 'visible' : ''}`} role="alert" aria-live="assertive">
-                  {visibleError ? (loginError ? t('signupSelect.emailOrPasswordIncorrect', { defaultValue: loginError }) : t(visibleError, { defaultValue: visibleError })) : ''}
+                  {visibleError ? t(visibleError, { defaultValue: visibleError }) : ''}
                 </div>
 
                 <FormInput
@@ -705,6 +707,11 @@ const SignupSelect = () => {
 
             {currentForm === 'lawyer' && (
               <div className="auth-form lawyer-embedded">
+                {/* Error banner for lawyer signup */}
+                <div className={`error-message ${visibleError && currentForm === 'lawyer' ? 'visible' : ''}`} role="alert" aria-live="assertive">
+                  {visibleError && currentForm === 'lawyer' ? t(visibleError, { defaultValue: visibleError }) : ''}
+                </div>
+                
                 {/* Inlined Avocat multi-step form (migrated from SignupAvocat.js) */}
                 <div className="signup-avocat-page">
                   <div className="auth-content">

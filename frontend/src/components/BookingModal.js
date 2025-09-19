@@ -40,6 +40,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
   const [uploadedCaseFiles, setUploadedCaseFiles] = useState([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [notes, setNotes] = useState('');
+  const [lawyerWorkingHours, setLawyerWorkingHours] = useState(null);
 
   // Debug logging for authentication
   useEffect(() => {
@@ -58,10 +59,15 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       if (mode === 'reschedule' && existingAppointment) {
         setSelectedDate(existingAppointment.date ? new Date(existingAppointment.date).toISOString().split('T')[0] : '');
         setSelectedTime(existingAppointment.heure || '');
+        // Show existing files in reschedule mode
+        setUploadedCaseFiles(existingAppointment.caseFiles || []);
+        setNotes(existingAppointment.notes || existingAppointment.message || '');
       } else {
         // In booking mode, start with no date/time selected
         setSelectedDate('');
         setSelectedTime('');
+        setUploadedCaseFiles([]);
+        setNotes('');
       }
       setError('');
       setBookingStatus('');
@@ -82,21 +88,36 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       setLoadingSlots(true);
       setAvailableSlots([]);
       
+      // Store the current selected time if in reschedule mode
+      const currentSelectedTime = mode === 'reschedule' && existingAppointment ? selectedTime : null;
+      
       // Get day of week from selected date
       const date = new Date(selectedDate);
       const dayOfWeek = date.toLocaleDateString('en-US', { weekday: 'long' });
       
   console.log('Fetching slots for:', {
-        avocatId: avocat._id,
+        avocat: avocat,
+        avocatId: avocat?._id || avocat?.id,
         dayOfWeek,
-        selectedDate
+        selectedDate,
+        rescheduleMode: mode === 'reschedule',
+        currentSelectedTime
       });
+      
+      // Check if avocat has an ID
+      const avocatId = avocat?._id || avocat?.id;
+      if (!avocatId) {
+        console.error('No avocat ID found:', avocat);
+        setLoadingSlots(false);
+        setError('Lawyer ID not found');
+        return;
+      }
       
       // Fetch available slots from backend with cache busting
       const timestamp = Date.now(); // Add timestamp to avoid caching
       api.get('/api/rendezvous/slots', { 
         params: { 
-          avocatId: avocat._id, 
+          avocatId: avocatId, 
           day: dayOfWeek, 
           date: selectedDate,
           _t: timestamp // Cache busting parameter
@@ -106,6 +127,21 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           console.log('Slots response:', response.data);
           if (response.data && Array.isArray(response.data)) {
             setAvailableSlots(response.data);
+            
+            // If in reschedule mode and we have a current selected time, 
+            // check if it's available in the new date's slots and keep it selected
+            if (mode === 'reschedule' && currentSelectedTime && response.data.length > 0) {
+              const existingSlot = response.data.find(slot => slot.startTime === currentSelectedTime);
+              if (existingSlot) {
+                // Keep the existing time selected if the slot is available
+                console.log('Preserving selected time in reschedule mode:', currentSelectedTime);
+                // Don't call setSelectedTime here as it's already set
+              } else {
+                // If the time slot is not available on the new date, clear the selection
+                console.log('Time slot not available on new date, clearing selection');
+                setSelectedTime('');
+              }
+            }
           } else {
             setAvailableSlots([]);
           }
@@ -124,7 +160,24 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
       setAvailableSlots([]);
       setLoadingSlots(false);
     }
-  }, [selectedDate, avocat, t]);
+  }, [selectedDate, avocat, t, mode, existingAppointment, selectedTime]);
+
+  // Fetch lawyer's working hours to show closed days
+  useEffect(() => {
+    const fetchWorkingHours = async () => {
+      if (avocat && avocat._id) {
+        try {
+          const res = await api.get(`/api/auth/working-hours/${avocat._id}`);
+          if (res.data && res.data.workingHours) {
+            setLawyerWorkingHours(res.data.workingHours);
+          }
+        } catch (err) {
+          console.error('Failed to fetch lawyer working hours:', err);
+        }
+      }
+    };
+    fetchWorkingHours();
+  }, [avocat]);
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
@@ -149,6 +202,14 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
     }
     setUploadedCaseFiles(uploaded);
     return uploaded;
+  };
+
+  // Check if a specific date corresponds to a closed day
+  const isDayClosed = (date) => {
+    if (!lawyerWorkingHours || typeof lawyerWorkingHours !== 'object') return false;
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    const workingDay = lawyerWorkingHours[dayName];
+    return workingDay ? !workingDay.isOpen : false;
   };
 
   const getDaysInWeek = (date) => {
@@ -284,31 +345,61 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
         type: 'visio'
       });
 
-      // For reschedule mode we keep this purely UI: do not call backend or upload files.
+      // For reschedule mode, update the appointment via API
       if (mode === 'reschedule' && existingAppointment && existingAppointment._id) {
-        // Build a UI-only updated object using selected values and local filenames
-        const updatedObj = {
-          ...existingAppointment,
-          date: selectedDate,
-          heure: selectedTime,
-          // include filenames only (no upload performed in UI-only mode)
-          caseFiles: (caseFilesToUpload || []).map(f => ({ filename: f.name })),
-          notes
-        };
+        try {
+          // Upload any new files first
+          const uploadedFiles = await uploadFiles();
+          
+          // Determine which files to send:
+          // If new files were uploaded, use only the new files (replace existing)
+          // If no new files, keep existing files or current uploadedCaseFiles
+          let finalCaseFiles;
+          if (uploadedFiles.length > 0) {
+            // Replace existing files with new ones
+            finalCaseFiles = uploadedFiles;
+          } else {
+            // Keep current files (could be existing files or previously uploaded files)
+            finalCaseFiles = uploadedCaseFiles;
+          }
 
-        setBookingStatus(t('bookingModal.appointmentUpdated'));
-        setSelectedDate('');
-        setSelectedTime('');
-        setCurrentStep(1);
-        // clear selections after slight delay so user sees success message
-        setTimeout(() => {
-          setUploadedCaseFiles([]);
-          setNotes('');
-          if (onRescheduled) onRescheduled(updatedObj);
-          onClose();
-        }, 900);
+          // Call the API to update the appointment
+          const response = await rendezVousAPI.updateRendezVous(existingAppointment._id, {
+            date: selectedDate,
+            heure: selectedTime,
+            notes: notes || existingAppointment.notes || existingAppointment.message,
+            caseFiles: finalCaseFiles
+          });
 
-        return;
+          // Build the updated object with the response data
+          const updatedObj = response.data || {
+            ...existingAppointment,
+            date: selectedDate,
+            heure: selectedTime,
+            notes: notes || existingAppointment.notes || existingAppointment.message,
+            caseFiles: finalCaseFiles
+          };
+
+          setBookingStatus(t('bookingModal.appointmentUpdated'));
+          setSelectedDate('');
+          setSelectedTime('');
+          setCurrentStep(1);
+          
+          // Clear selections and notify parent component
+          setTimeout(() => {
+            setUploadedCaseFiles([]);
+            setNotes('');
+            if (onRescheduled) onRescheduled(updatedObj);
+            onClose();
+          }, 900);
+
+          return;
+        } catch (error) {
+          console.error('Error rescheduling appointment:', error);
+          const errorMessage = error.response?.data?.message || error.message || 'Failed to reschedule appointment';
+          setError(errorMessage);
+          return;
+        }
       }
 
       // Upload any selected files first for real booking flow
@@ -466,12 +557,13 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                     const isSelected = selectedDate === formatDate(date);
                     const isDisabled = isPastDate(date);
                     const isTodayDate = isToday(date);
+                    const isClosed = isDayClosed(date);
 
                     return (
                       <div
                         key={index}
-                        className={`calendar-day ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''} ${isTodayDate ? 'today' : ''}`}
-                        onClick={() => handleDateSelect(date)}
+                        className={`calendar-day ${isSelected ? 'selected' : ''} ${isDisabled || isClosed ? 'disabled' : ''} ${isTodayDate ? 'today' : ''} ${isClosed ? 'closed' : ''}`}
+                        onClick={() => !isDisabled && !isClosed && handleDateSelect(date)}
                       >
                         <div className="day-name">{dateDisplay.dayName}.</div>
                         <div className="day-number">{dateDisplay.day}</div>
@@ -493,18 +585,24 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
                       {(() => {
                         const visibleCount = 8; // show first 2 rows (4 columns)
                         const displayed = showAllSlots ? availableSlots : availableSlots.slice(0, visibleCount);
+                        const originalTime = mode === 'reschedule' && existingAppointment ? existingAppointment.heure : null;
+                        
                         return displayed.map((slot, index) => {
                           const slotDisabled = isSlotInPast(selectedDate, slot.startTime);
+                          const isOriginalSlot = originalTime === slot.startTime;
+                          const isSelected = selectedTime === slot.startTime;
+                          
                           return (
                             <button
                               key={`${selectedDate}-${slot.startTime}-${index}`}
                               type="button"
-                              className={`time-slot ${selectedTime === slot.startTime ? 'selected' : ''} ${slotDisabled ? 'disabled' : ''}`}
+                              className={`time-slot ${isSelected ? 'selected' : ''} ${slotDisabled ? 'disabled' : ''} ${isOriginalSlot ? 'original-slot' : ''}`}
                               onClick={() => { if (!slotDisabled) handleTimeSelect(slot.startTime); }}
                               disabled={slotDisabled}
-                              title={slotDisabled ? 'This time slot is in the past' : `Choose ${slot.startTime}`}
+                              title={slotDisabled ? 'This time slot is in the past' : isOriginalSlot ? `Original appointment time: ${slot.startTime}` : `Choose ${slot.startTime}`}
                             >
                               {slot.startTime} - {slot.endTime}
+                              {isOriginalSlot && <span className="original-indicator">●</span>}
                             </button>
                           );
                         });
@@ -530,18 +628,18 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
           {/* Step 2: Notes & Files only */}
           {currentStep === 2 && (
             <div className="section notes-files-step">
-              <h4 style={{ marginTop: 0 }}>Add Notes & Files</h4>
-              <p className="step-description">Provide any additional information or documents for your appointment.</p>
+              <h4 style={{ marginTop: 0 }}>{t('bookingModal.stepTitle2')}</h4>
+              <p className="step-description">{t('bookingModal.stepDescription', 'Provide any additional information or documents for your appointment.')}</p>
 
               {/* Notes Section */}
               <div className="notes-section" style={{ marginBottom: 20 }}>
                 <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
-                  Notes for the lawyer:
+                  {t('bookingModal.notesForLawyer', 'Notes for the lawyer:')}
                 </label>
                 <textarea 
                   value={notes} 
                   onChange={e => setNotes(e.target.value)} 
-                  placeholder="Add any notes, questions, or details about your case that would help the lawyer prepare for your appointment..." 
+                  placeholder={t('bookingModal.notesPlaceholder', 'Add any notes, questions, or details about your case that would help the lawyer prepare for your appointment...')} 
                   style={{ 
                     width: '100%', 
                     minHeight: 100, 
@@ -558,7 +656,7 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
               {/* File Upload Section */}
               <div className="file-upload-section">
                 <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
-                  Upload Documents (Optional):
+                  {t('bookingModal.uploadDocuments', 'Upload Documents (Optional):')}
                 </label>
                 <div className="file-upload-block">
                   <label className="file-upload-label booking">
@@ -593,16 +691,45 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
 
                   {uploadedCaseFiles.length > 0 && (
                     <div style={{ marginTop: 12, padding: 12, background: '#f8f9fa', borderRadius: 8, border: '1px solid #e9ecef' }}>
-                      <strong style={{ color: '#28a745', fontSize: 14 }}>✓ Files Uploaded Successfully:</strong>
+                      <strong style={{ color: '#28a745', fontSize: 14 }}>
+                        ✓ {mode === 'reschedule' && existingAppointment && existingAppointment.caseFiles && existingAppointment.caseFiles.length > 0 && caseFilesToUpload.length === 0 
+                          ? 'Existing Files:' 
+                          : 'Files Uploaded Successfully:'}
+                      </strong>
                       <div style={{ marginTop: 8 }}>
                         {uploadedCaseFiles.map((f, i) => (
-                          <div key={i} style={{ marginBottom: 4 }}>
+                          <div key={i} style={{ marginBottom: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#007bff', textDecoration: 'none', fontSize: 14 }}>
                               📄 {f.filename}
                             </a>
+                            {mode === 'reschedule' && (
+                              <button 
+                                type="button" 
+                                onClick={() => {
+                                  // Remove this file from the uploaded files
+                                  setUploadedCaseFiles(uploadedCaseFiles.filter((_, index) => index !== i));
+                                }}
+                                style={{ 
+                                  background: 'none', 
+                                  border: 'none', 
+                                  color: '#dc3545', 
+                                  cursor: 'pointer', 
+                                  fontSize: '12px',
+                                  padding: '2px 6px'
+                                }}
+                                title="Remove file"
+                              >
+                                ✕
+                              </button>
+                            )}
                           </div>
                         ))}
                       </div>
+                      {mode === 'reschedule' && (
+                        <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                          💡 Select new files above to replace existing files
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -731,7 +858,184 @@ const BookingModal = ({ avocat, open, onClose, onEdit, mode = 'book', existingAp
   );
 
   // Render modal content using React Portal to ensure it's on top of everything
-  return createPortal(modalContent, document.body);
+  return createPortal(
+    <>
+      {modalContent}
+      <style>{`
+        .calendar-grid {
+          display: flex;
+          gap: 8px;
+          overflow-x: auto;
+          scroll-behavior: smooth;
+          padding: 8px 0;
+          margin: 16px 0;
+          -webkit-overflow-scrolling: touch;
+        }
+
+        .calendar-day {
+          flex: 0 0 auto;
+          min-width: 80px;
+          height: 90px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background: #f8f9fa;
+          border: 2px solid #e9ecef;
+          border-radius: 12px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          text-align: center;
+          padding: 8px;
+        }
+
+        .calendar-day:hover {
+          background: #e9ecef;
+          border-color: #1B263B;
+        }
+
+        .calendar-day.selected {
+          background: #1B263B;
+          border-color: #1B263B;
+          color: white;
+        }
+
+        .calendar-day.disabled {
+          background: #f1f1f1;
+          border-color: #ddd;
+          color: #999;
+          cursor: not-allowed;
+        }
+
+        .calendar-day.closed {
+          background: #e0e0e0;
+          border-color: #bbb;
+          color: #777;
+          cursor: not-allowed;
+          opacity: 0.6;
+        }
+
+        .calendar-day.closed:hover {
+          background: #e0e0e0;
+          border-color: #bbb;
+          transform: none;
+        }
+
+        .calendar-day.today {
+          border-color: #CFAE70;
+          background: #fef7e4;
+        }
+
+        .calendar-day.today.selected {
+          background: #1B263B;
+          border-color: #1B263B;
+          color: white;
+        }
+
+        .day-name {
+          font-size: 11px;
+          font-weight: 600;
+          margin-bottom: 2px;
+          opacity: 0.8;
+        }
+
+        .day-number {
+          font-size: 18px;
+          font-weight: 700;
+          margin-bottom: 2px;
+        }
+
+        .month-name {
+          font-size: 10px;
+          opacity: 0.7;
+        }
+
+        .calendar-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+        }
+
+        .nav-btn {
+          background: #1B263B;
+          color: white;
+          border: none;
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 18px;
+          font-weight: bold;
+          transition: background 0.2s ease;
+        }
+
+        .nav-btn:hover {
+          background: #2D2D2D;
+        }
+
+        .month-year {
+          font-weight: 600;
+          font-size: 16px;
+          color: #1B263B;
+        }
+
+        @media (max-width: 768px) {
+          .calendar-grid {
+            gap: 6px;
+            padding: 6px 0;
+            margin: 12px 0;
+          }
+
+          .calendar-day {
+            min-width: 70px;
+            height: 80px;
+            padding: 6px;
+          }
+
+          .day-number {
+            font-size: 16px;
+          }
+
+          .day-name {
+            font-size: 10px;
+          }
+
+          .month-name {
+            font-size: 9px;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .calendar-grid {
+            gap: 4px;
+          }
+
+          .calendar-day {
+            min-width: 60px;
+            height: 70px;
+            padding: 4px;
+          }
+
+          .day-number {
+            font-size: 14px;
+          }
+
+          .day-name {
+            font-size: 9px;
+          }
+
+          .month-name {
+            font-size: 8px;
+          }
+        }
+      `}</style>
+    </>,
+    document.body
+  );
 };
 
 export default BookingModal;

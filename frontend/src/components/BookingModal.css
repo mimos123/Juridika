@@ -163,4 +163,111 @@
 .confirm-btn:hover:not(:disabled) { background: #162233 }
 .confirm-btn:disabled { background: #9ca3af; cursor:not-allowed; opacity:0.8 }
 .cancel-btn { flex:1; background: rgba(0,0,0,0.04); color: var(--primary-navy); border:none; padding:12px 24px; border-radius:8px; font-size:16px; font-weight:600; cursor:pointer; transition: background-color 0.2s }
+
+/* Original appointment slot indicator for reschedule mode */
+.time-slot.original-slot {
+  border: 2px solid #CFAE70;
+  position: relative;
+}
+
+.time-slot.original-slot:not(.selected) {
+  background: rgba(207, 174, 112, 0.1);
+}
+
+.original-indicator {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  color: #CFAE70;
+  font-size: 8px;
+  line-height: 1;
+}
 .cancel-btn:hover { background: rgba(0,0,0,0.06) }
+
+/* Mobile Responsive Design */
+@media (max-width: 768px) {
+  .booking-modal {
+    min-width: auto;
+    width: 95%;
+    margin: 20px;
+    padding: 20px;
+    max-height: 85vh;
+  }
+  
+  .modal-header h2 {
+    font-size: 1.3rem;
+  }
+  
+  .lawyer-info {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .date-time-selection {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .date-column, .time-column {
+    min-width: auto;
+    width: 100%;
+  }
+  
+  .time-slots {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  
+  .time-slot {
+    padding: 10px 8px;
+    font-size: 0.85rem;
+  }
+  
+  .services-section {
+    flex-direction: column;
+  }
+  
+  .services-list, .summary-section {
+    width: 100%;
+  }
+  
+  .modal-footer {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .modal-footer button {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .booking-modal {
+    width: 98%;
+    margin: 10px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+  
+  .modal-header h2 {
+    font-size: 1.2rem;
+  }
+  
+  .time-slots {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .time-slot {
+    padding: 8px 6px;
+    font-size: 0.8rem;
+  }
+  
+  .file-upload-area {
+    padding: 16px;
+  }
+  
+  .notes-section textarea {
+    min-height: 80px;
+  }
+}

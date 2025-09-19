@@ -3,11 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BookingModal from '../components/BookingModal';
-import { IoLocationSharp, IoFilterSharp, IoCloseSharp } from 'react-icons/io5';
+import { IoLocationSharp } from 'react-icons/io5';
 import { GiGraduateCap } from 'react-icons/gi';
 import { useTranslation } from 'react-i18next';
 import AnimatedErrorBanner from '../components/AnimatedErrorBanner';
-import mapToKey from '../utils/i18nMapping';
+import { mapToKey } from '../utils/i18nMapping';
 
 const LawyerListing = () => {
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -16,7 +16,6 @@ const LawyerListing = () => {
   const [filteredAvocats, setFilteredAvocats] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [filterSidebarOpen, setFilterSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -83,16 +82,9 @@ const LawyerListing = () => {
         setLoading(true);
         setError(null); // Clear previous errors
         
-        // Get the API base URL - works for both local development and mobile testing
+        // Get the API base URL
         const getApiUrl = () => {
-          // If running on mobile device testing, use your computer's IP
-          // Replace 'localhost' with your computer's IP address for mobile testing
-          const baseUrl = process.env.NODE_ENV === 'development' 
-            ? (window.location.hostname === 'localhost' 
-                ? 'http://localhost:4000' 
-                : `http://${window.location.hostname}:4000`)
-            : 'http://localhost:4000';
-          return baseUrl;
+          return 'http://localhost:4000';
         };
 
         const response = await fetch(`${getApiUrl()}/api/auth/avocats`, {
@@ -185,144 +177,86 @@ const LawyerListing = () => {
   return (
     
     <div className="lawyer-listing">
+      <Navbar />
       
-      {/* Header Section */}
-      <section className="header-section">
-              <Navbar/>
-        <div className="container">
-          <div className="header-content">
-            <h1 className="page-title">{t('lawyerListing.findLegalProfessionals')}</h1>
-            <p className="page-subtitle">{t('lawyerListing.browseVerifiedLawyers')}</p>
+      {/* Hero Section */}
+      <header className="new-hero">
+        <div className="hero-inner">
+          <div className="hero-left">
+            <h1>{t('lawyerListing.findLegalProfessionals')}</h1>
+            <p className="lead">{t('lawyerListing.browseVerifiedLawyers')}</p>
+
+            <form className="compact-search" onSubmit={handleSearch}>
+              <input
+                type="text"
+                placeholder={t('lawyerListing.searchLawyersByName')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="compact-input"
+                aria-label="lawyer-name"
+              />
+
+              <select
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
+                className="compact-select"
+                aria-label="specialty"
+              >
+                {specialties.map(specialty => (
+                  <option key={specialty.key} value={specialty.value}>
+                    {specialty.label}
+                  </option>
+                ))}
+              </select>
+              
+              <select 
+                value={selectedCity} 
+                onChange={(e) => setSelectedCity(e.target.value)} 
+                className="compact-select" 
+                aria-label="city"
+              >
+                {cities.map(city => (
+                  <option key={city.key} value={city.value}>
+                    {city.label}
+                  </option>
+                ))}
+              </select>
+              
+              <button className="primary-cta" type="submit">{t('lawyerListing.search')}</button>
+            </form>
+
+            <div className="hero-actions">
+              <button className="ghost" onClick={clearFilters}>{t('lawyerListing.clearFilters')}</button>
+              <button className="ghost" onClick={() => navigate('/')}>{t('lawyerListing.backToHome')}</button>
+            </div>
+          </div>
+
+          <div className="hero-right">
+            <img src="/law.png" alt="Lawyers" />
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* Main Content Section with Sidebar Layout */}
+      {/* Main Content Section */}
       <section className="main-content">
         <div className="container">
-          {/* Mobile Filter Toggle Button */}
-          <div className="mobile-filter-toggle">
-            <button 
-              className="filter-toggle-btn"
-              onClick={() => setFilterSidebarOpen(!filterSidebarOpen)}
-            >
-              <IoFilterSharp />
-              <span>{t('lawyerListing.filters')}</span>
-            </button>
-          </div>
-
           <div className="content-layout">
-            {/* Left Sidebar - Search Filter with Mobile Overlay */}
-            <aside className={`filter-sidebar ${filterSidebarOpen ? 'sidebar-open' : ''}`}>
-              {/* Mobile sidebar header with close button */}
-              <div className="mobile-sidebar-header">
-                <h3>{t('lawyerListing.filterLawyers')}</h3>
-                <button 
-                  className="close-sidebar-btn"
-                  onClick={() => setFilterSidebarOpen(false)}
-                >
-                  <IoCloseSharp />
-                </button>
-              </div>
-
-              <div className="sidebar-header desktop-only">
-                <h3>{t('lawyerListing.filterLawyers')}</h3>
-                <button 
-                  onClick={() => navigate('/')} 
-                  className="back-button"
-                >
-                  {t('lawyerListing.backToHome')}
-                </button>
-              </div>
-              
-              <form onSubmit={handleSearch} className="search-form">
-                <div className="search-column">
-                  <div className="search-field">
-                    <label className="field-label">{t('lawyerListing.searchByName')}</label>
-                    <input
-                      type="text"
-                      placeholder={t('lawyerListing.searchLawyersByName')}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="search-input"
-                    />
-                  </div>
-                  
-                  <div className="search-field">
-                    <label className="field-label">{t('lawyerListing.specialty')}</label>
-                    <select
-                      value={selectedSpecialty}
-                      onChange={(e) => setSelectedSpecialty(e.target.value)}
-                      className="search-select"
-                    >
-                      {specialties.map(specialty => (
-                        <option key={specialty.key} value={specialty.value}>
-                          {specialty.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  <div className="search-field">
-                    <label className="field-label">{t('lawyerListing.city')}</label>
-                    <select
-                      value={selectedCity}
-                      onChange={(e) => setSelectedCity(e.target.value)}
-                      className="search-select"
-                    >
-                      {cities.map(city => (
-                        <option key={city.key} value={city.value}>
-                          {city.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  <div className="search-actions">
-                    <button type="submit" className="search-button">
-                      {t('lawyerListing.search')}
-                    </button>
-                    
-                    <button type="button" className="clear-button" onClick={clearFilters}>
-                      {t('lawyerListing.clearFilters')}
-                    </button>
-
-                    {/* Mobile: Apply and close filters */}
-                    <button 
-                      type="button" 
-                      className="apply-filters-btn mobile-only"
-                      onClick={() => {
-                        handleSearch({ preventDefault: () => {} });
-                        setFilterSidebarOpen(false);
-                      }}
-                    >
-                      {t('lawyerListing.applyFilters')}
-                    </button>
-                  </div>
-                </div>
-              </form>
-
-              {/* Mobile overlay background */}
-              <div 
-                className="sidebar-overlay"
-                onClick={() => setFilterSidebarOpen(false)}
-              ></div>
-            </aside>
-
-            {/* Right Content - Results */}
-            <main className="results-content">
+            {/* Results Content */}
+            <main className="results-content full-width">
               <div className="results-header">
                 <div className="results-info">
                   <h4>{t('lawyerListing.weFoundLawyers', { count: filteredAvocats.length })}</h4>
                   {(searchQuery || selectedCity || selectedSpecialty) && (
                     <div className="active-filters">
-                      <span className="filters-label">{t('lawyerListing.activeFilters')}: </span>
-                      {searchQuery && <span className="filter-tag">{t('lawyerListing.search')}: "{searchQuery}"</span>}
-                      {selectedCity && <span className="filter-tag">{t('lawyerListing.city')}: {cities.find(c => c.value === selectedCity)?.label}</span>}
-                      {selectedSpecialty && <span className="filter-tag">{t('lawyerListing.specialty')}: {specialties.find(s => s.value === selectedSpecialty)?.label}</span>}
-                      <button className="clear-all-filters" onClick={clearFilters}>
-                        {t('lawyerListing.clearAll')}
-                      </button>
+                      <span className="filters-label">{t('lawyerListing.activeFilters')}</span>
+                      <div className="filter-tags">
+                        {searchQuery && <span className="filter-tag">{t('lawyerListing.search')}: "{searchQuery}"</span>}
+                        {selectedCity && <span className="filter-tag">{t('lawyerListing.city')}: {cities.find(c => c.value === selectedCity)?.label}</span>}
+                        {selectedSpecialty && <span className="filter-tag">{t('lawyerListing.specialty')}: {specialties.find(s => s.value === selectedSpecialty)?.label}</span>}
+                        <button className="clear-all-filters" onClick={clearFilters}>
+                          {t('lawyerListing.clearAll')}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -463,7 +397,7 @@ const LawyerListing = () => {
         .lawyer-listing {
           min-height: 100vh;
           background: var(--light-gray);
-          font-family: 'Inter', 'Merriweather', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-family: var(--font-sans);
           overflow-x: hidden;
         }
 
@@ -489,7 +423,7 @@ const LawyerListing = () => {
           font-weight: 800; 
           color: var(--gold); 
           margin: 0 0 8px; 
-          font-family: 'Merriweather', serif; 
+          font-family: var(--font-serif); 
         }
         .page-subtitle { 
           color: rgba(255,255,255,0.9); 
@@ -699,7 +633,7 @@ const LawyerListing = () => {
           margin: 0 0 12px 0; 
           color: var(--charcoal); 
           font-weight: 700; 
-          font-size: 1.25rem;
+          font-size: 3rem;
         }
 
         /* Active Filters Display */
@@ -802,7 +736,7 @@ const LawyerListing = () => {
         }
 
         .lawyer-name { 
-          font-size: 1.25rem; 
+          font-size: 1.5rem; 
           color: var(--navy); 
           font-weight: 800; 
           margin: 0 0 6px 0; 
@@ -811,7 +745,8 @@ const LawyerListing = () => {
         .lawyer-specialty { 
           color: var(--gold); 
           font-weight: 700; 
-          margin: 6px 0; 
+          margin: 6px 0;
+          font-size: 1.1rem;
         }
         
         .lawyer-location { 
@@ -820,6 +755,7 @@ const LawyerListing = () => {
           display: flex;
           align-items: center;
           gap: 4px;
+          font-size: 1rem;
         }
 
         .lawyer-meta {
@@ -835,7 +771,7 @@ const LawyerListing = () => {
           color: var(--navy);
           padding: 4px 8px;
           border-radius: 6px;
-          font-size: 12px;
+          font-size: 14px;
           font-weight: 600;
           display: flex;
           align-items: center;
@@ -852,13 +788,13 @@ const LawyerListing = () => {
         .languages-label {
           font-weight: 600;
           color: var(--charcoal);
-          font-size: 12px;
+          font-size: 14px;
         }
 
         .language-tag {
           color: var(--deep-green);
           font-weight: 500;
-          font-size: 12px;
+          font-size: 14px;
         }
 
         .lawyer-details { 
@@ -878,7 +814,7 @@ const LawyerListing = () => {
         .contact-info { 
           color: var(--charcoal); 
           margin: 4px 0;
-          font-size: 14px;
+          font-size: 16px;
         }
 
         .lawyer-actions { 
@@ -896,7 +832,7 @@ const LawyerListing = () => {
           font-weight: 800;
           cursor: pointer;
           transition: var(--transition);
-          font-size: 14px;
+          font-size: 16px;
         }
         .contact-btn:hover { 
           background: #B8965C; 
@@ -911,7 +847,7 @@ const LawyerListing = () => {
           font-weight: 700;
           cursor: pointer;
           transition: var(--transition);
-          font-size: 14px;
+          font-size: 16px;
         }
         .profile-btn:hover { 
           background: var(--navy); 
@@ -1281,6 +1217,154 @@ const LawyerListing = () => {
 
           .results-content {
             box-shadow: 0 10px 35px rgba(27,38,59,0.06);
+          }
+        }
+
+        /* Hero Section Styles (same as Homepage) */
+        .new-hero{ background: linear-gradient(180deg, #0b1220 0%, #0f1724 60%); color: white; padding:64px 20px; width: 100%; }
+        .hero-inner{ max-width:1200px; margin:0 auto; display:flex; gap:32px; align-items:center; width: 100%; }
+        .hero-left{ flex:1; min-width: 0; }
+        .hero-left h1{ font-size:2.6rem; margin:0 0 12px; font-weight:800; word-wrap: break-word; }
+        .lead{ color:rgba(255,255,255,0.85); margin:0 0 20px }
+        .compact-search{ display:flex; gap:10px; align-items:center; margin-bottom:14px; width: 100%; flex-wrap: wrap; }
+        .compact-input{ flex:1; padding:12px 14px; border-radius:10px; border:none; min-width: 0; max-width: 100%; }
+        .compact-select{ width:180px; padding:12px 14px; border-radius:10px; border:none; max-width: 100%; }
+        .primary-cta{ background:var(--gold); color:#06202b; padding:12px 18px; border-radius:10px; border:none; font-weight:700; white-space: nowrap; }
+        .hero-actions{ display:flex; gap:10px; flex-wrap: wrap; }
+        .ghost{ background:transparent; border:1px solid rgba(255,255,255,0.14); color:rgba(255,255,255,0.9); padding:8px 12px; border-radius:8px }
+        .hero-right{ flex: 0 0 auto; }
+        .hero-right img{ max-width:420px; width: 100%; height: auto; border-radius:12px; }
+        /* Full width results when no sidebar */
+        .results-content.full-width {
+          width: 100%;
+          margin-left: 0;
+        }
+
+        /* Hero Responsive Styles (same as Homepage) */
+        @media (max-width: 1024px) {
+          .hero-inner{ gap: 24px; padding: 0 16px; }
+          .hero-left h1{ font-size: 2.2rem; }
+          .compact-search{ flex-wrap: wrap; gap: 8px; }
+          .compact-input{ min-width: 0; flex: 1 1 200px; }
+          .compact-select{ width: 160px; min-width: 0; flex: 0 0 auto; }
+        }
+
+        @media (max-width: 768px) {
+          .hero-inner{ flex-direction: column-reverse; text-align: center; gap: 20px; padding: 0 12px; }
+          .hero-left{ width: 100%; }
+          .hero-left h1{ font-size: 1.8rem; line-height: 1.2; }
+          .lead{ font-size: 0.95rem; margin: 0 0 16px; }
+          .hero-right{ width: 100%; }
+          .hero-right img{ max-width: 280px; width: 100%; height: auto; }
+          .compact-search{ flex-direction: column; width: 100%; gap: 8px; }
+          .compact-input, .compact-select{ width: 100%; max-width: none; flex: none; }
+          .compact-select{ display: block; }
+          .hero-actions{ flex-direction: column; gap: 8px; width: 100%; }
+          .primary-cta, .ghost{ width: 100%; padding: 12px; text-align: center; }
+          .new-hero{ padding: 40px 12px; }
+        }
+
+        @media (max-width: 480px) {
+          .new-hero{ padding: 32px 12px; }
+          .hero-left h1{ font-size: 1.5rem; margin: 0 0 8px; }
+          .lead{ font-size: 0.9rem; margin: 0 0 12px; }
+          .compact-input, .compact-select{ padding: 10px 12px; font-size: 14px; }
+          .primary-cta, .ghost{ padding: 10px; font-size: 14px; }
+          .hero-right img{ max-width: 240px; }
+        }
+
+        @media (max-width: 375px) {
+          .new-hero{ padding: 24px 8px; }
+          .hero-left h1{ font-size: 1.3rem; }
+          .lead{ font-size: 0.85rem; }
+          .compact-input, .compact-select{ padding: 8px 10px; }
+          .hero-right img{ max-width: 200px; }
+        }
+
+        /* Landscape orientation on mobile */
+        @media (max-width: 768px) and (orientation: landscape) {
+          .hero-inner{ flex-direction: row; }
+          .hero-left{ flex: 1.5; }
+          .hero-right{ flex: 1; }
+          .hero-left h1{ font-size: 1.6rem; }
+          .new-hero{ padding: 20px 16px; }
+        }
+
+        /* Active Filters Styling */
+        .active-filters {
+          margin: 20px 0;
+          padding: 16px;
+          background: var(--neutral-light-gray);
+          border-radius: 8px;
+          border: 1px solid #e0e7ef;
+        }
+
+        .filters-label {
+          font-weight: 600;
+          color: var(--primary-navy);
+          margin-bottom: 8px;
+          display: block;
+          font-size: 0.9rem;
+        }
+
+        .filter-tags {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+        }
+
+        .filter-tag {
+          background: var(--primary-navy);
+          color: var(--neutral-white);
+          padding: 6px 12px;
+          border-radius: 20px;
+          font-size: 0.85rem;
+          font-weight: 500;
+        }
+
+        .clear-all-filters {
+          background: var(--accent-gold);
+          color: var(--primary-navy);
+          border: none;
+          padding: 6px 16px;
+          border-radius: 20px;
+          font-size: 0.85rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .clear-all-filters:hover {
+          background: #d4a853;
+          transform: translateY(-1px);
+        }
+
+        .results-header {
+          margin-bottom: 24px;
+        }
+
+        .results-info h4 {
+          color: var(--primary-navy);
+          margin: 0 0 12px;
+          font-size: 1.2rem;
+          font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+          .filter-tags {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+          }
+          
+          .filter-tag, .clear-all-filters {
+            text-align: center;
+            width: 100%;
+          }
+          
+          .active-filters {
+            padding: 12px;
           }
         }
   `}</style>

@@ -127,8 +127,29 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-        // Dispatch a standard i18n key when backend message is absent.
-        const errorMessage = error.response?.data?.message || 'auth.invalidCredentials';
+        // Map backend error messages to translation keys for login
+        let errorMessage = 'auth.invalidCredentials';
+        
+        if (error.response?.data?.message) {
+            const backendMessage = error.response.data.message;
+            if (backendMessage.includes('User not found') || backendMessage.includes('No user found')) {
+                errorMessage = 'authErrors.userNotFound';
+            } else if (backendMessage.includes('Invalid credentials') || backendMessage.includes('password')) {
+                errorMessage = 'authErrors.invalidCredentials';
+            } else {
+                errorMessage = backendMessage; // Use backend message directly
+            }
+        } else if (error.response?.data?.error) {
+            const backendError = error.response.data.error;
+            if (backendError.includes('User not found') || backendError.includes('No user found')) {
+                errorMessage = 'authErrors.userNotFound';
+            } else if (backendError.includes('Invalid credentials') || backendError.includes('password')) {
+                errorMessage = 'authErrors.invalidCredentials';
+            } else {
+                errorMessage = backendError;
+            }
+        }
+        
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,
@@ -154,7 +175,27 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'authErrors.accountCreationError';
+            // Map backend error messages to translation keys for client signup
+            let errorMessage = 'authErrors.accountCreationError';
+            
+            if (error.response?.data?.error) {
+                const backendError = error.response.data.error;
+                if (backendError.includes('Email already exists')) {
+                    errorMessage = 'authErrors.emailAlreadyExists';
+                } else if (backendError.includes('validation') || backendError.includes('required')) {
+                    errorMessage = 'authErrors.registrationFailed';
+                } else {
+                    errorMessage = backendError; // Use backend message directly if no mapping
+                }
+            } else if (error.response?.data?.message) {
+                const backendMessage = error.response.data.message;
+                if (backendMessage.includes('Email already exists')) {
+                    errorMessage = 'authErrors.emailAlreadyExists';
+                } else {
+                    errorMessage = backendMessage;
+                }
+            }
+            
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,
@@ -180,7 +221,27 @@ export const AuthProvider = ({ children }) => {
 
             return response.data;
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'authErrors.accountCreationError';
+            // Map backend error messages to translation keys for avocat signup
+            let errorMessage = 'authErrors.accountCreationError';
+            
+            if (error.response?.data?.error) {
+                const backendError = error.response.data.error;
+                if (backendError.includes('Email already exists')) {
+                    errorMessage = 'authErrors.emailAlreadyExists';
+                } else if (backendError.includes('validation') || backendError.includes('required')) {
+                    errorMessage = 'authErrors.registrationFailed';
+                } else {
+                    errorMessage = backendError; // Use backend message directly if no mapping
+                }
+            } else if (error.response?.data?.message) {
+                const backendMessage = error.response.data.message;
+                if (backendMessage.includes('Email already exists')) {
+                    errorMessage = 'authErrors.emailAlreadyExists';
+                } else {
+                    errorMessage = backendMessage;
+                }
+            }
+            
             dispatch({
                 type: actionTypes.LOGIN_ERROR,
                 payload: errorMessage,

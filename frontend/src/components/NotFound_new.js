@@ -70,7 +70,7 @@ const NotFound = () => {
         .not-found-page {
           min-height: 100vh;
           background: var(--bg);
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-family: var(--font-sans);
           color: var(--text-primary);
         }
 

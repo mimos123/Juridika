@@ -67,7 +67,7 @@ const NotFound = () => {
           --neutral-white: #FFFFFF;
           --neutral-light: #F4F4F4;
           --border: rgba(0,0,0,0.06);
-          --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+          --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
           --font-serif: 'Merriweather', Georgia, 'Times New Roman', serif;
         }
 

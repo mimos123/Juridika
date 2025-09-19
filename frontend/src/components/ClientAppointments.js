@@ -79,7 +79,7 @@ const ClientAppointments = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif'
+        fontFamily: 'Roboto, system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
       }}>
         <div style={{
           background: 'rgba(255, 255, 255, 0.95)',
@@ -107,7 +107,7 @@ const ClientAppointments = () => {
     <div style={{ 
       background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 
       minHeight: '100vh',
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif'
+      fontFamily: 'Roboto, system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
     }}>
       {/* Header */}
       <div style={{
