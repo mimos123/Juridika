@@ -7,21 +7,22 @@ This guide provides step-by-step instructions for setting up the Juridika legal 
 Before you begin, ensure you have the following installed:
 
 ### Required Software
-- **Node.js** (v14.0 or higher)
+- **Node.js** (v18.0 or higher) - Required for React 18
   - Download from: https://nodejs.org/
   - Verify installation: `node --version`
-- **npm** (comes with Node.js)
+- **npm** (v8.0 or higher - comes with Node.js)
   - Verify installation: `npm --version`
-- **MongoDB** (local installation or cloud account)
+- **MongoDB** (v5.0 or higher)
   - Local: https://www.mongodb.com/try/download/community
-  - Cloud: https://www.mongodb.com/atlas
+  - Cloud: https://www.mongodb.com/atlas (Recommended for production)
 - **Git** (for cloning the repository)
   - Download from: https://git-scm.com/
 
 ### System Requirements
-- **RAM**: Minimum 4GB (8GB recommended)
-- **Storage**: 500MB free space
-- **OS**: Windows 10/11, macOS 10.14+, or Linux
+- **RAM**: Minimum 8GB (16GB recommended)
+- **Storage**: 1GB free space
+- **OS**: Windows 10/11, macOS 10.15+, or Linux (Ubuntu 18.04+)
+- **Browser**: Modern browser (Chrome 90+, Firefox 88+, Safari 14+, Edge 90+)
 
 ## 🚀 Installation Steps
 
@@ -61,19 +62,29 @@ Add the following environment variables to `.env`:
 MONGO_URI=mongodb://localhost:27017/juridika
 
 # JWT Configuration
-JWT_SECRET=your_super_secret_jwt_key_here_make_it_long_and_complex
+JWT_SECRET=your_super_secret_jwt_key_here_make_it_long_and_complex_minimum_32_chars
 
 # Server Configuration
 PORT=4000
 
 # Environment
 NODE_ENV=development
+
+# Cloudinary Configuration (Required for file uploads)
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+
+# Optional: CORS Configuration
+CORS_ORIGIN=http://localhost:3000
 ```
 
 **Important Notes:**
-- Replace `JWT_SECRET` with a strong, unique secret key
+- Replace `JWT_SECRET` with a strong, unique secret key (minimum 32 characters)
 - For MongoDB Atlas, replace `MONGO_URI` with your Atlas connection string
+- **Cloudinary Setup Required**: Create a free account at https://cloudinary.com/ for file upload functionality
 - Keep the `.env` file secure and never commit it to version control
+- Add `.env` to your `.gitignore` file
 
 #### 2.4 Database Setup (Optional - Local MongoDB)
 If using local MongoDB:
@@ -90,12 +101,17 @@ sudo systemctl start mongod
 
 #### 2.5 Start Backend Server
 ```bash
+# Development mode with auto-restart
 npm run dev
+
+# Production mode
+npm start
 ```
 
 You should see:
 ```
 ✅ Server running on port 4000 and connected to MongoDB
+✅ Cloudinary configured successfully
 ```
 
 ### Step 3: Frontend Setup
@@ -110,6 +126,15 @@ cd frontend
 ```bash
 npm install
 ```
+
+**Note**: The frontend uses the following key dependencies:
+- **React 18** - Latest React version with concurrent features
+- **Material-UI (MUI)** - Modern React component library
+- **React Router v7** - Latest routing library
+- **i18next** - Internationalization (Arabic/English support)
+- **Axios** - HTTP client for API requests
+- **Lottie React** - Animations
+- **React Icons** - Icon library
 
 #### 3.3 Start Frontend Development Server
 ```bash
@@ -194,16 +219,36 @@ rm -rf node_modules package-lock.json
 npm install
 ```
 
-#### 5. CORS Errors
+#### 6. File Upload Errors
 ```
-Access to fetch at 'http://localhost:4000' has been blocked by CORS policy
+Error: Cloudinary configuration missing
 ```
 **Solution:**
-- Verify the proxy setting in `frontend/package.json`:
-```json
-{
-  "proxy": "http://localhost:4000"
-}
+- Ensure Cloudinary environment variables are set in `.env`:
+  - `CLOUDINARY_CLOUD_NAME`
+  - `CLOUDINARY_API_KEY` 
+  - `CLOUDINARY_API_SECRET`
+- Create a free Cloudinary account at https://cloudinary.com/
+- Copy your credentials from Cloudinary dashboard
+
+#### 7. React Router v7 Issues
+```
+Error: Cannot resolve module 'react-router-dom'
+```
+**Solution:**
+```bash
+npm install react-router-dom@^7.7.1
+```
+
+#### 8. Material-UI Dependency Conflicts
+```
+npm ERR! peer dependency conflicts
+```
+**Solution:**
+```bash
+npm install --force
+# or
+npm install --legacy-peer-deps
 ```
 
 ### Windows-Specific Issues
@@ -250,24 +295,28 @@ Use these test accounts to verify your installation:
 
 ```
 CLIENT LOGIN:
-Email: test1@example.com
+Email: client@test.com
+Password: password123
+
+LAWYER LOGIN:
+Email: avocat@test.com
 Password: password123
 
 ADMIN LOGIN:
 Email: admin@juridika.com
 Password: admin123
-
-LAWYER LOGIN:
-Email: avocat1@example.com
-Password: avocat123
 ```
 
 ### Test Flow
-1. **Login Test**: Try logging in with test accounts
-2. **Registration Test**: Create a new client account
-3. **Lawyer Registration**: Try the multi-step lawyer registration
-4. **File Upload**: Test document upload for lawyers
-5. **Dashboard Access**: Verify different dashboards load correctly
+1. **Registration Test**: Create a new client account
+2. **Login Test**: Try logging in with test accounts above
+3. **Language Toggle**: Test Arabic/English language switching
+4. **Lawyer Registration**: Complete multi-step lawyer registration process
+5. **File Upload**: Test document upload functionality (requires Cloudinary setup)
+6. **Appointment Booking**: Test appointment booking system
+7. **Dashboard Access**: Verify different user role dashboards load correctly
+8. **Working Hours**: Test lawyer working hours configuration
+9. **Case Management**: Test case creation and file attachments
 
 ## 🔄 Updates and Maintenance
 

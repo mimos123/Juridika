@@ -5,11 +5,13 @@ Complete development guide for contributing to and extending the Juridika legal 
 ## 🏗️ Project Architecture
 
 ### Technology Stack
-- **Frontend**: React 19, React Router DOM 7, Axios, Context API
-- **Backend**: Node.js, Express 5, MongoDB, Mongoose
+- **Frontend**: React 18.2, React Router DOM 7.7, Material-UI 7.3, i18next 25.5
+- **Backend**: Node.js, Express 5.1, MongoDB 8.16, Mongoose
 - **Authentication**: JWT (JSON Web Tokens)
-- **Security**: bcryptjs, CORS
-- **Development**: Nodemon, React Scripts
+- **File Storage**: Cloudinary cloud storage
+- **Internationalization**: i18next with Arabic/English support
+- **Styling**: CSS-in-JS, Material-UI components, Tailwind CSS utilities
+- **Development**: Nodemon, React Scripts 5.0
 
 ### Architecture Pattern
 ```
@@ -29,40 +31,84 @@ Complete development guide for contributing to and extending the Juridika legal 
 ```
 frontend/src/
 ├── components/           # Reusable UI components
-│   ├── CourthouseIcon.js   # Icon component
-│   └── ProtectedRoute.js   # Route protection wrapper
+│   ├── BookingModal.js     # Appointment booking modal
+│   ├── CasesManager.js     # Case management component
+│   ├── AnimatedErrorBanner.js # Error display component
+│   ├── Navbar.js           # Navigation with i18n support
+│   ├── Footer.js           # Footer component
+│   ├── Logo.js             # Logo component
+│   ├── Loader.js           # Loading indicator
+│   ├── PasswordStrength.js # Password validation UI
+│   ├── FileViewer.js       # File preview component
+│   ├── VerificationModal.js # Document verification modal
+│   ├── ProtectedRoute.js   # Route protection wrapper
+│   └── NotFound.js         # 404 error page
 ├── contexts/            # React Context providers
-│   └── AuthContext.js     # Authentication state management
+│   ├── AuthContext.js      # Authentication state management
+│   └── ToastContext.js     # Toast notification context
 ├── pages/               # Route-level page components
-│   ├── AuthPage.js        # Legacy auth page
-│   ├── Login.js           # Legacy login page
-│   ├── SignupAvocat.js    # Lawyer registration form
-│   ├── SignupClient.js    # Client registration form
-│   └── SignupSelect.js    # Universal login/signup form
+│   ├── Homepage.js         # Landing page with search
+│   ├── LawyerListing.js    # Lawyer directory
+│   ├── LawyerProfile.js    # Individual lawyer profile
+│   ├── SignupSelect.js     # Universal login/signup form
+│   ├── SignupAvocat.js     # Lawyer registration form
+│   ├── AdminDashboard.js   # Admin control panel
+│   ├── AvocatDashboard.js  # Lawyer dashboard
+│   ├── ClientDashboard.js  # Client dashboard
+│   ├── CaseCreate.js       # Case creation form
+│   ├── CaseList.js         # Case listing
+│   └── CaseDetails.js      # Case detail view
 ├── services/            # External service integrations
-│   └── api.js             # Axios HTTP client configuration
-├── App.js               # Main application component
+│   ├── api.js              # Main API client configuration
+│   ├── adminApi.js         # Admin-specific API calls
+│   └── rendezVousApi.js    # Appointment API calls
+├── locales/             # Internationalization files
+│   ├── en/translation.json # English translations
+│   └── ar/translation.json # Arabic translations
+├── utils/               # Utility functions
+│   ├── i18nMapping.js      # Translation key mapping
+│   ├── password.js         # Password validation
+│   └── validation.js       # Form validation helpers
+├── hooks/               # Custom React hooks
+│   └── useValidation.js    # Form validation hook
+├── i18n/                # i18next configuration
+│   └── index.js            # i18n setup and configuration
+├── App.js               # Main application component with routing
 ├── index.js             # React DOM render entry point
-├── index.css            # Global styles
-└── reportWebVitals.js   # Performance monitoring
+├── index.css            # Global styles with Tailwind imports
+└── theme.css            # Theme variables and custom styles
 ```
 
 ### Backend Structure
 ```
 backend/
 ├── Controllers/         # Business logic handlers
-│   └── authController.js  # Authentication logic
+│   ├── authController.js   # Authentication logic
+│   ├── adminController.js  # Admin operations
+│   ├── caseController.js   # Case management
+│   ├── rendezVousController.js # Appointment management
+│   └── uploadController.js # File upload handling
 ├── middleware/          # Express middleware functions
 │   ├── auth.js            # JWT authentication middleware
 │   └── role.js            # Role-based access control
 ├── Model/              # Database schema definitions
-│   ├── Avocat.js          # Lawyer model
-│   └── Client.js          # Client model
+│   ├── Avocat.js          # Lawyer model with working hours
+│   ├── Client.js          # Client model
+│   ├── Case.js            # Case management model
+│   ├── RendezVous.js      # Appointment model
+│   └── LawyerAvailability.js # Lawyer availability model
 ├── Routes/             # API route definitions
-│   ├── adminRoutes.js     # Admin endpoint routes
 │   ├── authRoutes.js      # Authentication routes
+│   ├── adminRoutes.js     # Admin endpoint routes
 │   ├── avocatRoutes.js    # Lawyer-specific routes
-│   └── clientRoutes.js    # Client-specific routes
+│   ├── clientRoutes.js    # Client-specific routes
+│   ├── caseRoutes.js      # Case management routes
+│   ├── rendezVousRoutes.js # Appointment routes
+│   └── uploadRoutes.js    # File upload routes
+├── config/             # Configuration files
+│   └── cloudinary.js      # Cloudinary file storage config
+├── scripts/            # Utility scripts (development only)
+│   └── [various].js       # Database seeding and migration scripts
 ├── server.js           # Express server configuration
 ├── package.json        # Node.js dependencies
 └── .env               # Environment variables (not in repo)
@@ -89,11 +135,19 @@ Create a `.env` file in the backend directory:
 MONGO_URI=mongodb://localhost:27017/juridika_dev
 
 # Security Configuration
-JWT_SECRET=dev_secret_key_change_in_production
+JWT_SECRET=dev_secret_key_change_in_production_minimum_32_characters
 
 # Server Configuration
 PORT=4000
 NODE_ENV=development
+
+# Cloudinary Configuration (Required for file uploads)
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+
+# Optional: CORS Configuration
+CORS_ORIGIN=http://localhost:3000
 
 # Optional: Logging Level
 LOG_LEVEL=debug
@@ -103,14 +157,23 @@ LOG_LEVEL=debug
 ```bash
 # Backend development (auto-restart on changes)
 cd backend
-npm run dev
+npm run dev              # Uses nodemon for auto-restart
 
 # Frontend development (hot reload)
 cd frontend
-npm start
+npm start               # Starts React development server
 
-# Run both concurrently (if you set up concurrently)
-npm run dev
+# Frontend production build
+cd frontend
+npm run build           # Creates optimized production build
+
+# Frontend testing
+cd frontend
+npm test                # Runs React testing suite
+
+# Backend production
+cd backend
+npm start               # Starts production server without nodemon
 ```
 
 ## 🧩 Core Components Guide

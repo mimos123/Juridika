@@ -100,7 +100,7 @@ POST /api/auth/signup/avocat
 
 **Description**: Register a new lawyer account (requires verification)
 
-**Request Body** (JSON with base64 encoded documents):
+**Request Body** (Form data with file upload):
 ```json
 {
   "fullName": "Jane Smith",
@@ -110,7 +110,7 @@ POST /api/auth/signup/avocat
   "ville": "Tunis",
   "specialites": "Civil Law",
   "diplome": "Master in Law",
-  "documentsVerif": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovQ..."
+  "documentsVerif": "[File Upload]"
 }
 ```
 
@@ -184,6 +184,380 @@ Authorization: Bearer <jwt_token>
 }
 ```
 
+### Appointment Routes (`/api/rendezvous`)
+
+#### 📅 Get Available Slots
+```http
+GET /api/rendezvous/slots?avocatId={id}&day={day}&date={date}
+```
+
+**Description**: Get available time slots for a lawyer on a specific day
+
+**Query Parameters**:
+- `avocatId`: Lawyer's ID
+- `day`: Day of week (e.g., "Monday")
+- `date`: Date in YYYY-MM-DD format
+
+**Response Success (200)**:
+```json
+[
+  {
+    "startTime": "09:00",
+    "endTime": "09:30",
+    "period": 1
+  },
+  {
+    "startTime": "09:30",
+    "endTime": "10:00",
+    "period": 1
+  }
+]
+```
+
+#### 📝 Book Appointment
+```http
+POST /api/rendezvous/book
+```
+
+**Description**: Book a new appointment
+
+**Request Body**:
+```json
+{
+  "clientId": "507f1f77bcf86cd799439011",
+  "avocatId": "507f1f77bcf86cd799439012",
+  "date": "2024-12-25",
+  "heure": "09:00",
+  "type": "visio",
+  "services": [
+    {
+      "name": "Legal Consultation",
+      "description": "Initial consultation",
+      "price": 100,
+      "currency": "USD"
+    }
+  ],
+  "caseFiles": []
+}
+```
+
+**Response Success (200)**:
+```json
+{
+  "message": "Booking request submitted.",
+  "rendezvous": {
+    "_id": "507f1f77bcf86cd799439013",
+    "clientId": "507f1f77bcf86cd799439011",
+    "avocatId": "507f1f77bcf86cd799439012",
+    "date": "2024-12-25T00:00:00.000Z",
+    "heure": "09:00",
+    "type": "visio",
+    "statut": "en_attente",
+    "services": [...]
+  }
+}
+```
+
+#### ✅ Approve Appointment
+```http
+POST /api/rendezvous/approve/:id
+```
+
+**Description**: Lawyer approves a pending appointment
+
+**Headers**:
+```
+Authorization: Bearer <lawyer_jwt_token>
+```
+
+**Response Success (200)**:
+```json
+{
+  "message": "Booking approved.",
+  "rendezvous": {
+    "_id": "507f1f77bcf86cd799439013",
+    "statut": "confirmé"
+  }
+}
+```
+
+#### ❌ Reject Appointment
+```http
+POST /api/rendezvous/reject/:id
+```
+
+**Description**: Lawyer rejects a pending appointment
+
+**Headers**:
+```
+Authorization: Bearer <lawyer_jwt_token>
+```
+
+**Response Success (200)**:
+```json
+{
+  "message": "Booking rejected.",
+  "rendezvous": {
+    "_id": "507f1f77bcf86cd799439013",
+    "statut": "annulé"
+  }
+}
+```
+
+#### 📝 Update Appointment
+```http
+PATCH /api/rendezvous/update/:id
+```
+
+**Description**: Update/reschedule an appointment
+
+**Headers**:
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Request Body**:
+```json
+{
+  "date": "2024-12-26",
+  "heure": "10:00",
+  "type": "physique",
+  "notes": "Updated appointment notes"
+}
+```
+
+**Response Success (200)**:
+```json
+{
+  "message": "Appointment updated",
+  "rendezvous": {
+    "_id": "507f1f77bcf86cd799439013",
+    "date": "2024-12-26T00:00:00.000Z",
+    "heure": "10:00",
+    "type": "physique"
+  }
+}
+```
+
+#### 💰 Mark as Paid
+```http
+PATCH /api/rendezvous/mark-paid/:id
+```
+
+**Description**: Mark appointment as paid (lawyer only)
+
+**Headers**:
+```
+Authorization: Bearer <lawyer_jwt_token>
+```
+
+**Request Body**:
+```json
+{
+  "paymentStatus": "paid",
+  "paymentMethod": "cash",
+  "paymentConfirmedBy": "507f1f77bcf86cd799439012"
+}
+```
+
+#### 📋 Get Appointments
+```http
+GET /api/rendezvous?avocatId={id}
+GET /api/rendezvous?clientId={id}
+```
+
+**Description**: Get appointments for lawyer or client
+
+**Query Parameters**:
+- `avocatId`: Get appointments for this lawyer
+- `clientId`: Get appointments for this client
+
+**Response Success (200)**:
+```json
+[
+  {
+    "_id": "507f1f77bcf86cd799439013",
+    "date": "2024-12-25T00:00:00.000Z",
+    "heure": "09:00",
+    "type": "visio",
+    "statut": "confirmé",
+    "clientId": {
+      "fullName": "John Doe",
+      "email": "john@example.com"
+    },
+    "services": [...]
+  }
+]
+```
+
+### Working Hours Routes (`/api/avocat`)
+
+#### ⏰ Update Working Hours
+```http
+PUT /api/avocat/working-hours
+```
+
+**Description**: Update lawyer's working hours
+
+**Headers**:
+```
+Authorization: Bearer <lawyer_jwt_token>
+```
+
+**Request Body**:
+```json
+{
+  "workingHours": [
+    {
+      "day": "Monday",
+      "start": "09:00",
+      "end": "17:00",
+      "isOpen": true
+    },
+    {
+      "day": "Tuesday",
+      "start": "09:00",
+      "end": "17:00",
+      "isOpen": true
+    }
+  ]
+}
+```
+
+**Response Success (200)**:
+```json
+{
+  "message": "Working hours updated successfully",
+  "workingHours": [...]
+}
+```
+
+### Case Management Routes (`/api/cases`)
+
+#### 📂 Create Case
+```http
+POST /api/cases
+```
+
+**Description**: Create a new case (lawyer only)
+
+**Headers**:
+```
+Authorization: Bearer <lawyer_jwt_token>
+Content-Type: multipart/form-data
+```
+
+**Request Body (Form Data)**:
+```
+title: "Case Title"
+description: "Case description"
+appointment: "507f1f77bcf86cd799439013"
+client: "507f1f77bcf86cd799439011"
+files: [File uploads...]
+```
+
+**Response Success (201)**:
+```json
+{
+  "case": {
+    "_id": "507f1f77bcf86cd799439014",
+    "title": "Case Title",
+    "description": "Case description",
+    "appointment": "507f1f77bcf86cd799439013",
+    "client": "507f1f77bcf86cd799439011",
+    "lawyer": "507f1f77bcf86cd799439012",
+    "files": [...],
+    "state": "ouvert"
+  }
+}
+```
+
+#### 📋 List Cases
+```http
+GET /api/cases
+```
+
+**Description**: List cases (filtered by user role)
+
+**Headers**:
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response Success (200)**:
+```json
+[
+  {
+    "_id": "507f1f77bcf86cd799439014",
+    "title": "Case Title",
+    "state": "ouvert",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "client": {
+      "fullName": "John Doe"
+    }
+  }
+]
+```
+
+#### 📄 Get Case Details
+```http
+GET /api/cases/:id
+```
+
+**Description**: Get detailed case information
+
+**Headers**:
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response Success (200)**:
+```json
+{
+  "_id": "507f1f77bcf86cd799439014",
+  "title": "Case Title",
+  "description": "Case description",
+  "state": "ouvert",
+  "files": [...],
+  "appointment": {...},
+  "client": {...}
+}
+```
+
+### File Upload Routes (`/api/uploads`)
+
+#### 📎 Upload Files
+```http
+POST /api/uploads
+```
+
+**Description**: Upload files to Cloudinary
+
+**Headers**:
+```
+Authorization: Bearer <jwt_token>
+Content-Type: multipart/form-data
+```
+
+**Request Body (Form Data)**:
+```
+files: [File uploads...]
+```
+
+**Response Success (200)**:
+```json
+{
+  "message": "Files uploaded successfully",
+  "files": [
+    {
+      "url": "https://res.cloudinary.com/...",
+      "filename": "document.pdf",
+      "contentType": "application/pdf"
+    }
+  ]
+}
+```
+
 ### Admin Routes (`/api/admin`)
 
 #### 👥 Get All Users
@@ -223,7 +597,7 @@ Authorization: Bearer <admin_jwt_token>
 
 #### ✅ Verify Lawyer
 ```http
-PUT /api/admin/verify/:id
+PATCH /api/admin/avocats/:id/verify
 ```
 
 **Description**: Verify a lawyer's account (Admin only)
@@ -244,6 +618,31 @@ Authorization: Bearer <admin_jwt_token>
     "_id": "507f1f77bcf86cd799439012",
     "verified": true
   }
+}
+```
+
+#### 📊 Get Admin Stats
+```http
+GET /api/admin/stats
+```
+
+**Description**: Get platform statistics (Admin only)
+
+**Headers**:
+```
+Authorization: Bearer <admin_jwt_token>
+```
+
+**Response Success (200)**:
+```json
+{
+  "totalUsers": 150,
+  "totalClients": 100,
+  "totalLawyers": 45,
+  "verifiedLawyers": 40,
+  "pendingVerifications": 5,
+  "totalAppointments": 200,
+  "totalCases": 75
 }
 ```
 
@@ -340,51 +739,105 @@ Different middleware for different user roles:
 
 ```javascript
 // Admin only routes
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin } = require('../middleware/role');
 router.get('/admin-only', requireAuth, requireAdmin, controllerFunction);
 
 // Lawyer only routes
-const { requireAvocat } = require('../middleware/auth');
+const { requireAvocat } = require('../middleware/role');
 router.get('/lawyer-only', requireAuth, requireAvocat, controllerFunction);
 
 // Verified lawyer only routes
-const { requireVerifiedAvocat } = require('../middleware/auth');
+const { requireVerifiedAvocat } = require('../middleware/role');
 router.get('/verified-lawyer-only', requireAuth, requireVerifiedAvocat, controllerFunction);
+
+// Client only routes
+const { requireClient } = require('../middleware/role');
+router.get('/client-only', requireAuth, requireClient, controllerFunction);
+```
+
+### User Type Validation
+The system supports multiple user types with specific access levels:
+
+- **Admin**: Full system access, can verify lawyers
+- **Avocat (Lawyer)**: Can manage cases, appointments, update working hours
+- **Client**: Can book appointments, view own cases
+- **Verified Avocat**: Lawyer with admin verification, full lawyer features
+- **Unverified Avocat**: Limited access until verification
+
+### JWT Token Structure
+```json
+{
+  "_id": "user_object_id",
+  "role": "admin|user",
+  "userType": "Client|Avocat",
+  "iat": 1640995200,
+  "exp": 1641599999
+}
 ```
 
 ## 📤 File Upload Handling
 
-### Document Upload Format
-Lawyer verification documents are handled as base64 encoded strings:
+### Cloudinary Integration
+The platform uses Cloudinary for file storage with the following configuration:
 
-**Frontend Encoding**:
-```javascript
-// Convert file to base64
-const convertToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = error => reject(error);
-  });
-};
-
-// Usage
-const base64Document = await convertToBase64(file);
+**Upload Endpoint**:
+```http
+POST /api/uploads
+Content-Type: multipart/form-data
 ```
 
-**Backend Processing**:
+**Configuration**:
+- **Cloud Storage**: Cloudinary (cloud name: configurable via env)
+- **Maximum File Size**: 10MB per file
+- **Allowed Types**: PDF, JPG, PNG, JPEG
+- **Upload Location**: `juridika/` folder in Cloudinary
+- **File Naming**: Automatic timestamped unique names
+
+### File Upload Process
+
+#### Frontend Implementation
 ```javascript
-// Extract and save base64 data
-const base64Data = documentsVerif.replace(/^data:application\/pdf;base64,/, '');
-const buffer = Buffer.from(base64Data, 'base64');
-// Save buffer as file or store in database
+// Create FormData for file upload
+const formData = new FormData();
+formData.append('files', file);
+
+// Upload via API
+const response = await api.post('/api/uploads', formData, {
+  headers: { 'Content-Type': 'multipart/form-data' }
+});
 ```
 
-### File Constraints
-- **Maximum Size**: 10MB per file
-- **Allowed Types**: PDF only
-- **Validation**: Server-side validation for type and size
+#### Backend Processing
+```javascript
+// Multer middleware with Cloudinary storage
+const { upload } = require('../config/cloudinary');
+
+// Route with file upload support
+router.post('/upload', upload.array('files', 6), uploadController.handleUpload);
+```
+
+### File Response Format
+```json
+{
+  "message": "Files uploaded successfully",
+  "files": [
+    {
+      "url": "https://res.cloudinary.com/dxxqko5qm/image/upload/v1/juridika/filename.pdf",
+      "filename": "document.pdf",
+      "contentType": "application/pdf",
+      "size": 1024576,
+      "uploadedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+### File Constraints and Validation
+- **File Size**: Maximum 10MB per file
+- **File Types**: Restricted to PDF, JPG, PNG, JPEG
+- **Quantity Limit**: Maximum 6 files per upload
+- **Security**: Files are scanned and validated on upload
+- **Access Control**: Only authenticated users can upload files
 
 ## 🚨 Error Handling
 
@@ -449,23 +902,33 @@ Field-specific validation errors:
 
 ### Required Environment Variables
 ```env
-# Database
+# Database Configuration
 MONGO_URI=mongodb://localhost:27017/juridika
 
-# Security
-JWT_SECRET=your_secret_key_here
+# JWT Configuration
+JWT_SECRET=your_secret_key_here_minimum_32_characters
 
-# Server
+# Server Configuration
 PORT=4000
 NODE_ENV=development
+
+# Cloudinary Configuration (Required for file uploads)
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+
+# CORS Configuration
+CORS_ORIGIN=http://localhost:3000
 ```
 
 ### Production Considerations
-- Use MongoDB Atlas for database
-- Set strong JWT secrets
-- Configure CORS for production domains
-- Enable HTTPS
-- Set up proper logging
+- Use MongoDB Atlas for database hosting
+- Set strong, unique JWT secrets (minimum 32 characters)
+- Configure CORS for production domains only
+- Enable HTTPS and secure headers
+- Set up proper logging and monitoring
+- Use environment-specific Cloudinary accounts
+- Implement rate limiting for API endpoints
 
 ## 🧪 Testing the API
 
