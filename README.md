@@ -1,7 +1,7 @@
 # 🏛️ Juridika - Legal Platform
 
 <div align="center">
-  <img src="frontend/public/law.png" alt="Juridika Logo" width="120" height="120">
+  <img src="frontend/public/logo.png" alt="Juridika Logo" width="120" height="120">
   
   **A comprehensive legal platform connecting clients and lawyers in Tunisia**
   
